@@ -139,7 +139,12 @@ dépôt est vérifié avant d'être rendu public.
 
 Écrans à designer : la mention « données fictives » de la démonstration.
 
+La démonstration est une base fixe : 90 jours fictifs, ceux d'une app en lancement et en croissance, écrits une fois
+par `pnpm releve:historique` dans Turso, puis jamais relevés. Elle n'a ni « Relever maintenant » ni état « relevé en
+retard ». Le mode se choisit par `COCKPIT_MODE` (la démonstration par défaut). Les deux premiers critères se prouvent
+sur la démonstration en ligne, après le déploiement.
+
 - [ ] Étant donné la démonstration en ligne, quand je l'ouvre, alors je vois le même écran, rempli par le jeu fictif, avec la mention « données fictives ».
 - [ ] Étant donné le déploiement Vercel, quand j'inspecte ses variables, alors aucune clé de production n'y figure.
-- [ ] Étant donné le dépôt, historique compris, quand je cherche les identifiants et références du projet Supabase, les adresses de comptes et toute donnée réelle, alors je n'en trouve aucune.
-- [ ] Étant donné la bascule de SQLite à Turso, quand je regarde le diff, alors seule la couche données a changé.
+- [x] Étant donné le dépôt, historique compris, quand je cherche les identifiants et références du projet Supabase, les adresses de comptes et toute donnée réelle, alors je n'en trouve aucune.
+- [x] Étant donné la bascule de SQLite à Turso, quand je regarde le diff, alors seule la couche données a changé.

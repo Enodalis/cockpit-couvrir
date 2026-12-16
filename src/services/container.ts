@@ -1,7 +1,8 @@
-// Seul point de branchement entre services et données : ouvre la base, choisit les sources et l'horloge, et les
-// passe aux services. Aucune règle ici.
+// Seul point de branchement entre services et données : lit la configuration, ouvre la base, choisit les sources et
+// l'horloge, et les passe aux services. Aucune règle ici.
 
 import { type Base, ouvrirBase } from "@/data/base";
+import { lireConfiguration } from "@/data/configuration";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
 import { maintenantAParis } from "@/lib/horloge";
 import { type ServiceAudience, creerServiceAudience } from "./audience";
@@ -9,6 +10,7 @@ import { type ServiceEvolution, creerServiceEvolution } from "./evolution";
 import { type ServiceHistoriqueFictif, creerServiceHistoriqueFictif } from "./historique-fictif";
 import { type ServiceMonetisation, creerServiceMonetisation } from "./monetisation";
 import { type ServiceEcran, creerServiceEcran } from "./etat-des-sources";
+import { reglagesDuMode, sourceDeLAppDuMode } from "./mode";
 import { type ServiceReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
 import { type ServiceSante, creerServiceSante } from "./sante";
 
@@ -22,6 +24,14 @@ let base: Promise<Base> | undefined;
 /** La base de l'environnement, ouverte à la première demande. */
 const ouvrir = () => (base ??= ouvrirBase());
 
+/** Le mode du cockpit (COCKPIT_MODE) : la démonstration par défaut, la version personnelle seulement si on la nomme. */
+const mode = () => lireConfiguration().mode;
+
+/** Ce que le mode change à l'écran : la mention de démonstration, la base fixe. */
+export function getReglagesDuMode(): { demonstration: boolean; baseFixe: boolean } {
+  return reglagesDuMode(mode());
+}
+
 /** L'heure prévue du relevé quotidien, et la marge au-delà de laquelle l'écran le dit en retard. */
 const RELEVE_QUOTIDIEN = { heurePrevue: "06:00", margeMinutes: 60 };
 
@@ -29,8 +39,8 @@ const RELEVE_QUOTIDIEN = { heurePrevue: "06:00", margeMinutes: 60 };
 const LIMITE_BASE_OFFRE_GRATUITE_OCTETS = 500 * 1024 * 1024;
 
 /**
- * Le service du relevé. Jusqu'au lot 6, la source de l'app est le jeu fictif ; la sauvegarde ne se lit que sur le VPS,
- * au lot 9.
+ * Le service du relevé. La démonstration ne lit que le jeu fictif ; jusqu'au lot 6, la version personnelle aussi. La
+ * sauvegarde ne se lit que sur le VPS, au lot 9.
  */
 export async function getServiceReleve(): Promise<ServiceReleve> {
   return creerServiceReleve({
@@ -38,10 +48,13 @@ export async function getServiceReleve(): Promise<ServiceReleve> {
     sources: [
       // Le même monde fictif que l'historique fictif : le relevé du jour prolonge l'historique sans saut.
       sourceDeLApp(
-        creerSourceAppFictive({
-          graine: GRAINE_DU_JEU_FICTIF,
-          maintenant: maintenantAParis,
-          historique: JOURS_D_HISTORIQUE_FICTIF,
+        sourceDeLAppDuMode(mode(), {
+          fictive: () =>
+            creerSourceAppFictive({
+              graine: GRAINE_DU_JEU_FICTIF,
+              maintenant: maintenantAParis,
+              historique: JOURS_D_HISTORIQUE_FICTIF,
+            }),
         }),
       ),
       sourceNonBranchee("sauvegarde"),
@@ -55,9 +68,16 @@ export async function getServiceSante(): Promise<ServiceSante> {
   return creerServiceSante((await ouvrir()).releves, { limiteBaseOctets: LIMITE_BASE_OFFRE_GRATUITE_OCTETS });
 }
 
-/** Le service que lit l'écran : la date du dernier relevé, l'état de chaque source et l'état de l'écran. */
+/**
+ * Le service que lit l'écran : la date du dernier relevé, l'état de chaque source et l'état de l'écran. La
+ * démonstration est une base fixe : jamais en retard.
+ */
 export async function getServiceEcran(): Promise<ServiceEcran> {
-  return creerServiceEcran((await ouvrir()).releves, { maintenant: maintenantAParis, ...RELEVE_QUOTIDIEN });
+  return creerServiceEcran((await ouvrir()).releves, {
+    maintenant: maintenantAParis,
+    ...RELEVE_QUOTIDIEN,
+    baseFixe: reglagesDuMode(mode()).baseFixe,
+  });
 }
 
 /** Le service que lit l'écran : l'audience du dernier relevé. */

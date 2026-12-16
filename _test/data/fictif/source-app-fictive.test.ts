@@ -219,3 +219,56 @@ describe("la source fictive de l'app", () => {
     );
   });
 });
+
+describe("le jeu fictif, une app en lancement et en croissance (lot 10)", () => {
+  const ilYA = (date: string) => (Date.parse(MAINTENANT) - Date.parse(date)) / 86_400_000;
+  const source = () => creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT, historique: 90 });
+
+  it("n'a aucun compte avant la sortie de l'app, 100 à 110 jours avant le relevé, et environ 250 comptes au relevé", async () => {
+    const { comptes } = await source().lire();
+    const plusAncien = Math.max(...comptes.map((c) => ilYA(c.creeLe)));
+    expect(plusAncien).toBeGreaterThanOrEqual(100);
+    expect(plusAncien).toBeLessThanOrEqual(110);
+    expect(comptes.length).toBeGreaterThanOrEqual(230);
+    expect(comptes.length).toBeLessThanOrEqual(270);
+  });
+
+  it("voit arriver les comptes de plus en plus vite", async () => {
+    const { comptes } = await source().lire();
+    const entre = (debut: number, fin: number) => comptes.filter((c) => ilYA(c.creeLe) >= debut && ilYA(c.creeLe) < fin).length;
+    const [ancien, milieu, recent] = [entre(60, 90), entre(30, 60), entre(0, 30)];
+    expect(milieu).toBeGreaterThan(ancien);
+    expect(recent).toBeGreaterThan(milieu);
+    expect(recent).toBeGreaterThan(2 * ancien);
+  });
+
+  it("sur les 90 jours de l'historique, gagne des comptes et des chevaux chaque semaine, sans palier", async () => {
+    const s = source();
+    const semaines = Array.from({ length: 13 }, (_, i) => new Date(Date.parse(MAINTENANT) - (84 - 7 * i) * 86_400_000).toISOString());
+    const vus = await Promise.all(semaines.map((moment) => s.aLaDate(moment).lire()));
+    const comptes = vus.map((v) => v.comptes.length);
+    const chevaux = vus.map((v) => v.chevaux.length);
+    for (let i = 1; i < semaines.length; i++) {
+      expect(comptes[i]).toBeGreaterThan(comptes[i - 1]);
+      expect(chevaux[i]).toBeGreaterThan(chevaux[i - 1]);
+    }
+    // Au début de l'historique, l'app est toute jeune : moins d'un quart des comptes du dernier relevé.
+    expect(comptes[0] * 4).toBeLessThan(comptes[comptes.length - 1]);
+  });
+
+  it("ne date aucune activité, aucune couverture ni aucun conseil avant la création de son compte, même sans historique", async () => {
+    for (const historique of [0, 90]) {
+      const lignes = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT, historique }).lire();
+      const creation = new Map(lignes.comptes.map((c) => [c.id, Date.parse(c.creeLe)]));
+      const apres = (userId: string, date: string) => Date.parse(date) >= (creation.get(userId) ?? Infinity);
+      for (const e of lignes.envois) expect(apres(e.userId, e.passeLe)).toBe(true);
+      for (const e of lignes.evaluations) expect(apres(e.userId, e.reponduLe)).toBe(true);
+      for (const e of lignes.ecarts) expect(apres(e.userId, e.reponduLe)).toBe(true);
+      for (const p of lignes.changementsPorte) expect(apres(p.userId, p.porteLe)).toBe(true);
+      for (const c of lignes.couvertures) expect(apres(c.userId, c.creeLe)).toBe(true);
+      for (const c of lignes.conseils) expect(apres(c.userId, c.calculeeLe)).toBe(true);
+      // Une couverture n'est jamais retirée avant d'avoir été saisie.
+      for (const c of lignes.couvertures) if (c.retireeLe) expect(Date.parse(c.retireeLe)).toBeGreaterThanOrEqual(Date.parse(c.creeLe));
+    }
+  });
+});

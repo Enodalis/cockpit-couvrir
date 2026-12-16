@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// Présentation : le choix de période et l'évolution de chaque chiffre (lot 4), d'après docs/designs/lot-4.html. Le
-// tracé est masqué au lecteur d'écran (Recharts ne dessine rien ici) : le test lit la variation écrite et le choix.
+// Présentation : le sélecteur de période (lot 4, revu au lot 10 : docs/designs/lot-10.html) et l'évolution de chaque
+// chiffre. Le tracé est masqué au lecteur d'écran (Recharts ne dessine rien ici) : le test lit la variation écrite et
+// le sélecteur.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EcranCockpit } from "@/components/ecran-cockpit";
@@ -77,30 +78,38 @@ function vueEvolution(periode: 7 | 30 | 90, connus: number): VueEvolution {
 }
 
 const texte = () => (document.body.textContent ?? "").replace(/[\u00a0\u202f]/g, " ");
-const radio = (nom: string) => screen.getByRole("radio", { name: new RegExp(`^${nom}`) });
+/** Un segment du sélecteur de période : un bouton pressé ou non. */
+const segment = (nom: string) => screen.getByRole("button", { name: nom });
+const selecteur = () => screen.queryByRole("group", { name: "Période des évolutions" });
 
-describe("le choix de période", () => {
-  it("propose 7, 30 et 90 jours sous l'en-tête, 30 jours coché, avec les dates de chaque période", () => {
+describe("le sélecteur de période", () => {
+  it("propose 7, 30 et 90 jours côte à côte, 30 jours choisi, sans les dates de chaque période", () => {
     render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
-    expect(screen.getByRole("radiogroup", { name: "Période des évolutions" })).toBeTruthy();
-    expect(radio("7 jours").getAttribute("aria-checked")).toBe("false");
-    expect(radio("30 jours").getAttribute("aria-checked")).toBe("true");
-    expect(radio("90 jours").getAttribute("aria-checked")).toBe("false");
+    expect(selecteur()).toBeTruthy();
+    expect(segment("7 jours").getAttribute("aria-pressed")).toBe("false");
+    expect(segment("30 jours").getAttribute("aria-pressed")).toBe("true");
+    expect(segment("90 jours").getAttribute("aria-pressed")).toBe("false");
     const t = texte();
-    expect(t).toContain("7 joursdu 9 au 15 déc.");
-    expect(t).toContain("30 joursdu 16 nov. au 15 déc.");
-    expect(t).toContain("90 joursdu 17 sept. au 15 déc.");
+    expect(t).toContain("Évolutions sur7 jours30 jours90 jours");
+    expect(t).not.toContain("du 16 nov. au 15 déc.");
+    expect(t).not.toContain("L’historique commence");
   });
 
   it("garde la période choisie dans l'adresse", () => {
     render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
-    fireEvent.click(radio("7 jours"));
+    fireEvent.click(segment("7 jours"));
     expect(replace).toHaveBeenCalledWith("?periode=7", { scroll: false });
+  });
+
+  it("garde la période choisie quand on presse de nouveau son segment", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    fireEvent.click(segment("30 jours"));
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("n'apparaît pas sans relevé", () => {
     render(<EcranCockpit audience={null} monetisation={null} evolution={null} />);
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(selecteur()).toBeNull();
   });
 });
 
@@ -124,7 +133,7 @@ describe("l'évolution de chaque chiffre", () => {
 
   it("écrit la variation sur la période choisie", () => {
     render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(7, 90)} />);
-    expect(radio("7 jours").getAttribute("aria-checked")).toBe("true");
+    expect(segment("7 jours").getAttribute("aria-pressed")).toBe("true");
     expect(texte()).toContain("Utilisateurs248comptes créés+16 en 7 jours");
   });
 
@@ -139,11 +148,14 @@ describe("une période plus longue que l'historique", () => {
   it("Étant donné 10 relevés seulement, quand je choisis 30 jours, alors l'évolution montre les 10 jours connus et dit que l'historique commence là", () => {
     render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 10)} />);
     const t = texte();
-    expect(t).toContain("7 joursdu 9 au 15 déc.");
-    expect(t).toContain("30 joursl’historique commence le 6 déc.");
-    expect(t).toContain("90 joursl’historique commence le 6 déc.");
+    expect(t.match(/L’historique commence le 6 déc\./g)).toHaveLength(1);
     expect(t.match(/ depuis le 6 déc\./g)).toHaveLength(CHIFFRES_SUIVIS.length);
     expect(t).toContain("Utilisateurs248comptes créés+16 depuis le 6 déc.");
+  });
+
+  it("ne dit rien de l'historique quand il couvre la période choisie", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(7, 10)} />);
+    expect(texte()).not.toContain("L’historique commence");
   });
 
   it("attend le second relevé pour écrire une variation", () => {
