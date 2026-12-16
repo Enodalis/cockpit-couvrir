@@ -160,3 +160,31 @@ describe("l'écran quand la base de l'app n'a jamais répondu (lot 5)", () => {
     expect(t).not.toMatch(/\d+ %/);
   });
 });
+
+describe("la démonstration (lot 10)", () => {
+  it("Étant donné la démonstration, quand je l'ouvre, alors je vois le même écran avec la mention « données fictives »", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} sante={VUE_SANTE} ecran={VUE_ECRAN} demonstration />);
+    expect(screen.getByText("Couvrir or not · démonstration")).toBeTruthy();
+    expect(texte()).toContain("Données fictives : les chiffres sont générés.");
+    expect(texte()).toContain("Dernier relevé le 15 déc. à 06:00");
+    const titres = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titres).toEqual(["Audience et conversion", "Monétisation", "Santé technique"]);
+  });
+
+  it("dit que la base de démonstration n'a pas encore été remplie, sans renvoyer à une commande", () => {
+    const ecran: VueEcran = { dernierReleve: null, etat: { etat: "aucun_releve" }, sources: { app: null, sauvegarde: null } };
+    render(<EcranCockpit audience={null} monetisation={null} sante={null} ecran={ecran} demonstration />);
+    expect(screen.getByRole("status").textContent).toBe(
+      "Aucun relevé pour l’instant.La base de démonstration n’a pas encore été remplie.",
+    );
+    expect(texte()).not.toContain("pnpm releve");
+    expect(texte()).toContain("Données fictives : les chiffres sont générés.");
+  });
+
+  it("la version personnelle ne porte ni la mention ni le nom de la démonstration", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} sante={VUE_SANTE} ecran={VUE_ECRAN} />);
+    expect(screen.getByText("Couvrir or not")).toBeTruthy();
+    expect(texte()).not.toContain("Données fictives");
+    expect(texte()).not.toContain("démonstration");
+  });
+});

@@ -1,5 +1,9 @@
 // Couche données : le jeu fictif de la base de l'app. Généré à partir d'une graine fixe, donc reproductible, et de
 // même forme que les vraies lignes. Il n'est dérivé d'aucune donnée réelle : ses proportions sont inventées.
+//
+// Il montre une app en lancement (lot 10) : sortie un peu plus de cent jours avant le relevé, avec une poignée de
+// testeurs la première semaine, puis des comptes qui arrivent de plus en plus vite. Chevaux, stocks, lieux, jetons et
+// activité suivent leur compte : rien n'est daté avant la création du compte qui le porte.
 
 import type { LignesApp, LignesSante, MentionDuConseil, MotifDEcart, NiveauDeConfort, SourceApp } from "../sources/app";
 import { COMMUNES_FICTIVES } from "./communes";
@@ -7,6 +11,15 @@ import { genererSante } from "./sante-fictive";
 
 const JOUR = 86_400_000;
 const NOMBRE_DE_COMPTES = 248;
+/** La sortie de l'app, en jours avant le relevé. */
+const JOURS_DEPUIS_LA_SORTIE = 105;
+/** La part des comptes créés la première semaine : les testeurs du lancement. */
+const PART_DES_TESTEURS = 0.04;
+/**
+ * L'accélération des inscriptions : le nombre de comptes créés depuis la sortie croît comme le temps écoulé à cette
+ * puissance (2 : deux fois plus de temps, quatre fois plus de comptes).
+ */
+const ACCELERATION = 2;
 /** Les jours de conseils générés avant le relevé (un peu plus que la fenêtre de 30 jours). */
 const JOURS_DE_CONSEILS = 35;
 
@@ -114,8 +127,19 @@ function generer(graine: number, maintenant: number, historique: number): Lignes
   /** Un instant compris entre `min` et `max` jours avant le relevé. */
   const ilYA = (min: number, max: number) =>
     new Date(maintenant - (min + hasard() * (max - min)) * JOUR).toISOString();
+  /** L'âge d'un instant, en jours avant le relevé. */
+  const ageDe = (instant: string) => (maintenant - Date.parse(instant)) / JOUR;
   /** Le jour (AAAA-MM-JJ) à `decalage` jours du relevé. */
   const jour = (decalage: number) => new Date(maintenant + decalage * JOUR).toISOString().slice(0, 10);
+
+  /**
+   * L'âge d'un compte, en jours : un testeur la première semaine après la sortie, sinon une date tirée de sorte que
+   * les comptes arrivent de plus en plus vite (la part des comptes créés au temps t depuis la sortie vaut (t/T)^2).
+   */
+  const ageALaCreation = () => {
+    if (probable(PART_DES_TESTEURS)) return JOURS_DEPUIS_LA_SORTIE - hasard() * 7;
+    return JOURS_DEPUIS_LA_SORTIE * (1 - hasard() ** (1 / ACCELERATION));
+  };
 
   const lignes: LignesApp = {
     comptes: [],
@@ -135,11 +159,11 @@ function generer(graine: number, maintenant: number, historique: number): Lignes
 
   for (let i = 0; i < NOMBRE_DE_COMPTES; i++) {
     const userId = identifiant();
-    const ageDuCompte = hasard() * 400;
-    // Avec un historique, une fenêtre d'activité de `jours` s'allonge d'autant, sans remonter avant la création du
-    // compte, et le nombre d'actions suit sa longueur. Sans historique, le jeu reste celui des lots 1 à 3.
-    const fenetre = (jours: number) => (historique > 0 ? Math.min(jours + historique, ageDuCompte) : jours);
-    const combien = (n: number, jours: number) => (historique > 0 ? Math.round((n * fenetre(jours)) / jours) : n);
+    const ageDuCompte = ageALaCreation();
+    // Une fenêtre d'activité de `jours` s'allonge de l'historique demandé, sans jamais remonter avant la création du
+    // compte, et le nombre d'actions suit sa longueur : un compte de dix jours a moins agi qu'un compte de trois mois.
+    const fenetre = (jours: number) => Math.min(jours + historique, ageDuCompte);
+    const combien = (n: number, jours: number) => Math.round((n * fenetre(jours)) / jours);
     lignes.comptes.push({ id: userId, creeLe: new Date(maintenant - ageDuCompte * JOUR).toISOString() });
 
     const tirage = hasard();
@@ -201,17 +225,27 @@ function generer(graine: number, maintenant: number, historique: number): Lignes
     // possédé), les autres plus tard ; parfois avec des liners. Une couverture usée a parfois déjà sa remplaçante.
     for (let n = chevaux.length > 0 ? entre(1, 6) : entre(0, 1); n > 0; n--) {
       const polaire = probable(0.06);
+      const id = identifiant();
+      const grammage = polaire ? null : parmi(GRAMMAGES, POIDS_GRAMMAGES);
+      const type = parmi(["normale", "high_neck", "integrale"] as const, [75, 15, 10]);
+      const impermeable = polaire ? false : probable(0.85);
+      const usee = probable(0.1);
+      const retiree = probable(0.05);
+      const marque = probable(0.1) ? null : parmi(MARQUES, POIDS_MARQUES);
+      const creeLe = probable(0.9) ? ilYA(Math.max(0, ageDuCompte - 3), ageDuCompte) : ilYA(0, ageDuCompte);
+      // Une couverture retirée l'a été dans les 30 derniers jours, jamais avant d'avoir été saisie.
+      const retireeLe = retiree ? ilYA(0, Math.min(30, ageDe(creeLe))) : null;
       const couverture: LignesApp["couvertures"][number] = {
-        id: identifiant(),
+        id,
         userId,
-        grammage: polaire ? null : parmi(GRAMMAGES, POIDS_GRAMMAGES),
+        grammage,
         polaire,
-        type: parmi(["normale", "high_neck", "integrale"] as const, [75, 15, 10]),
-        impermeable: polaire ? false : probable(0.85),
-        usee: probable(0.1),
-        retireeLe: probable(0.05) ? ilYA(0, 30) : null,
-        marque: probable(0.1) ? null : parmi(MARQUES, POIDS_MARQUES),
-        creeLe: probable(0.9) ? ilYA(Math.max(0, ageDuCompte - 3), ageDuCompte) : ilYA(0, ageDuCompte),
+        type,
+        impermeable,
+        usee,
+        retireeLe,
+        marque,
+        creeLe,
       };
       lignes.couvertures.push(couverture);
       if (couverture.usee && probable(0.4)) {
@@ -224,7 +258,7 @@ function generer(graine: number, maintenant: number, historique: number): Lignes
             userId,
             couvertureId: couverture.id,
             grammage: parmi(GRAMMAGES_DE_LINER),
-            retireeLe: probable(0.05) ? ilYA(0, 30) : null,
+            retireeLe: probable(0.05) ? ilYA(0, Math.min(30, ageDe(couverture.creeLe))) : null,
           });
         }
       }
@@ -235,7 +269,8 @@ function generer(graine: number, maintenant: number, historique: number): Lignes
     for (const chevalId of chevaux) {
       const manqueHabituel = probable(0.18) ? manqueAuHasard() : null;
       const dernierJour = probable(0.05) ? -10 : 1;
-      const premierJour = historique > 0 ? Math.max(1 - JOURS_DE_CONSEILS - historique, -Math.floor(ageDuCompte)) : 1 - JOURS_DE_CONSEILS;
+      // Le premier conseil est calculé le jour de la création du compte, ou au début de la fenêtre s'il est plus vieux.
+      const premierJour = Math.max(1 - JOURS_DE_CONSEILS - historique, 1 - Math.floor(ageDuCompte));
       for (let d = premierJour; d <= dernierJour; d++) {
         const mentions: MentionDuConseil[] = [];
         if (manqueHabituel && probable(0.5)) mentions.push(manqueHabituel);

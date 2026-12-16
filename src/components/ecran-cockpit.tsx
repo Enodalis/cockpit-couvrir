@@ -1,11 +1,11 @@
 import { BlocAudience } from "@/components/bloc-audience";
 import { BlocMonetisation } from "@/components/bloc-monetisation";
 import { BlocSante } from "@/components/bloc-sante";
-import { ChoixDePeriode } from "@/components/choix-de-periode";
 import { EtatDegrade } from "@/components/etat-degrade";
 import { dateEtHeure } from "@/components/format";
 import { SOURCES } from "@/components/libelles";
 import { incidentDe, jamaisReleveeDepuis } from "@/components/note-d-incident";
+import { SelecteurDePeriode } from "@/components/selecteur-de-periode";
 import { SurTitre } from "@/components/sur-titre";
 import type { VueAudience } from "@/services/audience";
 import type { EtatDeLEcran, VueEcran } from "@/services/etat-des-sources";
@@ -33,11 +33,23 @@ function DateDuReleve({ moment }: { moment: string }) {
   );
 }
 
+/** La mention de la démonstration, sous le titre : elle vaut pour tous les chiffres, comme la date du relevé. */
+function MentionDeDemonstration() {
+  return (
+    <p className="mt-2 text-sm text-brume">
+      <span className="text-foin">Données fictives</span> : les chiffres sont générés.
+    </p>
+  );
+}
+
 /** L'état de l'écran, sous l'en-tête : un seul EtatDegrade à la fois (design system, « L'écran du cockpit »). */
-function EtatDeLEcranVu({ etat }: { etat: EtatDeLEcran }) {
+function EtatDeLEcranVu({ etat, demonstration }: { etat: EtatDeLEcran; demonstration: boolean }) {
   switch (etat.etat) {
     case "aucun_releve":
-      return (
+      // La démonstration est une base fixe : un visiteur ne peut pas lancer le relevé, la phrase dit ce qui manque.
+      return demonstration ? (
+        <EtatDegrade titre="Aucun relevé pour l’instant.">La base de démonstration n’a pas encore été remplie.</EtatDegrade>
+      ) : (
         <EtatDegrade titre="Aucun relevé pour l’instant.">
           Lancez <span className="text-foin">pnpm releve</span> pour faire le premier.
         </EtatDegrade>
@@ -67,8 +79,9 @@ function EtatDeLEcranVu({ etat }: { etat: EtatDeLEcran }) {
 }
 
 /**
- * L'écran du cockpit, d'après docs/designs/lot-1.html à lot-5.html : l'en-tête et la date du dernier relevé, l'état
- * de l'écran, le choix de période, puis les blocs dans un ordre fixe. Sans relevé : un seul EtatDegrade, aucun chiffre.
+ * L'écran du cockpit, d'après docs/designs/lot-1.html à lot-10.html : l'en-tête et la date du dernier relevé (et, en
+ * démonstration, la mention « données fictives »), l'état de l'écran, le sélecteur de période, puis les blocs dans un
+ * ordre fixe. Sans relevé : un seul EtatDegrade, aucun chiffre.
  */
 export function EcranCockpit({
   audience,
@@ -76,6 +89,7 @@ export function EcranCockpit({
   evolution = null,
   sante = null,
   ecran,
+  demonstration = false,
 }: {
   audience: VueAudience | null;
   monetisation: VueMonetisation | null;
@@ -84,6 +98,8 @@ export function EcranCockpit({
   sante?: VueSante | null;
   /** La date du dernier relevé et l'état des sources ; sans elle, l'écran se fie à l'audience. */
   ecran?: VueEcran;
+  /** La démonstration en ligne : le jeu fictif, sur une base fixe (lot 10). */
+  demonstration?: boolean;
 }) {
   const dernierReleve = ecran ? ecran.dernierReleve : (audience?.faitLe ?? null);
   const etat: EtatDeLEcran = ecran ? ecran.etat : audience ? { etat: "a_jour" } : { etat: "aucun_releve" };
@@ -92,24 +108,23 @@ export function EcranCockpit({
   const jamais = jamaisReleveeDepuis(ecran?.sources.app);
   return (
     <main className="mx-auto w-full max-w-ecran px-4 py-6 sm:px-8 sm:py-8">
-      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div>
-          <SurTitre>Couvrir or not</SurTitre>
+          <SurTitre>{demonstration ? "Couvrir or not · démonstration" : "Couvrir or not"}</SurTitre>
           <h1 className="font-heading text-titre font-bold tracking-tight text-foin">Cockpit</h1>
+          {demonstration ? <MentionDeDemonstration /> : null}
         </div>
         {dernierReleve ? <DernierReleve faitLe={dernierReleve} /> : null}
       </header>
       {etat.etat === "a_jour" ? null : (
         <div className="mt-8">
-          <EtatDeLEcranVu etat={etat} />
+          <EtatDeLEcranVu etat={etat} demonstration={demonstration} />
         </div>
       )}
       {etat.etat === "aucun_releve" ? null : (
         <>
           {evolution ? (
-            <div className="mt-6 sm:w-[calc((100%-2rem)/3)]">
-              <ChoixDePeriode periode={evolution.periode} options={evolution.options} />
-            </div>
+            <SelecteurDePeriode periode={evolution.periode} options={evolution.options} depuis={evolution.depuis} />
           ) : null}
           <BlocAudience audience={audience} evolution={evolution} incident={incident} jamaisReleveeDepuis={jamais} />
           <BlocMonetisation

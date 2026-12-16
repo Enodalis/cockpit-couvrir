@@ -5,6 +5,7 @@ import {
   getServiceEvolution,
   getServiceMonetisation,
   getServiceSante,
+  getReglagesDuMode,
 } from "@/services/container";
 
 // L'écran lit la base du cockpit à chaque visite : figé au build, il montrerait une base vide.
@@ -20,7 +21,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     getServiceSante().then((s) => s.lire()),
     getServiceEcran().then((s) => s.lire()),
   ]);
+  const { demonstration } = getReglagesDuMode();
   return (
-    <EcranCockpit audience={audience} monetisation={monetisation} evolution={evolution} sante={sante} ecran={ecran} />
+    <EcranCockpit
+      audience={audience}
+      monetisation={monetisation}
+      evolution={evolution}
+      sante={sante}
+      ecran={ecran}
+      demonstration={demonstration}
+    />
   );
 }

@@ -37,8 +37,11 @@ export type EtatDeLEcran =
   | { etat: "source_en_echec"; source: NomDeSource; depuis: string; valeurDu: string | null; autresAJour: boolean }
   | { etat: "a_jour" };
 
-/** L'heure prévue du relevé (HH:MM) et la marge, en minutes, au-delà de laquelle il est en retard. */
-export type ReglagesDuReleve = { heurePrevue: string; margeMinutes: number };
+/**
+ * L'heure prévue du relevé (HH:MM) et la marge, en minutes, au-delà de laquelle il est en retard. Une base fixe (la
+ * démonstration, remplie une fois) ne se relève pas : elle n'est jamais en retard.
+ */
+export type ReglagesDuReleve = { heurePrevue: string; margeMinutes: number; baseFixe?: boolean };
 
 const minutesDe = (heure: string) => {
   const [h, m] = heure.split(":").map(Number);
@@ -57,6 +60,7 @@ export function etatDeLEcran({
   maintenant,
   heurePrevue,
   margeMinutes,
+  baseFixe = false,
 }: {
   dernierReleve: string | null;
   sources: Partial<Record<NomDeSource, EtatDeSourceVu | null>>;
@@ -68,7 +72,7 @@ export function etatDeLEcran({
   const aujourdhui = maintenant.slice(0, 10);
   const passe = minutesDe(maintenant.slice(11, 16)) >= minutesDe(heurePrevue) + margeMinutes;
   const attendu = passe ? aujourdhui : veille(aujourdhui);
-  if (dernierReleve.slice(0, 10) < attendu) return { etat: "en_retard", dernierReleve };
+  if (!baseFixe && dernierReleve.slice(0, 10) < attendu) return { etat: "en_retard", dernierReleve };
 
   for (const source of SOURCES) {
     const etat = sources[source];
@@ -116,6 +120,7 @@ export function creerServiceEcran(
           maintenant: reglages.maintenant(),
           heurePrevue: reglages.heurePrevue,
           margeMinutes: reglages.margeMinutes,
+          baseFixe: reglages.baseFixe,
         }),
         sources,
       };

@@ -106,3 +106,8 @@ export function nomDuRythme(rythme: Rythme): string {
   if (rythme.type === "autre") return rythme.expression;
   return rythme.fois === 1 ? "chaque jour" : `${rythme.fois} fois par jour`;
 }
+
+/** Le titre de l'onglet : il nomme la démonstration (lot 10). */
+export function titreDeLOnglet(demonstration: boolean): string {
+  return demonstration ? "Cockpit · démonstration · Couvrir or not" : "Cockpit · Couvrir or not";
+}
