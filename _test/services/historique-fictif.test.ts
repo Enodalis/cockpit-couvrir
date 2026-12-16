@@ -6,6 +6,7 @@ import type { LignesApp, SourceApp } from "@/data/sources/app";
 import type { SourceAppStore } from "@/data/sources/app-store";
 import { genererSante } from "@/data/fictif/sante-fictive";
 import { creerServiceHistoriqueFictif } from "@/services/historique-fictif";
+import { ErreurAffichable } from "@/services/releve";
 import { creerServiceSante } from "@/services/sante";
 import { compte, lignesVides } from "../fixtures/lignes-app";
 import { avecAudience } from "../fixtures/releve";
@@ -59,6 +60,8 @@ describe("l'historique fictif", () => {
     }));
     const service = creerServiceHistoriqueFictif({ depot, source: sourceDatee(), maintenant: () => MAINTENANT, jours: 90 });
     await expect(service.remplir()).rejects.toThrow("La base contient déjà des relevés");
+    // Une phrase fixe du service : la commande peut la répéter telle quelle.
+    await expect(service.remplir()).rejects.toBeInstanceOf(ErreurAffichable);
     expect(await depot.historique("2026-01-01")).toHaveLength(1);
   });
 

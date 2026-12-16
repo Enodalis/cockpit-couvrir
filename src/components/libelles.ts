@@ -114,20 +114,28 @@ export const MOTIFS_D_ECHEC_METEO: Record<MotifDEchecMeteo, { court: string; lon
   cle_refusee: { court: "Clé refusée", long: "clé refusée" },
 };
 
-/** Les travaux planifiés de la base de l'app, nommés en clair ; un travail inconnu garde son nom technique. */
+/**
+ * Les travaux planifiés connus, nommés en clair (ceux du jeu fictif). Un travail inconnu, dont ceux de la vraie base,
+ * reste lisible : son nom technique, tirets et soulignés en espaces, avec une majuscule.
+ */
 const TACHES: Record<string, string> = {
-  "meteo-receptions": "Réception de la météo",
-  "recommandations-passes": "Recalcul des conseils",
-  "notifications-passes": "Envoi des notifications",
-  "alerte-controle": "Contrôle de la réception",
-  "meteo-purge": "Purge du cache météo",
-  "notifications-purge": "Purge des notifications",
-  "erreurs-purge": "Purge des erreurs",
-  "alerte-purge-journal": "Purge du journal des tâches",
-  "auth-audit-purge": "Purge du journal de connexion",
+  "reception-meteo": "Réception de la météo",
+  "calcul-conseils": "Calcul des conseils",
+  "envoi-rappels": "Envoi des rappels",
+  "veille-reception": "Veille de la réception",
+  "purge-cache": "Purge du cache",
+  "purge-envois": "Purge des envois",
+  "purge-erreurs": "Purge des erreurs",
+  "nettoyage-journal": "Nettoyage du journal",
+  "rotation-journaux": "Rotation des journaux",
 };
 
-export const nomDeTache = (nom: string) => TACHES[nom] ?? nom;
+function nomTechniqueLisible(nom: string): string {
+  const mots = nom.replace(/[-_]+/g, " ").trim();
+  return mots ? mots.charAt(0).toLocaleUpperCase("fr") + mots.slice(1) : nom;
+}
+
+export const nomDeTache = (nom: string) => TACHES[nom] ?? nomTechniqueLisible(nom);
 
 /** « 8 fois par jour », « chaque jour », « toutes les heures », ou l'expression cron telle quelle. */
 export function nomDuRythme(rythme: Rythme): string {

@@ -4,6 +4,7 @@
 //  - critère 1 : chaque essai du rôle est conforme quand son issue est celle attendue.
 import { describe, expect, it } from "vitest";
 import type { ComptesALaMain } from "@/data/controle-des-comptes";
+import type { IssueDEssai } from "@/data/controle-du-role";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
 import { creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "@/services/releve";
@@ -95,27 +96,50 @@ describe("la vérification du dernier relevé (critère 2)", () => {
 });
 
 describe("la vérification du rôle (critère 1)", () => {
-  it("dit chaque essai conforme quand son issue est celle attendue", async () => {
-    const service = creerServiceVerification({
+  const avec = (essais: IssueDEssai[], aucuneColonneDEmail: boolean | null = true) =>
+    creerServiceVerification({
       depot: creerDepotEnMemoire(),
       controleDesComptes: null,
-      controleDuRole: {
-        essayer: async () => [
-          { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "42501" },
-          { essai: "Lecture de auth.users.email", attendu: "refusée", issue: "acceptée", code: null },
-          { essai: "Lecture de cockpit.users", attendu: "acceptée", issue: "acceptée", code: null },
-        ],
-      },
-    });
-    expect(await service.verifierRole()).toEqual({
+      controleDuRole: { essayer: async () => ({ essais, aucuneColonneDEmail }) },
+    }).verifierRole();
+  const DROITS = ["42501"];
+
+  it("dit chaque essai conforme quand son issue est celle attendue, et non conforme sinon", async () => {
+    expect(
+      await avec([
+        { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "42501", refusConformes: DROITS },
+        { essai: "Lecture de auth.users.email", attendu: "refusée", issue: "acceptée", code: null, refusConformes: DROITS },
+        { essai: "Lecture de cockpit.users", attendu: "acceptée", issue: "acceptée", code: null, refusConformes: [] },
+      ]),
+    ).toEqual({
       etat: "verifie",
-      conforme: false,
+      verdict: "non_conforme",
+      aucuneColonneDEmail: true,
       essais: [
-        { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "42501", conforme: true },
-        { essai: "Lecture de auth.users.email", attendu: "refusée", issue: "acceptée", code: null, conforme: false },
-        { essai: "Lecture de cockpit.users", attendu: "acceptée", issue: "acceptée", code: null, conforme: true },
+        { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "42501", verdict: "conforme" },
+        { essai: "Lecture de auth.users.email", attendu: "refusée", issue: "acceptée", code: null, verdict: "non_conforme" },
+        { essai: "Lecture de cockpit.users", attendu: "acceptée", issue: "acceptée", code: null, verdict: "conforme" },
       ],
     });
+  });
+
+  it("ne tient un refus pour conforme que sur un code attendu : tout autre code est « indéterminé »", async () => {
+    const v = await avec([
+      { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "25006", refusConformes: DROITS },
+      { essai: "Lecture de auth.users.email", attendu: "refusée", issue: "refusée", code: "3F000", refusConformes: DROITS },
+      { essai: "Lecture de cockpit.users.email", attendu: "refusée", issue: "refusée", code: "42703", refusConformes: ["42501", "42703"] },
+      { essai: "Lecture de public.chevaux", attendu: "refusée", issue: "refusée", code: null, refusConformes: DROITS },
+    ]);
+    if (v.etat !== "verifie") throw new Error("vérification attendue");
+    expect(v.essais.map((e) => e.verdict)).toEqual(["indetermine", "indetermine", "conforme", "indetermine"]);
+    expect(v.verdict).toBe("indetermine");
+  });
+
+  it("n'est conforme que si aucune vue du schéma cockpit n'a de colonne d'e-mail", async () => {
+    const essai: IssueDEssai = { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "42501", refusConformes: DROITS };
+    expect(await avec([essai], true)).toMatchObject({ verdict: "conforme", aucuneColonneDEmail: true });
+    expect(await avec([essai], false)).toMatchObject({ verdict: "non_conforme", aucuneColonneDEmail: false });
+    expect(await avec([essai], null)).toMatchObject({ verdict: "indetermine", aucuneColonneDEmail: null });
   });
 
   it("dit que la base n'est pas branchée sans accès", async () => {

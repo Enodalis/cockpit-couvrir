@@ -4,7 +4,7 @@
 
 import { dateEtHeure } from "@/components/format";
 import type { IssueDeLaDemande } from "@/services/demande-de-rapports";
-import type { VerificationAppStore, VerificationDuReleve, VerificationDuRole } from "@/services/verification";
+import type { EssaiVerifie, VerificationAppStore, VerificationDuReleve, VerificationDuRole } from "@/services/verification";
 
 type Reponse = { texte: string; code: number };
 
@@ -22,17 +22,26 @@ export function texteVerificationReleve(v: VerificationDuReleve): Reponse {
   return { texte: `${lignes.join("\n")}\n`, code: v.chiffres.every((c) => c.egal) ? 0 : 1 };
 }
 
-/** pnpm verifier:role : chaque essai du rôle du cockpit et sa conformité (critère 1). */
+/** Le verdict d'un essai, en clair. */
+function verdictEnClair(e: EssaiVerifie): string {
+  if (e.verdict === "conforme") return "conforme";
+  if (e.verdict === "non_conforme") return `NON CONFORME (attendu : ${e.attendu})`;
+  return "INDÉTERMINÉ (refus attendu pour manque de droits)";
+}
+
+/**
+ * pnpm verifier:role : chaque essai du rôle du cockpit et sa conformité, puis l'absence de colonne d'e-mail dans les
+ * vues (critère 1). Code de sortie 0 seulement si tout est conforme : un essai indéterminé n'est pas une preuve.
+ */
 export function texteVerificationRole(v: VerificationDuRole): Reponse {
   if (v.etat === "non_branchee") return { texte: NON_BRANCHEE, code: 1 };
+  const email = v.aucuneColonneDEmail === null ? "indéterminé" : v.aucuneColonneDEmail ? "oui" : "non";
   const lignes = [
     "Le rôle du cockpit, essai par essai :",
-    ...v.essais.map((e) => {
-      const issue = e.code ? `${e.issue} (${e.code})` : e.issue;
-      return `  ${e.essai} : ${issue}, ${e.conforme ? "conforme" : `NON CONFORME (attendu : ${e.attendu})`}`;
-    }),
+    ...v.essais.map((e) => `  ${e.essai} : ${e.code ? `${e.issue} (${e.code})` : e.issue}, ${verdictEnClair(e)}`),
+    `Aucune colonne d’e-mail : ${email}`,
   ];
-  return { texte: `${lignes.join("\n")}\n`, code: v.conforme ? 0 : 1 };
+  return { texte: `${lignes.join("\n")}\n`, code: v.verdict === "conforme" ? 0 : 1 };
 }
 
 // Lot 7 · pnpm verifier:appstore et pnpm appstore:demander : l'état et la forme de la lecture d'App Store Connect,

@@ -12,6 +12,12 @@ import { calculerSante } from "./sante";
 /** Ce qu'une source apporte au relevé, une fois ses lignes calculées. */
 export type PartieDuReleve = Omit<ContenuDuReleve, "etats">;
 
+/**
+ * Une erreur dont le message est une phrase fixe, écrite par un service, que la commande peut répéter telle quelle.
+ * Tout autre message (celui d'un pilote, d'un fichier) peut nommer un chemin, une adresse ou un jeton : il ne sort pas.
+ */
+export class ErreurAffichable extends Error {}
+
 /** Une source du relevé : `relever` est absent quand elle n'est pas branchée (aucun accès configuré). */
 export type SourceDuReleve = { nom: NomDeSource; relever: ((faitLe: string) => Promise<PartieDuReleve>) | null };
 

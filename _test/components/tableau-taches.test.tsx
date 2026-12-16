@@ -13,8 +13,8 @@ describe("les tâches du serveur", () => {
   it("étant donné une tâche planifiée en échec, montre son nom et la date de son dernier échec", () => {
     render(<TableauTaches taches={VUE_SANTE.taches.liste} />);
     const tableau = screen.getByRole("table");
-    const ligne = within(tableau).getByText("Purge des notifications").closest("tr") as HTMLElement;
-    expect(texte(ligne)).toContain("En échec · notifications-purge");
+    const ligne = within(tableau).getByText("Purge des envois").closest("tr") as HTMLElement;
+    expect(texte(ligne)).toContain("En échec · purge-envois");
     expect(texte(ligne)).toContain("chaque jour");
     expect(within(ligne).getAllByText("15 déc. à 03:21")).toHaveLength(2);
   });
@@ -30,21 +30,21 @@ describe("les tâches du serveur", () => {
       "Échecs",
     ]);
     const meteo = within(tableau).getByText("Réception de la météo").closest("tr") as HTMLElement;
-    expect(texte(meteo)).toBe("Réception de la météometeo-receptions8 fois par jour15 déc. à 05:00aucun0");
-    const purge = within(tableau).getByText("Purge du cache météo").closest("tr") as HTMLElement;
-    expect(texte(purge)).toBe("Purge du cache météometeo-purgetoutes les heures15 déc. à 05:179 déc. à 13:172");
+    expect(texte(meteo)).toBe("Réception de la météoreception-meteo8 fois par jour15 déc. à 05:00aucun0");
+    const purge = within(tableau).getByText("Purge du cache").closest("tr") as HTMLElement;
+    expect(texte(purge)).toBe("Purge du cachepurge-cachetoutes les heures15 déc. à 05:179 déc. à 13:172");
   });
 
   it("replie chaque tâche en phrases pour le téléphone", () => {
     render(<TableauTaches taches={VUE_SANTE.taches.liste} />);
     const lignes = screen.getByRole("list", { name: "Les tâches du serveur" });
     const t = texte(lignes);
-    expect(t).toContain("Purge des notificationsEn échec · notifications-purgePassée le 15 déc. à 03:21 · chaque jour1 échec sur 30 jours, le dernier le 15 déc. à 03:21");
-    expect(t).toContain("Réception de la météometeo-receptionsPassée le 15 déc. à 05:00 · 8 fois par jourAucun échec sur 30 jours");
+    expect(t).toContain("Purge des envoisEn échec · purge-envoisPassée le 15 déc. à 03:21 · chaque jour1 échec sur 30 jours, le dernier le 15 déc. à 03:21");
+    expect(t).toContain("Réception de la météoreception-meteoPassée le 15 déc. à 05:00 · 8 fois par jourAucun échec sur 30 jours");
     expect(t).toContain("2 échecs sur 30 jours, le dernier le 9 déc. à 13:17");
   });
 
-  it("garde le nom technique d'une tâche qu'il ne connaît pas", () => {
+  it("nomme lisiblement une tâche qu'il ne connaît pas, d'après son nom technique, qu'il garde en dessous", () => {
     render(
       <TableauTaches
         taches={[
@@ -60,8 +60,8 @@ describe("les tâches du serveur", () => {
         ]}
       />,
     );
-    const ligne = within(screen.getByRole("table")).getAllByText("tache-inconnue")[0].closest("tr") as HTMLElement;
-    expect(texte(ligne)).toBe("tache-inconnuetache-inconnue*/5 * * * *jamaisaucun0");
+    const ligne = within(screen.getByRole("table")).getByText("Tache inconnue").closest("tr") as HTMLElement;
+    expect(texte(ligne)).toBe("Tache inconnuetache-inconnue*/5 * * * *jamaisaucun0");
   });
 
   it("dit que le passage d'une tâche qui appelle une fonction ne prouve pas que la fonction a abouti", () => {

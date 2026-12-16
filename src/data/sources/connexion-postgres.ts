@@ -21,6 +21,12 @@ export type Connexion = {
 
 /** Le délai de connexion, en secondes : au-delà, la base de l'app est dite injoignable. */
 const DELAI_DE_CONNEXION_S = 10;
+/**
+ * Les délais posés sur chaque transaction (`set local`, levés à sa fin) : une requête qui dure plus de 20 s est
+ * annulée par la base, une attente de verrou de plus de 5 s aussi. Le relevé ne bloque jamais la base de l'app.
+ */
+const DELAI_PAR_REQUETE = "20s";
+const DELAI_DE_VERROU = "5s";
 
 /**
  * Une connexion au pooler de Supabase (mode session). Une seule connexion à la fois : le rôle n'en a que deux, une
@@ -31,9 +37,11 @@ export function connexionPostgres(url: string): Connexion {
   return {
     async transaction(mode, travail) {
       const options = mode === "lecture" ? "isolation level repeatable read read only" : "read write";
-      return (await sql.begin(options, (tx) =>
-        travail(async (texte, parametres = []) => [...(await tx.unsafe(texte, parametres as postgres.ParameterOrJSON<never>[]))]),
-      )) as Awaited<ReturnType<typeof travail>>;
+      return (await sql.begin(options, async (tx) => {
+        await tx.unsafe(`set local statement_timeout = '${DELAI_PAR_REQUETE}'`);
+        await tx.unsafe(`set local lock_timeout = '${DELAI_DE_VERROU}'`);
+        return travail(async (texte, parametres = []) => [...(await tx.unsafe(texte, parametres as postgres.ParameterOrJSON<never>[]))]);
+      })) as Awaited<ReturnType<typeof travail>>;
     },
     async fermer() {
       await sql.end({ timeout: 5 });

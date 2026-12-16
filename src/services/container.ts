@@ -11,7 +11,7 @@ import type { SourceAppStore } from "@/data/sources/app-store";
 import { creerAppStoreConnect } from "@/data/sources/app-store-connect";
 import { creerSourceAppPostgres } from "@/data/sources/app-postgres";
 import { connexionPostgres } from "@/data/sources/connexion-postgres";
-import { maintenantAParis } from "@/lib/horloge";
+import { maintenantAParis, minuteur } from "@/lib/horloge";
 import { type ServiceAudience, creerServiceAudience } from "./audience";
 import { type ServiceEvolution, creerServiceEvolution } from "./evolution";
 import { type ServiceHistoriqueFictif, creerServiceHistoriqueFictif } from "./historique-fictif";
@@ -107,6 +107,7 @@ export async function getServiceReleveALaDemande(): Promise<ServiceReleveALaDema
   return (releveALaDemande ??= creerReleveALaDemande({
     releve: getServiceReleve,
     demonstration: reglagesDuMode(mode()).demonstration,
+    minuteur,
   }));
 }
 

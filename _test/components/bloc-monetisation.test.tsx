@@ -2,7 +2,7 @@
 // Présentation : le bloc Monétisation (lot 2), d'après la maquette docs/designs/lot-2.html. Les graphiques portent
 // leurs valeurs en texte pour le lecteur d'écran : c'est ce texte que le test lit (Recharts ne dessine rien ici).
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlocMonetisation } from "@/components/bloc-monetisation";
 import { VUE_MONETISATION } from "../fixtures/vues";
 
@@ -62,6 +62,16 @@ describe("le bloc Monétisation", () => {
     expect(texte()).toContain("5 lieux dans 2 communes");
     expect(screen.getByRole("img", { name: "Chantilly · 4 lieux" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "Pau · 1 lieu" })).toBeTruthy();
+  });
+
+  it("passe à la carte le code INSEE de chaque commune, sa clé stable", () => {
+    const erreurs = vi.spyOn(console, "error").mockImplementation(() => {});
+    const point = VUE_MONETISATION.lieux.points[0];
+    const homonymes = { ...VUE_MONETISATION, lieux: { ...VUE_MONETISATION.lieux, points: [point, { ...point, codeInsee: "99999", lieux: 1 }] } };
+    render(<BlocMonetisation monetisation={homonymes} />);
+    expect(screen.getAllByRole("img", { name: new RegExp(`^${point.nom}`) })).toHaveLength(2);
+    expect(erreurs.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    erreurs.mockRestore();
   });
 
   it("montre les écarts au conseil par motif et les évaluations par niveau de confort", () => {

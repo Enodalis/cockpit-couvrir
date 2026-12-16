@@ -31,13 +31,14 @@ describe("la réponse de pnpm verifier:releve", () => {
 });
 
 describe("la réponse de pnpm verifier:role", () => {
-  it("dit chaque essai, son issue, son code et s'il est conforme", () => {
+  it("dit chaque essai, son issue, son code et s'il est conforme, puis l'absence de colonne d'e-mail", () => {
     const { texte, code } = texteVerificationRole({
       etat: "verifie",
-      conforme: true,
+      verdict: "conforme",
+      aucuneColonneDEmail: true,
       essais: [
-        { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "42501", conforme: true },
-        { essai: "Lecture de cockpit.users", attendu: "acceptée", issue: "acceptée", code: null, conforme: true },
+        { essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "42501", verdict: "conforme" },
+        { essai: "Lecture de cockpit.users", attendu: "acceptée", issue: "acceptée", code: null, verdict: "conforme" },
       ],
     });
     expect(texte).toBe(
@@ -45,19 +46,34 @@ describe("la réponse de pnpm verifier:role", () => {
         "Le rôle du cockpit, essai par essai :",
         "  Écriture dans cockpit.users : refusée (42501), conforme",
         "  Lecture de cockpit.users : acceptée, conforme",
+        "Aucune colonne d’e-mail : oui",
         "",
       ].join("\n"),
     );
     expect(code).toBe(0);
   });
 
-  it("sort en erreur et dit l'essai non conforme", () => {
+  it("sort en erreur et dit l'essai non conforme, ou une colonne d'e-mail", () => {
     const { texte, code } = texteVerificationRole({
       etat: "verifie",
-      conforme: false,
-      essais: [{ essai: "Lecture de auth.users.email", attendu: "refusée", issue: "acceptée", code: null, conforme: false }],
+      verdict: "non_conforme",
+      aucuneColonneDEmail: false,
+      essais: [{ essai: "Lecture de auth.users.email", attendu: "refusée", issue: "acceptée", code: null, verdict: "non_conforme" }],
     });
     expect(texte).toContain("  Lecture de auth.users.email : acceptée, NON CONFORME (attendu : refusée)");
+    expect(texte).toContain("Aucune colonne d’e-mail : non");
+    expect(code).toBe(1);
+  });
+
+  it("sort en erreur sur un refus d'un autre code que celui attendu : indéterminé", () => {
+    const { texte, code } = texteVerificationRole({
+      etat: "verifie",
+      verdict: "indetermine",
+      aucuneColonneDEmail: null,
+      essais: [{ essai: "Écriture dans cockpit.users", attendu: "refusée", issue: "refusée", code: "25006", verdict: "indetermine" }],
+    });
+    expect(texte).toContain("  Écriture dans cockpit.users : refusée (25006), INDÉTERMINÉ (refus attendu pour manque de droits)");
+    expect(texte).toContain("Aucune colonne d’e-mail : indéterminé");
     expect(code).toBe(1);
   });
 });

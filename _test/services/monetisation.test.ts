@@ -197,6 +197,8 @@ describe("le stock", () => {
         cheval("c1", "u1", { modeDeVie: "pre", coupe: "pas_de_tonte" }),
         cheval("c2", "u1", { modeDeVie: "box", coupe: "partielle" }),
         cheval("c3", "u1", { modeDeVie: "pre", coupe: "integrale" }),
+        // Une coupe vide dans la base de l'app : jamais un cheval tondu.
+        cheval("c4", "u1", { modeDeVie: "box", coupe: null }),
       ],
     };
     const m = calculerMonetisation(lignes, MAINTENANT);
