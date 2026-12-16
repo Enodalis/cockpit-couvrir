@@ -65,6 +65,7 @@ export function TraceEvolution({ evolution, periode, nom }: Props) {
   const dernier = donnees.length - 1;
   return (
     <ChartContainer
+      data-trace-evolution
       config={{}}
       className="aspect-auto h-10 w-34 shrink-0 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-brume"
       initialDimension={{ width: 136, height: 40 }}

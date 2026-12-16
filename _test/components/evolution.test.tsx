@@ -53,6 +53,9 @@ const VARIATIONS: Record<CleDeChiffre, number> = {
   tondus: 0.008,
 };
 
+/** Les comptes créés sur chaque période (lot 11). */
+const NOUVEAUX = { 7: 28, 30: 108, 90: 231 } as const;
+
 /** Une vue de l'évolution : `connus` jours d'historique (du plus ancien au 15 déc.), sur la période choisie. */
 function vueEvolution(periode: 7 | 30 | 90, connus: number): VueEvolution {
   const jour = (n: number) => new Date(Date.parse("2026-12-15T00:00:00Z") - n * 86_400_000).toISOString().slice(0, 10);
@@ -74,7 +77,13 @@ function vueEvolution(periode: 7 | 30 | 90, connus: number): VueEvolution {
       },
     ]),
   ) as VueEvolution["chiffres"];
-  return { periode, depuis: connus < periode ? debutHistorique : null, options: [option(7), option(30), option(90)], chiffres };
+  return {
+    periode,
+    depuis: connus < periode ? debutHistorique : null,
+    options: [option(7), option(30), option(90)],
+    chiffres,
+    nouveauxUtilisateurs: NOUVEAUX[periode],
+  };
 }
 
 const texte = () => (document.body.textContent ?? "").replace(/[\u00a0\u202f]/g, " ");
@@ -117,7 +126,8 @@ describe("l'évolution de chaque chiffre", () => {
   it("Étant donné 30 relevés quotidiens, quand je choisis 30 jours, alors chaque chiffre montre son évolution sur 30 jours", () => {
     render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 30)} />);
     const t = texte();
-    expect(t.match(/ en 30 jours/g)).toHaveLength(CHIFFRES_SUIVIS.length);
+    // Chaque variation, et le complément de la carte des nouveaux utilisateurs (lot 11).
+    expect(t.match(/ en 30 jours/g)).toHaveLength(CHIFFRES_SUIVIS.length + 1);
     expect(t).toContain("Utilisateurs248comptes créés+16 en 30 jours");
     expect(t).toContain("Utilisateurs actifs · approché131sur 30 jours+6 en 30 jours");
     expect(t).toContain("Chevaux3911,6 par utilisateur+20 en 30 jours");
@@ -179,7 +189,61 @@ describe("la note d'incident passe avant la variation (lot 5)", () => {
     expect(t).toContain(`Utilisateurs248comptes créés${note}`);
     expect(t).toContain(`Envoyées3,4par utilisateur, sur 30 jours${note}`);
     expect(t).toContain(`Tondus23 %89 chevaux sur 385${note}`);
-    expect(t).not.toContain(" en 30 jours");
-    expect(t.split(note).length - 1).toBe(CHIFFRES_SUIVIS.length);
+    expect(t.replace("comptes créés en 30 jours", "")).not.toContain(" en 30 jours");
+    // Chaque carte suivie, et la carte des nouveaux utilisateurs (lot 11).
+    expect(t.split(note).length - 1).toBe(CHIFFRES_SUIVIS.length + 1);
+    expect(t).toContain(`Nouveaux utilisateurs108comptes créés en 30 jours${note}`);
+  });
+});
+
+describe("le graphique des comptes (lot 11)", () => {
+  /** Les cartes qui portent un petit tracé. */
+  const traces = () => document.querySelectorAll("[data-trace-evolution]");
+
+  it("Étant donné 90 relevés, quand je choisis 30 jours, alors un seul graphique montre les utilisateurs, les actifs et les chevaux des 30 jours, avant leurs trois cartes", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    expect(screen.getAllByRole("heading", { name: "Évolution des comptes" })).toHaveLength(1);
+    const t = texte();
+    expect(t).toContain("Évolution des comptesSur 30 jours");
+    expect(t).toContain("UtilisateursUtilisateurs actifs · approchéChevaux");
+    // Les valeurs de chaque jour, en texte pour le lecteur d'écran : la vue tableau du graphique.
+    expect(t).toContain("16 nov. : Utilisateurs 0, Utilisateurs actifs 0, Chevaux 0");
+    expect(t).toContain("15 déc. : Utilisateurs 29, Utilisateurs actifs 29, Chevaux 29");
+    expect(t.indexOf("Évolution des comptes")).toBeLessThan(t.indexOf("Utilisateurs248comptes créés"));
+  });
+
+  it("retire le petit tracé des trois cartes de comptes, et le garde aux autres cartes", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    expect(traces()).toHaveLength(CHIFFRES_SUIVIS.length - 3);
+    expect(texte()).toContain("Utilisateurs248comptes créés+16 en 30 jours");
+  });
+
+  it("garde l'échelle de la période quand l'historique est plus court : seuls les jours connus sont écrits", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 10)} />);
+    const jours = [...document.querySelectorAll("li")].map((l) => l.textContent ?? "");
+    expect(jours).toContain("6 déc. : Utilisateurs 0, Utilisateurs actifs 0, Chevaux 0");
+    expect(jours.some((j) => j.startsWith("5 déc. : "))).toBe(false);
+  });
+});
+
+describe("les nouveaux utilisateurs de la période (lot 11)", () => {
+  it.each([
+    [7, "Nouveaux utilisateurs28comptes créés en 7 jours"],
+    [30, "Nouveaux utilisateurs108comptes créés en 30 jours"],
+    [90, "Nouveaux utilisateurs231comptes créés en 90 jours"],
+  ] as const)("à %i jours, dit le nombre de comptes créés et sa période, dans le groupe Inscriptions", (periode, attendu) => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(periode, 90)} />);
+    expect(texte()).toContain(`Inscriptions${attendu}`);
+  });
+
+  it("dit « Dès le prochain relevé » tant que le dernier relevé n'a pas compté les comptes créés", () => {
+    render(
+      <EcranCockpit
+        audience={VUE}
+        monetisation={VUE_MONETISATION}
+        evolution={{ ...vueEvolution(30, 90), nouveauxUtilisateurs: null }}
+      />,
+    );
+    expect(texte()).toContain("Nouveaux utilisateursDès le prochain relevé");
   });
 });

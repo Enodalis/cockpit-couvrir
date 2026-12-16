@@ -3,7 +3,14 @@ import { dateEtHeure, entier, jourCourt, megaoctets, pourcentage } from "@/compo
 import { GraphiqueBarres } from "@/components/graphique-barres";
 import { GraphiqueParJour } from "@/components/graphique-par-jour";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
-import { MOTIFS_D_ECHEC_METEO, ORIGINES_D_ERREUR, PLATEFORMES } from "@/components/libelles";
+import {
+  COULEURS_DES_MOTIFS_METEO,
+  COULEURS_DES_PLATEFORMES,
+  MOTIFS_D_ECHEC_METEO,
+  ORIGINES_D_ERREUR,
+  PLATEFORMES,
+  couleur,
+} from "@/components/libelles";
 import { incidentDe, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
 import { TableauTaches } from "@/components/tableau-taches";
 import type { EtatDeSourceVu } from "@/services/etat-des-sources";
@@ -44,17 +51,17 @@ function PasEncoreReleve({ depuis }: { depuis: string }) {
   return (
     <section aria-labelledby="bloc-sante">
       {TITRE}
-      <GroupeDeChiffres titre="Erreurs de l’app" premier>
+      <GroupeDeChiffres titre="Météo" premier>
+        {carte("Réceptions en échec")}
+        {carte("Dernier échec")}
+      </GroupeDeChiffres>
+      <GroupeDeChiffres titre="Erreurs de l’app">
         {carte("Erreurs remontées")}
         {carte("Erreurs hier")}
       </GroupeDeChiffres>
       <GroupeDeChiffres titre="Tâches planifiées">
         {carte("En échec")}
         {carte("Échecs")}
-      </GroupeDeChiffres>
-      <GroupeDeChiffres titre="Météo">
-        {carte("Réceptions en échec")}
-        {carte("Dernier échec")}
       </GroupeDeChiffres>
       <GroupeDeChiffres titre="Base et sauvegarde">
         {carte("Taille de la base")}
@@ -65,8 +72,8 @@ function PasEncoreReleve({ depuis }: { depuis: string }) {
 }
 
 /**
- * Le bloc Santé technique, d'après docs/designs/lot-5.html : les erreurs de l'app, les tâches planifiées, la météo, la
- * base et sa sauvegarde. Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la
+ * Le bloc Santé technique, d'après docs/designs/lot-5.html et lot-11.html : la météo d'abord, puis les erreurs de l'app
+ * (comptées à part : ce sont deux sources), les tâches planifiées, la base et sa sauvegarde. Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la
  * date de ses valeurs.
  */
 export function BlocSante({ sante, app }: Props) {
@@ -76,10 +83,11 @@ export function BlocSante({ sante, app }: Props) {
 
   const { erreurs, taches, meteo, base } = sante;
   const plateformes = (["ios", "android", "web"] as const).filter((p) => erreurs.parPlateforme[p] > 0);
-  const series = plateformes.map((p, i) => ({
+  // Une plateforme garde sa couleur dans chaque graphique, qu'une autre ait des erreurs ou non (lot 11).
+  const series = (plateformes.length > 0 ? plateformes : (["ios"] as const)).map((p) => ({
     cle: p,
     nom: PLATEFORMES[p],
-    couleur: (["serie-1", "serie-2", "serie-3"] as const)[i],
+    couleur: COULEURS_DES_PLATEFORMES[p],
   }));
   const repartitionParPlateforme = plateformes.map((p) => `${PLATEFORMES[p]} ${entier(erreurs.parPlateforme[p])}`);
   const dernierEchec = meteo.dernierEchec ? dateEtHeure(meteo.dernierEchec.le) : null;
@@ -88,66 +96,7 @@ export function BlocSante({ sante, app }: Props) {
     <section aria-labelledby="bloc-sante">
       {TITRE}
 
-      <GroupeDeChiffres titre="Erreurs de l’app" premier>
-        <Chiffre libelle="Erreurs remontées" valeur={entier(erreurs.total)} complement="sur 30 jours" note={note} />
-        <Chiffre
-          libelle="Erreurs hier"
-          valeur={entier(erreurs.hier.nombre)}
-          complement={`reçues le ${jourCourt(erreurs.hier.jour)}`}
-          note={note}
-        />
-      </GroupeDeChiffres>
-      <div className="mt-4 grid grid-cols-1 gap-4">
-        <GraphiqueParJour
-          titre="Erreurs par jour"
-          sousTitre={
-            erreurs.total > 0
-              ? `Sur 30 jours · ${entier(erreurs.total)} erreurs, ${repartitionParPlateforme.join(" et ")}`
-              : "Sur 30 jours · aucune erreur"
-          }
-          note={noteGraphique}
-          series={series.length > 0 ? series : [{ cle: "ios", nom: PLATEFORMES.ios, couleur: "serie-1" }]}
-          jours={erreurs.parJour.map((j) => ({ jour: j.jour, valeurs: j.parPlateforme }))}
-        />
-      </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <GraphiqueBarres
-          titre="Par version"
-          sousTitre="Sur 30 jours · production seulement"
-          note={noteGraphique}
-          donnees={erreurs.parVersion.map((v) => ({ libelle: v.version, valeur: v.nombre }))}
-          nomDeLaValeur="Erreurs"
-          valeursEcrites
-        />
-        <GraphiqueBarres
-          titre="Par origine"
-          sousTitre="Sur 30 jours · où l’erreur est survenue dans l’app"
-          note={noteGraphique}
-          donnees={erreurs.parOrigine.map((o) => ({ libelle: ORIGINES_D_ERREUR[o.origine], valeur: o.nombre }))}
-          nomDeLaValeur="Erreurs"
-          valeursEcrites
-        />
-      </div>
-
-      <GroupeDeChiffres titre="Tâches planifiées">
-        <Chiffre
-          libelle="En échec"
-          valeur={entier(taches.enEchec)}
-          complement={`sur ${entier(taches.total)} tâches, à leur dernier passage`}
-          note={note}
-        />
-        <Chiffre
-          libelle="Échecs"
-          valeur={entier(taches.echecs)}
-          complement={`sur 30 jours, pour ${entier(taches.passages)} passages`}
-          note={note}
-        />
-      </GroupeDeChiffres>
-      <div className="mt-4 grid grid-cols-1 gap-4">
-        <TableauTaches taches={taches.liste} note={noteGraphique} />
-      </div>
-
-      <GroupeDeChiffres titre="Météo">
+      <GroupeDeChiffres titre="Météo" premier>
         <Chiffre
           libelle="Réceptions en échec"
           valeur={entier(meteo.echecs)}
@@ -177,10 +126,80 @@ export function BlocSante({ sante, app }: Props) {
           titre="Par motif"
           sousTitre="Sur 30 jours"
           note={noteGraphique}
-          donnees={meteo.parMotif.map((m) => ({ libelle: MOTIFS_D_ECHEC_METEO[m.motif].court, valeur: m.nombre }))}
+          donnees={meteo.parMotif.map((m) => ({
+            libelle: MOTIFS_D_ECHEC_METEO[m.motif].court,
+            valeur: m.nombre,
+            couleur: couleur(COULEURS_DES_MOTIFS_METEO[m.motif]),
+          }))}
           nomDeLaValeur="Échecs"
           valeursEcrites
         />
+      </div>
+
+      <GroupeDeChiffres titre="Erreurs de l’app">
+        <Chiffre libelle="Erreurs remontées" valeur={entier(erreurs.total)} complement="sur 30 jours" note={note} />
+        <Chiffre
+          libelle="Erreurs hier"
+          valeur={entier(erreurs.hier.nombre)}
+          complement={`reçues le ${jourCourt(erreurs.hier.jour)}`}
+          note={note}
+        />
+      </GroupeDeChiffres>
+      <div className="mt-4 grid grid-cols-1 gap-4">
+        <GraphiqueParJour
+          titre="Erreurs par jour"
+          sousTitre={
+            erreurs.total > 0
+              ? `Sur 30 jours · ${entier(erreurs.total)} erreurs, ${repartitionParPlateforme.join(" et ")}`
+              : "Sur 30 jours · aucune erreur"
+          }
+          note={noteGraphique}
+          series={series}
+          legende
+          jours={erreurs.parJour.map((j) => ({ jour: j.jour, valeurs: j.parPlateforme }))}
+        />
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <GraphiqueBarres
+          titre="Par version"
+          sousTitre="Sur 30 jours · production seulement"
+          note={noteGraphique}
+          donnees={erreurs.parVersion.map((v) => ({ libelle: v.version, valeur: v.nombre, valeurs: v.parPlateforme }))}
+          nomDeLaValeur="Erreurs"
+          valeursEcrites
+          series={series}
+        />
+        <GraphiqueBarres
+          titre="Par origine"
+          sousTitre="Sur 30 jours · où l’erreur est survenue dans l’app"
+          note={noteGraphique}
+          donnees={erreurs.parOrigine.map((o) => ({
+            libelle: ORIGINES_D_ERREUR[o.origine],
+            valeur: o.nombre,
+            valeurs: o.parPlateforme,
+          }))}
+          nomDeLaValeur="Erreurs"
+          valeursEcrites
+          series={series}
+        />
+      </div>
+
+      <GroupeDeChiffres titre="Tâches planifiées">
+        <Chiffre
+          libelle="En échec"
+          valeur={entier(taches.enEchec)}
+          complement={`sur ${entier(taches.total)} tâches, à leur dernier passage`}
+          note={note}
+        />
+        <Chiffre
+          libelle="Échecs"
+          valeur={entier(taches.echecs)}
+          complement={`sur 30 jours, pour ${entier(taches.passages)} passages`}
+          note={note}
+        />
+      </GroupeDeChiffres>
+      <div className="mt-4 grid grid-cols-1 gap-4">
+        <TableauTaches taches={taches.liste} note={noteGraphique} />
       </div>
 
       <GroupeDeChiffres titre="Base et sauvegarde">

@@ -28,6 +28,8 @@ describe("le relevé", () => {
       audience: { utilisateurs: 2, chevaux: 1, utilisateursActifs: 0 },
       monetisation: { couvertures: 1, usees: 1, useesSansRemplacante: 1, chevauxAuPre: 0 },
     });
+    // Les comptes créés par jour, sur 90 jours (lot 11) : des nombres, jamais un compte.
+    expect((await depot.dernier())?.inscriptions).toHaveLength(90);
     expect((await depot.derniereSante())?.sante.erreursParJour).toEqual([
       { jour: "2026-12-14", version: "1.3.1", plateforme: "ios", origine: "requete", nombre: 1 },
     ]);

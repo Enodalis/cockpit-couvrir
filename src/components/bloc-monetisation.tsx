@@ -6,9 +6,12 @@ import { GraphiqueBarres } from "@/components/graphique-barres";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
 import { type Incident, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
 import {
+  COULEURS_DES_SORTES,
   MOTIFS_D_ECART,
   NIVEAUX_DE_CONFORT,
   SORTES_DE_MANQUE,
+  couleur,
+  couleurDeGrammage,
   nomDeGrammage,
   nomDeMarque,
 } from "@/components/libelles";
@@ -28,12 +31,15 @@ function MarquesPresentes({ monetisation, note }: { monetisation: VueMonetisatio
       <Table className="mt-3">
         <TableBody>
           {monetisation.marques.map((m) => (
-            <TableRow key={m.marque} className="border-nuit-trait hover:bg-transparent">
-              <TableCell className="py-1.5 pl-0 text-sm text-foin">{nomDeMarque(m.marque)}</TableCell>
+            <TableRow
+              key={m.marque}
+              className="border-nuit-trait transition-colors duration-120 hover:bg-nuit-survol motion-reduce:transition-none"
+            >
+              <TableCell className="py-1.5 pl-2 text-sm text-foin">{nomDeMarque(m.marque)}</TableCell>
               <TableCell className="w-14 py-1.5 text-right font-chiffre font-semibold text-foin tabular-nums">
                 {entier(m.couvertures)}
               </TableCell>
-              <TableCell className="w-14 py-1.5 pr-0 text-right text-sm text-brume tabular-nums">
+              <TableCell className="w-14 py-1.5 pr-2 text-right text-sm text-brume tabular-nums">
                 {pourcentage(m.part)}
               </TableCell>
             </TableRow>
@@ -140,7 +146,11 @@ export function BlocMonetisation({
           titre="Chevaux par sorte de manque"
           sousTitre="Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue"
           note={notes.graphique}
-          donnees={m.manquesParSorte.map((s) => ({ libelle: SORTES_DE_MANQUE[s.sorte], valeur: s.chevaux }))}
+          donnees={m.manquesParSorte.map((s) => ({
+            libelle: SORTES_DE_MANQUE[s.sorte],
+            valeur: s.chevaux,
+            couleur: couleur(COULEURS_DES_SORTES[s.sorte]),
+          }))}
           nomDeLaValeur="Chevaux"
           valeursEcrites
         />
@@ -148,7 +158,11 @@ export function BlocMonetisation({
           titre="Manque de grammage, par grammage"
           sousTitre="Sur 30 jours · chevaux concernés"
           note={notes.graphique}
-          donnees={m.manqueParGrammage.map((g) => ({ libelle: nomDeGrammage(g.grammage), valeur: g.chevaux }))}
+          donnees={m.manqueParGrammage.map((g) => ({
+            libelle: nomDeGrammage(g.grammage),
+            valeur: g.chevaux,
+            couleur: couleur(couleurDeGrammage(g.grammage)),
+          }))}
           nomDeLaValeur="Chevaux"
           valeursEcrites
         />
@@ -176,7 +190,11 @@ export function BlocMonetisation({
           titre="Grammages les plus possédés"
           sousTitre={`Toutes marques confondues, liners compris · ${entier(m.couvertures)} couvertures`}
           note={notes.graphique}
-          donnees={m.grammagesPossedes.map((g) => ({ libelle: nomDeGrammage(g.grammage), valeur: g.couvertures }))}
+          donnees={m.grammagesPossedes.map((g) => ({
+            libelle: nomDeGrammage(g.grammage),
+            valeur: g.couvertures,
+            couleur: couleur(couleurDeGrammage(g.grammage)),
+          }))}
           nomDeLaValeur="Couvertures"
           valeursEcrites={false}
         />

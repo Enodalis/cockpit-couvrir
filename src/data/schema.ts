@@ -108,6 +108,16 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, nom)
      )`,
   ],
+  // 6 · lot 11 : les comptes créés par jour, sur les 90 jours qui finissent le jour du relevé. Un nombre par jour,
+  // jours sans compte compris, jamais un compte ni sa date de création exacte.
+  [
+    `CREATE TABLE inscriptions_par_jour (
+       releve_id INTEGER NOT NULL REFERENCES releves (id),
+       jour      TEXT    NOT NULL,
+       nombre    INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, jour)
+     )`,
+  ],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

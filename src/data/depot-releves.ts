@@ -73,6 +73,9 @@ export type MonetisationEnregistree = {
   confortParNiveau: Record<NiveauDeConfort, number>;
 };
 
+/** Les comptes créés un jour de Paris (AAAA-MM-JJ) : un nombre, jamais un compte (lot 11). */
+export type InscriptionsDuJour = { jour: string; nombre: number };
+
 /**
  * Ce qu'un relevé a calculé, source par source : une source en échec ou non branchée n'y laisse que son état. Sans état
  * de l'app, un relevé qui porte une audience a lu la base de l'app (les relevés d'avant le lot 5).
@@ -82,13 +85,23 @@ export type ContenuDuReleve = {
   audience?: AudienceEnregistree;
   monetisation?: MonetisationEnregistree;
   sante?: SanteEnregistree;
+  /** Les comptes créés par jour, sur les 90 jours qui finissent le jour du relevé (lot 11). */
+  inscriptions?: InscriptionsDuJour[];
 };
 
 /** Une ligne d'historique, avec le relevé qui l'a écrite. */
 export type AvecReleve<T> = T & { releve: Releve };
 
-/** Le dernier relevé. `monetisation` est vide pour un relevé fait avant le lot 2. */
-export type ReleveLu = { releve: Releve; audience: AudienceEnregistree; monetisation: MonetisationEnregistree | null };
+/**
+ * Le dernier relevé. `monetisation` est vide pour un relevé fait avant le lot 2 ; `inscriptions` (les comptes créés par
+ * jour, du plus ancien jour au plus récent) est une liste vide pour un relevé fait avant le lot 11.
+ */
+export type ReleveLu = {
+  releve: Releve;
+  audience: AudienceEnregistree;
+  monetisation: MonetisationEnregistree | null;
+  inscriptions: InscriptionsDuJour[];
+};
 
 /** Les comptes de la monétisation d'un relevé, sans ses répartitions : ce que l'évolution suit. */
 export type ComptesDeMonetisation = Pick<
@@ -162,7 +175,7 @@ const NON_RENSEIGNEE = "non_renseignee";
 export function creerDepotLibsql(base: Client): DepotReleves {
   return {
     async enregistrer(faitLe, contenu) {
-      const { audience, monetisation: m, sante } = contenu;
+      const { audience, monetisation: m, sante, inscriptions } = contenu;
       // Une seule transaction : un relevé n'existe jamais sans ce qu'il a calculé. Dans la transaction, le relevé
       // qui vient d'être inséré est le plus récent.
       const ID = "(SELECT MAX(id) FROM releves)";
@@ -218,6 +231,12 @@ export function creerDepotLibsql(base: Client): DepotReleves {
           ...instructionsDesEtats(ID, etatsDuReleve(contenu)),
           ...instructionsDeLApp(),
           ...(sante ? instructionsDeSante(ID, sante) : []),
+          ...(audience && inscriptions
+            ? inscriptions.map((i) => ({
+                sql: `INSERT INTO inscriptions_par_jour (releve_id, jour, nombre) VALUES (${ID}, ?, ?)`,
+                args: [i.jour, i.nombre],
+              }))
+            : []),
         ],
         "write",
       );
@@ -293,7 +312,14 @@ export function creerDepotLibsql(base: Client): DepotReleves {
         utilisateursNotifsActives: Number(l.utilisateurs_notifs_actives),
         notificationsEnvoyees: Number(l.notifications_envoyees),
       };
-      if (l.releve_id === null) return { releve: { id, faitLe: String(l.fait_le) }, audience, monetisation: null };
+      const lignesDInscriptions = await base.execute({
+        sql: "SELECT jour, nombre FROM inscriptions_par_jour WHERE releve_id = ? ORDER BY jour",
+        args: [id],
+      });
+      const inscriptions = lignesDInscriptions.rows.map((r) => ({ jour: String(r.jour), nombre: Number(r.nombre) }));
+      if (l.releve_id === null) {
+        return { releve: { id, faitLe: String(l.fait_le) }, audience, monetisation: null, inscriptions };
+      }
 
       const repartitions = await base.execute({
         sql: `SELECT famille, cle, nombre FROM repartitions WHERE releve_id = ?
@@ -321,6 +347,7 @@ export function creerDepotLibsql(base: Client): DepotReleves {
       return {
         releve: { id, faitLe: String(l.fait_le) },
         audience,
+        inscriptions,
         monetisation: {
           chevauxAvecManquePeriode: Number(l.chevaux_avec_manque_periode),
           chevauxAvecManqueActuel: Number(l.chevaux_avec_manque_actuel),
@@ -373,8 +400,17 @@ export function creerDepotEnMemoire(): DepotReleves {
   const chronologie = () => [...releves].sort(parMoment);
   /** Les relevés où l'app a répondu : ceux qui portent une audience. */
   const avecAudience = () =>
-    chronologie().flatMap(({ releve, contenu: { audience, monetisation } }) =>
-      audience ? [{ releve, audience, monetisation: monetisation ?? null }] : [],
+    chronologie().flatMap(({ releve, contenu: { audience, monetisation, inscriptions } }) =>
+      audience
+        ? [
+            {
+              releve,
+              audience,
+              monetisation: monetisation ?? null,
+              inscriptions: [...(inscriptions ?? [])].sort((a, b) => a.jour.localeCompare(b.jour)),
+            },
+          ]
+        : [],
     );
   return {
     async enregistrer(faitLe, contenu) {

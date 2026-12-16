@@ -48,6 +48,12 @@ export type VueEvolution = {
   depuis: string | null;
   options: OptionDePeriode[];
   chiffres: Record<CleDeChiffre, Evolution>;
+  /**
+   * Les comptes créés pendant la période choisie (lot 11), comptés au dernier relevé sur la date de création des
+   * comptes : ils ne dépendent pas de la longueur de l'historique. Null tant que le dernier relevé ne les a pas comptés
+   * (relevé d'avant le lot 11).
+   */
+  nouveauxUtilisateurs: number | null;
 };
 
 const NATURES: Record<CleDeChiffre, Nature> = {
@@ -162,7 +168,13 @@ export function creerServiceEvolution(depot: DepotReleves): ServiceEvolution {
         ]),
       ) as Record<CleDeChiffre, Evolution>;
 
-      return { periode, depuis: choisie.historiqueCommenceLe, options, chiffres };
+      // La seule valeur que règle la période (design system, « Chiffre · valeur de la période »).
+      const nouveauxUtilisateurs =
+        dernier.inscriptions.length === 0
+          ? null
+          : dernier.inscriptions.filter((i) => i.jour >= choisie.du && i.jour <= fin).reduce((s, i) => s + i.nombre, 0);
+
+      return { periode, depuis: choisie.historiqueCommenceLe, options, chiffres, nouveauxUtilisateurs };
     },
   };
 }

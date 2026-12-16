@@ -192,10 +192,10 @@ export type VueSante = {
     /** Les 30 jours, du plus ancien à la veille du relevé. */
     parJour: { jour: string; parPlateforme: Record<PlateformeDErreur, number> }[];
     parPlateforme: Record<PlateformeDErreur, number>;
-    /** Par numéro de version croissant. */
-    parVersion: { version: string; nombre: number }[];
-    /** Dans l'ordre fixe des origines. */
-    parOrigine: { origine: OrigineDErreur; nombre: number }[];
+    /** Par numéro de version croissant ; chacune répartie par plateforme (lot 11). */
+    parVersion: { version: string; nombre: number; parPlateforme: Record<PlateformeDErreur, number> }[];
+    /** Dans l'ordre fixe des origines ; chacune répartie par plateforme (lot 11). */
+    parOrigine: { origine: OrigineDErreur; nombre: number; parPlateforme: Record<PlateformeDErreur, number> }[];
   };
   taches: { liste: TacheVue[]; enEchec: number; total: number; echecs: number; passages: number };
   meteo: {
@@ -255,14 +255,19 @@ export function creerServiceSante(depot: DepotReleves, reglages: { limiteBaseOct
 
       const parPlateforme = parPlateformeVide();
       const parJour = new Map(jours.map((j) => [j, parPlateformeVide()]));
-      const parVersion = new Map<string, number>();
-      const parOrigine = new Map<OrigineDErreur, number>();
+      const parVersion = new Map<string, Record<PlateformeDErreur, number>>();
+      const parOrigine = new Map<OrigineDErreur, Record<PlateformeDErreur, number>>();
+      const ajouter = <K>(comptes: Map<K, Record<PlateformeDErreur, number>>, cle: K, e: (typeof erreurs)[number]) => {
+        const c = comptes.get(cle) ?? parPlateformeVide();
+        c[e.plateforme] += e.nombre;
+        comptes.set(cle, c);
+      };
       for (const e of erreurs) {
         parPlateforme[e.plateforme] += e.nombre;
         const jour = parJour.get(e.jour);
         if (jour) jour[e.plateforme] += e.nombre;
-        parVersion.set(e.version, (parVersion.get(e.version) ?? 0) + e.nombre);
-        parOrigine.set(e.origine, (parOrigine.get(e.origine) ?? 0) + e.nombre);
+        ajouter(parVersion, e.version, e);
+        ajouter(parOrigine, e.origine, e);
       }
       const total = erreurs.reduce((s, e) => s + e.nombre, 0);
       const veille = jours[jours.length - 1];
@@ -300,8 +305,11 @@ export function creerServiceSante(depot: DepotReleves, reglages: { limiteBaseOct
           parPlateforme,
           parVersion: [...parVersion.entries()]
             .sort(([a], [b]) => comparerVersions(a, b))
-            .map(([version, nombre]) => ({ version, nombre })),
-          parOrigine: ORIGINES_D_ERREUR.map((origine) => ({ origine, nombre: parOrigine.get(origine) ?? 0 })),
+            .map(([version, p]) => ({ version, nombre: p.ios + p.android + p.web, parPlateforme: p })),
+          parOrigine: ORIGINES_D_ERREUR.map((origine) => {
+            const p = parOrigine.get(origine) ?? parPlateformeVide();
+            return { origine, nombre: p.ios + p.android + p.web, parPlateforme: p };
+          }),
         },
         taches: {
           liste,

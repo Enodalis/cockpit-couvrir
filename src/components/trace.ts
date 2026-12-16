@@ -26,3 +26,13 @@ export function pointsDuTrace(
   const decalage = periode - points.length;
   return points.map((p, i) => ({ x: decalage + i, jour: p.jour, valeur: p.valeur }));
 }
+
+/**
+ * L'échelle verticale des courbes de comptes (lot 11) : un seul axe, depuis 0, jusqu'au premier multiple d'un pas rond
+ * au-dessus de la plus grande valeur, en quatre graduations au plus.
+ */
+export function echelleDesComptes(valeurs: (number | null)[]): { max: number; pas: number } {
+  const plusGrande = Math.max(1, ...valeurs.filter((v): v is number => v !== null));
+  const pas = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((p) => Math.ceil(plusGrande / p) <= 4) ?? 10_000;
+  return { max: Math.ceil(plusGrande / pas) * pas, pas };
+}

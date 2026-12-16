@@ -3,18 +3,11 @@
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { entier, jourCourt } from "@/components/format";
+import { Legende, type SerieDeLegende } from "@/components/legende";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { cn } from "@/lib/utils";
 
-/** Une série, dans l'ordre fixe de la palette des séries. */
-type Serie = { cle: string; nom: string; couleur: "serie-1" | "serie-2" | "serie-3" | "serie-4" };
-
-const CARRES: Record<Serie["couleur"], string> = {
-  "serie-1": "bg-serie-1",
-  "serie-2": "bg-serie-2",
-  "serie-3": "bg-serie-3",
-  "serie-4": "bg-serie-4",
-};
+/** Une série, avec sa couleur fixe (la couleur suit l'entité, jamais son rang). */
+type Serie = SerieDeLegende;
 
 type Props = {
   titre: string;
@@ -24,6 +17,8 @@ type Props = {
   series: Serie[];
   /** Un jour (AAAA-MM-JJ) et sa valeur pour chaque série, du plus ancien au plus récent. */
   jours: { jour: string; valeurs: Record<string, number> }[];
+  /** La légende, même pour une seule série quand sa couleur dit une entité (une plateforme) : dès deux séries sinon. */
+  legende?: boolean;
 };
 
 /**
@@ -31,7 +26,7 @@ type Props = {
  * donc un axe vertical et une infobulle (design system, « Graphiques »). Une légende dès deux séries, au-dessus du
  * tracé. Immobile. Ses valeurs sont aussi écrites en texte pour le lecteur d'écran.
  */
-export function GraphiqueParJour({ titre, sousTitre, note, series, jours }: Props) {
+export function GraphiqueParJour({ titre, sousTitre, note, series, jours, legende = series.length > 1 }: Props) {
   const config = Object.fromEntries(
     series.map((s) => [s.cle, { label: s.nom, color: `var(--${s.couleur})` }]),
   ) satisfies ChartConfig;
@@ -44,16 +39,7 @@ export function GraphiqueParJour({ titre, sousTitre, note, series, jours }: Prop
         <p className="text-sm text-brume">{sousTitre}</p>
         {note ? <p className="text-sm text-brume">{note}</p> : null}
       </figcaption>
-      {series.length > 1 ? (
-        <ul className="mt-2 flex flex-wrap gap-4 text-sm text-brume" aria-hidden="true">
-          {series.map((s) => (
-            <li key={s.cle} className="flex items-center gap-1.5">
-              <span className={cn("size-2.5 rounded-xs", CARRES[s.couleur])} />
-              {s.nom}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {legende ? <Legende series={series} /> : null}
       <ChartContainer config={config} className="mt-3 aspect-auto h-52 w-full" aria-hidden="true">
         <BarChart data={donnees} margin={{ top: 8, right: 0, bottom: 8, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--nuit-trait)" />
@@ -72,7 +58,8 @@ export function GraphiqueParJour({ titre, sousTitre, note, series, jours }: Prop
             allowDecimals={false}
             tick={{ fill: "var(--brume)", fontSize: 12, fontFamily: "var(--font-archivo)" }}
           />
-          <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+          {/* Au survol, une bande nuit-survol derrière la colonne du jour, et l'infobulle (lot 11). */}
+          <ChartTooltip cursor={{ fill: "var(--nuit-survol)" }} content={<ChartTooltipContent indicator="dot" />} />
           {series.map((s, i) => (
             <Bar
               key={s.cle}

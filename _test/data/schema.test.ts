@@ -101,6 +101,14 @@ describe("les migrations de la base du cockpit", () => {
     ]);
   });
 
+  it("créent la table des comptes créés par jour (lot 11) : un nombre par jour, jamais un compte", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = await base.execute("SELECT name FROM pragma_table_info('inscriptions_par_jour')");
+    expect(colonnes.rows.map((r) => r.name)).toEqual(["releve_id", "jour", "nombre"]);
+    expect(MIGRATIONS).toHaveLength(6);
+  });
+
   it("notent la base de l'app relevée pour chaque relevé fait avant la migration 5", async () => {
     const base = baseNeuve();
     await base.batch(["CREATE TABLE schema_version (version INTEGER NOT NULL)", "INSERT INTO schema_version VALUES (0)"]);

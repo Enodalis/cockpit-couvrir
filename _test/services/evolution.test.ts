@@ -2,7 +2,7 @@
 // relevé ; l'historique commence au tout premier relevé ; la période finit le jour du dernier relevé.
 import { describe, expect, it } from "vitest";
 import { type ContenuDuReleve, type DepotReleves, creerDepotEnMemoire } from "@/data/depot-releves";
-import { creerServiceAudience } from "@/services/audience";
+import { creerServiceAudience, inscriptionsParJour } from "@/services/audience";
 import { CHIFFRES_SUIVIS, creerServiceEvolution, lirePeriode } from "@/services/evolution";
 import { creerServiceMonetisation } from "@/services/monetisation";
 import { monetisationVide } from "../fixtures/releve";
@@ -198,5 +198,41 @@ describe("deux relevés le même jour", () => {
     await depot.enregistrer(`${DERNIER_JOUR}T06:00:00`, contenu(21));
     const vue = await creerServiceEvolution(depot).lire("7");
     expect(vue?.chiffres.utilisateurs.points).toEqual([{ jour: DERNIER_JOUR, valeur: 221 }]);
+  });
+});
+
+describe("les nouveaux utilisateurs de la période (lot 11)", () => {
+  const COMPTES = [
+    { id: "u1", creeLe: "2026-12-12T10:00:00Z" },
+    { id: "u2", creeLe: "2026-11-20T10:00:00Z" },
+    { id: "u3", creeLe: "2026-10-01T10:00:00Z" },
+  ];
+  /** `n` relevés quotidiens jusqu'au 16 déc. ; le dernier porte les comptes créés par jour, s'il le faut. */
+  async function depotJusquAu16(n: number, avecInscriptions = true): Promise<DepotReleves> {
+    const depot = creerDepotEnMemoire();
+    for (let i = n - 1; i >= 0; i--) {
+      const faitLe = `${new Date(Date.parse("2026-12-16T00:00:00Z") - i * 86_400_000).toISOString().slice(0, 10)}T06:00:00`;
+      const inscriptions = i === 0 && avecInscriptions ? inscriptionsParJour(COMPTES, faitLe) : undefined;
+      await depot.enregistrer(faitLe, { ...contenu(100 - i), ...(inscriptions ? { inscriptions } : {}) });
+    }
+    return depot;
+  }
+
+  it("Étant donné des comptes créés le 12 déc., le 20 nov. et le 1er oct., et un dernier relevé le 16 déc., quand je choisis 7, 30 puis 90 jours, alors ils sont 1, 2 puis 3", async () => {
+    const service = creerServiceEvolution(await depotJusquAu16(90));
+    expect((await service.lire("7"))?.nouveauxUtilisateurs).toBe(1);
+    expect((await service.lire("30"))?.nouveauxUtilisateurs).toBe(2);
+    expect((await service.lire("90"))?.nouveauxUtilisateurs).toBe(3);
+  });
+
+  it("Étant donné 10 relevés seulement, quand je choisis 90 jours, alors ils comptent tout de même les comptes créés sur 90 jours", async () => {
+    const vue = await creerServiceEvolution(await depotJusquAu16(10)).lire("90");
+    expect(vue?.depuis).toBe("2026-12-07");
+    expect(vue?.nouveauxUtilisateurs).toBe(3);
+  });
+
+  it("ne disent rien tant que le dernier relevé n'a pas compté les comptes créés (relevé d'avant le lot 11)", async () => {
+    const vue = await creerServiceEvolution(await depotJusquAu16(3, false)).lire("30");
+    expect(vue?.nouveauxUtilisateurs).toBeNull();
   });
 });

@@ -38,6 +38,44 @@ describe("le bloc Santé technique", () => {
     expect(t).toContain("Exception : 4");
   });
 
+  it("commence par la météo, puis les erreurs de l'app, comptées à part (lot 11)", () => {
+    render(<BlocSante sante={VUE_SANTE} {...A_JOUR} />);
+    const t = texte();
+    const ordre = ["Météo", "Erreurs de l’app", "Tâches planifiées", "Base et sauvegarde"].map((g) => t.indexOf(g));
+    expect(ordre).toEqual([...ordre].sort((a, b) => a - b));
+    expect(t.indexOf("Réceptions en échec")).toBeLessThan(t.indexOf("Erreurs remontées"));
+    expect(t).toContain("Erreurs remontées51sur 30 jours");
+    expect(t).not.toContain("dont météo");
+  });
+
+  it("empile les erreurs par version et par origine par plateforme, le total écrit, la répartition pour le lecteur d'écran (lot 11)", () => {
+    render(<BlocSante sante={VUE_SANTE} {...A_JOUR} />);
+    const t = texte();
+    expect(t).toContain("1.3.1 : 27 (iOS 19, Android 8)");
+    expect(t).toContain("Requête : 24 (iOS 17, Android 7)");
+  });
+
+  it("Étant donné des erreurs Android et aucune erreur iOS, quand j'ouvre le bloc, alors Android garde sa couleur, serie-2 (lot 11)", () => {
+    const seulementAndroid = (p: { ios: number; android: number; web: number }) => ({ ios: 0, android: p.ios + p.android, web: 0 });
+    const sante = {
+      ...VUE_SANTE,
+      erreurs: {
+        ...VUE_SANTE.erreurs,
+        parJour: VUE_SANTE.erreurs.parJour.map((j) => ({ ...j, parPlateforme: seulementAndroid(j.parPlateforme) })),
+        parPlateforme: { ios: 0, android: 51, web: 0 },
+        parVersion: VUE_SANTE.erreurs.parVersion.map((v) => ({ ...v, parPlateforme: seulementAndroid(v.parPlateforme) })),
+        parOrigine: VUE_SANTE.erreurs.parOrigine.map((o) => ({ ...o, parPlateforme: seulementAndroid(o.parPlateforme) })),
+      },
+    };
+    const { container } = render(<BlocSante sante={sante} {...A_JOUR} />);
+    const carres = [...container.querySelectorAll("li > span")].filter((s) => /\bbg-serie-\d\b/.test(s.className));
+    expect(carres.length).toBeGreaterThan(0);
+    for (const carre of carres) {
+      expect(carre.parentElement?.textContent).toBe("Android");
+      expect(carre.className).toContain("bg-serie-2");
+    }
+  });
+
   it("dit le nombre de tâches en échec et les échecs sur 30 jours", () => {
     render(<BlocSante sante={VUE_SANTE} {...A_JOUR} />);
     const t = texte();

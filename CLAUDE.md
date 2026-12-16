@@ -14,7 +14,7 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1 à 5 et 10 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
+État : socle, lots 1 à 5, 10 et 11 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
 `container.ts`, jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
@@ -36,6 +36,15 @@ relevé qui l'a recopié ; `src/services/etat-des-sources.ts` dit l'état de cha
 dernières valeurs, et chaque carte, graphique ou tableau qui en vient porte sa note d'incident à la place de la
 variation. Le SQL de la santé vit dans `src/data/depot-sante.ts`, le jeu fictif de la santé dans
 `src/data/fictif/sante-fictive.ts` (tiré jour par jour : deux relevés voient le même passé).
+
+Lire l'écran d'un coup d'œil (lot 11) : le bloc Audience s'ouvre sur les courbes des comptes
+(`graphique-courbes.tsx` : utilisateurs, actifs, chevaux, un seul axe, bouts nommés, survol et clavier), dont les trois
+cartes n'ont plus de tracé ; la carte « Nouveaux utilisateurs » (groupe Inscriptions) est la seule dont la valeur suit
+la période : le relevé écrit les comptes créés par jour sur 90 jours (`inscriptions_par_jour`, migration 6,
+`inscriptionsParJour` dans `audience.ts`) et `evolution.ts` les somme sur la période. La santé commence par la météo ;
+erreurs par version et par origine s'empilent par plateforme. Les couleurs des graphiques sont fixées par
+`libelles.ts` (une catégorie sans ordre : sa couleur de série ; les grammages : la rampe `rampe-1..5` ; les
+plateformes : toujours la même) ; le survol (`nuit-survol`, 120 ms, `motion-reduce`) ne dit rien qui ne soit écrit.
 
 **Deux modes** (lot 10), choisis par `COCKPIT_MODE` (lu dans `src/data/configuration.ts`) : la **démonstration** par
 défaut, la **version personnelle** seulement avec exactement `COCKPIT_MODE=personnel`. `src/services/mode.ts` dit ce que
