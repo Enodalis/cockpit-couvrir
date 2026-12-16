@@ -23,9 +23,10 @@ concernent que l'écran.
 - **Aucun calcul.** Ni taux, ni part, ni manque, ni cumul, ni tri métier dans un composant : l'écran affiche ce que
   le service renvoie. Mettre un nombre en forme (séparateur, `%`, date en français) est de la présentation ; le
   calculer n'en est pas.
-- **Un chiffre ne s'affiche jamais nu.** Il montre la date de son relevé, sa mention s'il est approché, et son état
-  quand il n'a pas de valeur : « non branché », « en échec depuis … », « relevé en retard ». Une source absente ne
-  s'affiche jamais comme `0`. Chaque état a son composant dans le design system, le même partout.
+- **Un chiffre ne s'affiche jamais nu.** L'en-tête de l'écran dit la date du dernier relevé ; une carte ne parle de
+  sa provenance qu'en cas d'incident (« non branché », « en échec depuis … »). Un chiffre approché porte le mot
+  « approché ». Une source absente ne s'affiche jamais comme `0`. Chaque état a son rendu dans le composant `Chiffre`
+  ou dans `EtatDegrade`, le même partout.
 - **Composants du design system seulement** : `src/components/ui/` (shadcn), et les graphiques à partir de shadcn
   charts. Pas de `<button>`, `<input>`, `<select>`, `<textarea>` ni `<table>` nu hors de `ui/`. Un composant manquant
   s'ajoute avec `pnpm dlx shadcn@latest add <nom>`, puis s'ajuste au thème.
@@ -34,7 +35,9 @@ concernent que l'écran.
   JavaScript (série d'un graphique, point de la carte) la reçoit en `var(--…)` ou lue dans le jeton, jamais écrite
   dans le code. Interdits : les codes couleur (`#…`, `rgb()`, `oklch()`) hors de `globals.css`, la palette brute de
   Tailwind (`bg-blue-600`, `text-gray-500`, `bg-white`).
-- **Polices du thème** : `font-heading` pour les titres, `font-sans` pour le texte, `font-mono` pour les chiffres.
+- **Polices du thème** : `font-heading` (Archivo) pour les titres, `font-sans` (Inter) pour le texte,
+  `font-chiffre tabular-nums` (Archivo, chiffres tabulaires) pour les chiffres. Les tailles du design system qui
+  manquent à Tailwind sont des jetons du thème : `text-chiffre` (34), `text-titre` (27), `text-feuille` (22).
 - **Style par les classes Tailwind seulement** : pas d'autre feuille que `globals.css`, pas de CSS modules, pas de
   `style` (sauf une valeur calculée à l'exécution), pas de `@apply` hors de `globals.css`. Classes conditionnelles
   avec `cn()` de `@/lib/utils`. L'échelle du thème d'abord ; une valeur entre crochets seulement si l'échelle n'a pas

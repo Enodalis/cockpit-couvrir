@@ -28,13 +28,13 @@ et validés par moi avant d'entrer dans le design system.
 
 Je lance le relevé (sur le jeu fictif) ; il écrit dans la base du cockpit un relevé daté. J'ouvre l'écran : le
 bloc Audience montre le nombre d'utilisateurs, de chevaux, la part des utilisateurs qui ont activé les
-notifications, les notifications envoyées par utilisateur et l'approximation des actifs. Chaque chiffre dit de
-quel relevé il vient.
+notifications, les notifications envoyées par utilisateur et l'approximation des actifs. L'écran dit la date du
+dernier relevé.
 
 Écrans à designer : l'écran et son bloc Audience ; l'écran sans aucun relevé ; un chiffre approché.
 
 - [ ] Étant donné une base du cockpit vide, quand j'ouvre l'écran, alors il me dit qu'aucun relevé n'a encore été fait et comment en lancer un.
-- [ ] Étant donné le jeu fictif, quand je lance le relevé puis ouvre l'écran, alors je vois les utilisateurs, les chevaux, la part des notifications activées et les notifications envoyées par utilisateur, avec la date du relevé.
+- [ ] Étant donné le jeu fictif, quand je lance le relevé puis ouvre l'écran, alors je vois les utilisateurs, les chevaux, la part des notifications activées et les notifications envoyées par utilisateur, et la date du relevé dans l'en-tête de l'écran.
 - [ ] Étant donné l'approximation des actifs, quand je la vois, alors elle porte la mention « approché ».
 - [ ] Étant donné un relevé fait, quand j'inspecte la base du cockpit, alors elle ne contient aucune donnée qui désigne un utilisateur.
 
