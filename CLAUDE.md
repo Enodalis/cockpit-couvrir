@@ -14,7 +14,7 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1, 2, 3 et 4 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
+État : socle, lots 1 à 5 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
 `container.ts`, jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
@@ -25,7 +25,16 @@ Recharts) sont immobiles et portent leurs valeurs en texte pour le lecteur d'éc
 Recharts ne dessine rien sous jsdom. L'évolution (lot 4) : un choix de période (7, 30 ou 90 jours, `?periode=30` dans
 l'adresse) règle le tracé et la variation de chaque carte `Chiffre`, jamais sa valeur ; `src/services/evolution.ts`
 garde un point par jour (son dernier relevé, jour à l'heure de Paris : `src/lib/horloge.ts`), l'historique commence au
-tout premier relevé. `pnpm releve:historique` écrit 90 jours de relevés tirés du jeu fictif dans une base vide.
+tout premier relevé. `pnpm releve:historique` écrit 90 jours de relevés tirés du jeu fictif dans une base vide. La santé technique (lot 5) :
+le relevé isole ses sources (`src/services/releve.ts` : la base de l'app, et la sauvegarde, non branchée jusqu'au lot
+9) et écrit l'état de chacune à chaque relevé (`etats_sources`), même quand l'une échoue ; `src/services/sante.ts`
+recopie chaque jour les erreurs de production des jours complets (J−14 à J−1, jour de Paris) et les réceptions de la
+météo (J−29 à J−1), résume les tâches planifiées sur 30 jours, et rend 30 jours d'erreurs pris chacun dans le dernier
+relevé qui l'a recopié ; `src/services/etat-des-sources.ts` dit l'état de chaque source et celui de l'écran (un seul
+`EtatDegrade` : aucun relevé, relevé en retard passé 06:00 + 1 h, source en échec). Une source en échec garde ses
+dernières valeurs, et chaque carte, graphique ou tableau qui en vient porte sa note d'incident à la place de la
+variation. Le SQL de la santé vit dans `src/data/depot-sante.ts`, le jeu fictif de la santé dans
+`src/data/fictif/sante-fictive.ts` (tiré jour par jour : deux relevés voient le même passé).
 
 ## Commandes
 

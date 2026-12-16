@@ -2,6 +2,31 @@
 // l'interface ; seul container.ts choisit l'implémentation (libsql) et les tests prennent celle en mémoire.
 
 import type { Client, InStatement } from "@libsql/client";
+import {
+  type ErreursDuJour,
+  type EtatEnregistre,
+  type ReceptionsDuJour,
+  type SanteEnregistree,
+  instructionsDeSante,
+  instructionsDesEtats,
+  lireDerniereSante,
+  lireDernierReleve,
+  lireEtats,
+  lireHistoriqueSante,
+} from "./depot-sante";
+
+export type {
+  ErreursDuJour,
+  EtatDeReleve,
+  EtatEnregistre,
+  NomDeSource,
+  OrigineDErreur,
+  PlateformeDErreur,
+  ReceptionsDuJour,
+  SanteEnregistree,
+  StatutDeReceptionTerminee,
+  TacheEnregistree,
+} from "./depot-sante";
 
 /** Un relevé : le moment où il a été fait, au format AAAA-MM-JJTHH:MM:SS (heure locale). */
 export type Releve = { id: number; faitLe: string };
@@ -48,7 +73,19 @@ export type MonetisationEnregistree = {
   confortParNiveau: Record<NiveauDeConfort, number>;
 };
 
-export type ContenuDuReleve = { audience: AudienceEnregistree; monetisation: MonetisationEnregistree };
+/**
+ * Ce qu'un relevé a calculé, source par source : une source en échec ou non branchée n'y laisse que son état. Sans état
+ * de l'app, un relevé qui porte une audience a lu la base de l'app (les relevés d'avant le lot 5).
+ */
+export type ContenuDuReleve = {
+  etats?: EtatEnregistre[];
+  audience?: AudienceEnregistree;
+  monetisation?: MonetisationEnregistree;
+  sante?: SanteEnregistree;
+};
+
+/** Une ligne d'historique, avec le relevé qui l'a écrite. */
+export type AvecReleve<T> = T & { releve: Releve };
 
 /** Le dernier relevé. `monetisation` est vide pour un relevé fait avant le lot 2. */
 export type ReleveLu = { releve: Releve; audience: AudienceEnregistree; monetisation: MonetisationEnregistree | null };
@@ -72,7 +109,7 @@ export type ReleveResume = { releve: Releve; audience: AudienceEnregistree; mone
 export interface DepotReleves {
   /** Enregistre un relevé fait à ce moment, avec ce qu'il a calculé. */
   enregistrer(faitLe: string, contenu: ContenuDuReleve): Promise<Releve>;
-  /** Le relevé le plus récent, ou null si aucun relevé n'a été fait. */
+  /** Le relevé le plus récent qui porte une audience (le dernier où l'app a répondu), ou null. */
   dernier(): Promise<ReleveLu | null>;
   /**
    * Les relevés faits depuis ce jour (AAAA-MM-JJ) compris, du plus ancien au plus récent ; deux relevés du même jour
@@ -81,6 +118,25 @@ export interface DepotReleves {
   historique(depuis: string): Promise<ReleveResume[]>;
   /** Le tout premier relevé, ou null si aucun relevé n'a été fait. */
   premierReleve(): Promise<Releve | null>;
+  /** Le relevé le plus récent, quelle que soit l'issue de ses sources, ou null si aucun relevé n'a été fait. */
+  dernierReleve(): Promise<Releve | null>;
+  /** L'état de chaque source à chaque relevé, dans l'ordre des relevés. */
+  etats(): Promise<AvecReleve<EtatEnregistre>[]>;
+  /** La santé technique du dernier relevé qui l'a lue, ou null. */
+  derniereSante(): Promise<{ releve: Releve; sante: SanteEnregistree } | null>;
+  /** Les erreurs et les réceptions recopiées pour les jours à partir de `depuisJour` (AAAA-MM-JJ). */
+  historiqueSante(
+    depuisJour: string,
+  ): Promise<{ erreurs: AvecReleve<ErreursDuJour>[]; receptions: AvecReleve<ReceptionsDuJour>[] }>;
+}
+
+/** Les états à écrire : sans état de l'app, un relevé qui porte une audience l'a lue. */
+function etatsDuReleve(contenu: ContenuDuReleve): EtatEnregistre[] {
+  const etats = contenu.etats ?? [];
+  if (contenu.audience && !etats.some((e) => e.source === "app")) {
+    return [{ source: "app", etat: "relevee", message: null }, ...etats];
+  }
+  return etats;
 }
 
 /** Les comptes de la monétisation, tirés d'un relevé complet. */
@@ -105,7 +161,8 @@ const NON_RENSEIGNEE = "non_renseignee";
 
 export function creerDepotLibsql(base: Client): DepotReleves {
   return {
-    async enregistrer(faitLe, { audience, monetisation: m }) {
+    async enregistrer(faitLe, contenu) {
+      const { audience, monetisation: m, sante } = contenu;
       // Une seule transaction : un relevé n'existe jamais sans ce qu'il a calculé. Dans la transaction, le relevé
       // qui vient d'être inséré est le plus récent.
       const ID = "(SELECT MAX(id) FROM releves)";
@@ -113,9 +170,9 @@ export function creerDepotLibsql(base: Client): DepotReleves {
         sql: `INSERT INTO repartitions (releve_id, famille, cle, nombre) VALUES (${ID}, ?, ?, ?)`,
         args: [famille, cle, nombre],
       });
-      const [releve] = await base.batch(
-        [
-          { sql: "INSERT INTO releves (fait_le) VALUES (?)", args: [faitLe] },
+      const instructionsDeLApp = (): InStatement[] => {
+        if (!audience || !m) return [];
+        return [
           {
             sql: `INSERT INTO audience (releve_id, utilisateurs, utilisateurs_actifs, chevaux,
                     utilisateurs_notifs_actives, notifications_envoyees) VALUES (${ID}, ?, ?, ?, ?, ?)`,
@@ -153,6 +210,14 @@ export function creerDepotLibsql(base: Client): DepotReleves {
                   VALUES (${ID}, ?, ?, ?, ?, ?)`,
             args: [p.codeInsee, p.nom, p.latitude, p.longitude, p.lieux],
           })),
+        ];
+      };
+      const [releve] = await base.batch(
+        [
+          { sql: "INSERT INTO releves (fait_le) VALUES (?)", args: [faitLe] },
+          ...instructionsDesEtats(ID, etatsDuReleve(contenu)),
+          ...instructionsDeLApp(),
+          ...(sante ? instructionsDeSante(ID, sante) : []),
         ],
         "write",
       );
@@ -203,6 +268,11 @@ export function creerDepotLibsql(base: Client): DepotReleves {
       const l = resultat.rows[0];
       return l ? { id: Number(l.id), faitLe: String(l.fait_le) } : null;
     },
+
+    dernierReleve: () => lireDernierReleve(base),
+    etats: () => lireEtats(base),
+    derniereSante: () => lireDerniereSante(base),
+    historiqueSante: (depuisJour) => lireHistoriqueSante(base, depuisJour),
 
     async dernier() {
       const resultat = await base.execute(
@@ -298,17 +368,23 @@ export function creerDepotLibsql(base: Client): DepotReleves {
 }
 
 export function creerDepotEnMemoire(): DepotReleves {
-  const releves: ReleveLu[] = [];
+  const releves: { releve: Releve; contenu: ContenuDuReleve }[] = [];
+  /** Les relevés, du plus ancien au plus récent. */
+  const chronologie = () => [...releves].sort(parMoment);
+  /** Les relevés où l'app a répondu : ceux qui portent une audience. */
+  const avecAudience = () =>
+    chronologie().flatMap(({ releve, contenu: { audience, monetisation } }) =>
+      audience ? [{ releve, audience, monetisation: monetisation ?? null }] : [],
+    );
   return {
-    async enregistrer(faitLe, { audience, monetisation }) {
+    async enregistrer(faitLe, contenu) {
       const releve = { id: releves.length + 1, faitLe };
-      releves.push({ releve, audience: structuredClone(audience), monetisation: structuredClone(monetisation) });
+      releves.push({ releve, contenu: structuredClone({ ...contenu, etats: etatsDuReleve(contenu) }) });
       return releve;
     },
     async historique(depuis) {
-      return [...releves]
+      return avecAudience()
         .filter((r) => r.releve.faitLe >= depuis)
-        .sort(parMoment)
         .map((r) => ({
           releve: { ...r.releve },
           audience: structuredClone(r.audience),
@@ -316,11 +392,35 @@ export function creerDepotEnMemoire(): DepotReleves {
         }));
     },
     async premierReleve() {
-      const premier = [...releves].sort(parMoment)[0];
+      const premier = chronologie()[0];
       return premier ? { ...premier.releve } : null;
     },
     async dernier() {
-      return [...releves].sort(parMoment).at(-1) ?? null;
+      const dernier = avecAudience().at(-1);
+      return dernier ? structuredClone(dernier) : null;
+    },
+    async dernierReleve() {
+      return chronologie().at(-1)?.releve ?? null;
+    },
+    async etats() {
+      return chronologie().flatMap(({ releve, contenu }) =>
+        [...(contenu.etats ?? [])].sort((a, b) => a.source.localeCompare(b.source)).map((e) => ({ releve, ...e })),
+      );
+    },
+    async derniereSante() {
+      const dernier = chronologie().filter((r) => r.contenu.sante).at(-1);
+      return dernier?.contenu.sante ? { releve: dernier.releve, sante: structuredClone(dernier.contenu.sante) } : null;
+    },
+    async historiqueSante(depuisJour) {
+      const avecSante = chronologie().filter((r) => r.contenu.sante);
+      return {
+        erreurs: avecSante.flatMap(({ releve, contenu }) =>
+          (contenu.sante?.erreursParJour ?? []).filter((e) => e.jour >= depuisJour).map((e) => ({ releve, ...e })),
+        ),
+        receptions: avecSante.flatMap(({ releve, contenu }) =>
+          (contenu.sante?.receptionsParJour ?? []).filter((r) => r.jour >= depuisJour).map((r) => ({ releve, ...r })),
+        ),
+      };
     },
   };
 }

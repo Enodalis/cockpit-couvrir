@@ -5,8 +5,7 @@
 
 import type { DepotReleves } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
-import { calculerAudience } from "./audience";
-import { calculerMonetisation } from "./monetisation";
+import { creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
 
 /** Une source qui sait dire le monde tel qu'il était à un moment passé (le jeu fictif). */
 export type SourceDatee = { aLaDate(moment: string): SourceApp };
@@ -39,7 +38,7 @@ export function creerServiceHistoriqueFictif({
 }: DependancesDeLHistorique): ServiceHistoriqueFictif {
   return {
     async remplir() {
-      if (await depot.dernier()) {
+      if (await depot.dernierReleve()) {
         throw new Error("La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.");
       }
       const present = maintenant();
@@ -48,12 +47,14 @@ export function creerServiceHistoriqueFictif({
         const decalage = i - (jours - 1);
         return decalage === 0 ? present : `${decaler(aujourdhui, decalage)}T${HEURE_DU_RELEVE}`;
       });
+      // Chaque jour est un relevé comme les autres, fait à ce moment-là : mêmes sources, mêmes règles, même écriture
+      // (états des sources et santé technique compris). La sauvegarde n'y est pas plus branchée qu'au relevé du jour.
       for (const moment of moments) {
-        const lignes = await source.aLaDate(moment).lire();
-        await depot.enregistrer(moment, {
-          audience: calculerAudience(lignes, moment),
-          monetisation: calculerMonetisation(lignes, moment),
-        });
+        await creerServiceReleve({
+          depot,
+          sources: [sourceDeLApp(source.aLaDate(moment)), sourceNonBranchee("sauvegarde")],
+          maintenant: () => moment,
+        }).relever();
       }
       return { jours, du: moments[0].slice(0, 10), au: aujourdhui };
     },

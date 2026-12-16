@@ -73,4 +73,46 @@ describe("les migrations de la base du cockpit", () => {
       "lieux",
     ]);
   });
+
+  it("créent les tables de la santé technique et de l'état des sources : des comptes, aucune ligne d'utilisateur", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = async (table: string) =>
+      (await base.execute(`SELECT name FROM pragma_table_info('${table}')`)).rows.map((r) => r.name);
+    expect(await colonnes("etats_sources")).toEqual(["releve_id", "source", "etat", "message"]);
+    expect(await colonnes("sante")).toEqual([
+      "releve_id",
+      "taille_base",
+      "dernier_echec_meteo_le",
+      "dernier_echec_meteo_statut",
+    ]);
+    expect(await colonnes("erreurs_par_jour")).toEqual(["releve_id", "jour", "version", "plateforme", "origine", "nombre"]);
+    expect(await colonnes("receptions_par_jour")).toEqual(["releve_id", "jour", "statut", "nombre"]);
+    expect(await colonnes("taches")).toEqual([
+      "releve_id",
+      "nom",
+      "planification",
+      "appelle_une_fonction",
+      "passages",
+      "echecs",
+      "dernier_passage",
+      "dernier_passage_echoue",
+      "dernier_echec",
+    ]);
+  });
+
+  it("notent la base de l'app relevée pour chaque relevé fait avant la migration 5", async () => {
+    const base = baseNeuve();
+    await base.batch(["CREATE TABLE schema_version (version INTEGER NOT NULL)", "INSERT INTO schema_version VALUES (0)"]);
+    for (let version = 0; version < 4; version++) {
+      await base.batch([...MIGRATIONS[version], { sql: "UPDATE schema_version SET version = ?", args: [version + 1] }]);
+    }
+    await base.batch([
+      "INSERT INTO releves (fait_le) VALUES ('2026-12-14T06:00:00')",
+      "INSERT INTO audience VALUES (1, 248, 131, 391, 179, 612)",
+    ]);
+    await appliquerMigrations(base);
+    const etats = await base.execute("SELECT releve_id, source, etat, message FROM etats_sources");
+    expect(etats.rows.map((r) => ({ ...r }))).toEqual([{ releve_id: 1, source: "app", etat: "relevee", message: null }]);
+  });
 });

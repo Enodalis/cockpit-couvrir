@@ -20,6 +20,33 @@ export type NiveauDeConfort = "trop_chaud" | "bien_chaud" | "adapte" | "tiede" |
 /** Le motif d'un écart au conseil (`ecart_motif` dans l'app). */
 export type MotifDEcart = "trop_chaud" | "trop_froid" | "autre";
 
+/** D'où vient une erreur de l'app (`erreur_app_origine`). */
+export type OrigineDErreur = "rendu" | "requete" | "mutation" | "promesse" | "exception";
+
+/** La plateforme d'une erreur de l'app (`erreur_app_plateforme`). */
+export type PlateformeDErreur = "android" | "ios" | "web";
+
+/** L'issue d'une tentative de réception de la météo (`meteo_reception_statut`). */
+export type StatutDeReception = "en_cours" | "reussie" | "quota" | "cle_refusee" | "delai" | "erreur" | "abandonnee";
+
+/** L'état d'un passage d'un travail planifié (`cron.job_run_details.status`). */
+export type StatutDePassage = "starting" | "running" | "sending" | "connecting" | "succeeded" | "failed";
+
+/**
+ * La santé technique de l'app, aux colonnes près. Les erreurs (`erreurs_app`) ne sont lues que par leurs colonnes de
+ * diagnostic : ni le compte, ni le message, ni la pile, ni la route. L'app les efface au bout de 15 jours ; les
+ * passages des travaux (`cron.job_run_details`) et les réceptions de la météo (`meteo_receptions`), au bout de 30.
+ */
+export type LignesSante = {
+  erreurs: { recuLe: string; versionApp: string; plateforme: PlateformeDErreur; origine: OrigineDErreur }[];
+  /** Les travaux planifiés (`cron.job`) : leur nom, leur expression cron et leur commande. */
+  taches: { nom: string; planification: string; commande: string }[];
+  passages: { nom: string; statut: StatutDePassage; debutLe: string }[];
+  receptionsMeteo: { origine: "planifiee" | "a_la_demande"; statut: StatutDeReception; demandeeLe: string }[];
+  /** La taille de la base (`pg_database_size`), en octets. */
+  tailleBaseOctets: number;
+};
+
 /** Les dates sont des instants ISO 8601, tels que la base de l'app les rend ; un jour visé s'écrit AAAA-MM-JJ. */
 export type LignesApp = {
   comptes: { id: string; creeLe: string }[];
@@ -59,6 +86,7 @@ export type LignesApp = {
     calculeeLe: string;
     mentions: MentionDuConseil[];
   }[];
+  sante: LignesSante;
 };
 
 export interface SourceApp {

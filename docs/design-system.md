@@ -401,7 +401,13 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   - **Relevé en retard** : « Le relevé du jour n'a pas tourné. » · « Dernier relevé le 14 déc. à **06:00**. »,
     puis le geste qui le relance, en `Button` calme, quand il existe.
   - **Source en échec** : « L'App Store n'a pas répondu. » · « Ses chiffres datent du 13 déc. à **06:00** ; les
-    autres sources sont à jour. »
+    autres sources sont à jour. » La fin de la phrase (« ; les autres sources sont à jour ») ne s'écrit que si une
+    autre source l'est ; sinon la phrase s'arrête à la date.
+  - **Source jamais relevée** : « La base de l'app n'a pas répondu. » · « Elle n'a encore jamais été relevée. » ; ses
+    cartes sont dans l'état « pas encore relevé ».
+  - **Un seul état à la fois**, dans cet ordre : aucun relevé, relevé en retard, source en échec (la première dans
+    l'ordre des sources). Le relevé est en retard quand aucun relevé n'a été fait le jour attendu, une fois passées
+    l'heure prévue du relevé et sa marge.
 
 ### Graphiques
 

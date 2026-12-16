@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { creerDepotLibsql } from "@/data/depot-releves";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
 import { appliquerMigrations } from "@/data/schema";
-import { creerServiceReleve } from "@/services/releve";
+import { creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "@/services/releve";
 
 const MAINTENANT = "2026-12-15T06:00:00";
 
@@ -14,7 +14,11 @@ describe("la base du cockpit après un relevé", () => {
     const base = createClient({ url: ":memory:" });
     await appliquerMigrations(base);
     const source = creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT });
-    await creerServiceReleve({ depot: creerDepotLibsql(base), sourceApp: source, maintenant: () => MAINTENANT }).relever();
+    await creerServiceReleve({
+      depot: creerDepotLibsql(base),
+      sources: [sourceDeLApp(source), sourceNonBranchee("sauvegarde")],
+      maintenant: () => MAINTENANT,
+    }).relever();
 
     const lignes = await source.lire();
     const identifiants = new Set([

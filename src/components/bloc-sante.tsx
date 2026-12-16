@@ -1,0 +1,197 @@
+import { Chiffre } from "@/components/chiffre";
+import { dateEtHeure, entier, jourCourt, megaoctets, pourcentage } from "@/components/format";
+import { GraphiqueBarres } from "@/components/graphique-barres";
+import { GraphiqueParJour } from "@/components/graphique-par-jour";
+import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
+import { MOTIFS_D_ECHEC_METEO, ORIGINES_D_ERREUR, PLATEFORMES } from "@/components/libelles";
+import { incidentDe, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
+import { TableauTaches } from "@/components/tableau-taches";
+import type { EtatDeSourceVu } from "@/services/etat-des-sources";
+import type { VueSante } from "@/services/sante";
+
+type Props = {
+  sante: VueSante | null;
+  /** L'état de la base de l'app, d'où viennent les chiffres du bloc. */
+  app: EtatDeSourceVu | null;
+  /** L'état de la sauvegarde : branchée au lot 9. */
+  sauvegarde: EtatDeSourceVu | null;
+};
+
+const TITRE = (
+  <h2 id="bloc-sante" className="mt-8 mb-3 font-heading text-lg font-semibold tracking-tight text-foin">
+    Santé technique
+  </h2>
+);
+
+/** La sauvegarde ne se lit que sur le VPS : jusqu'au lot 9, sa carte dit « Non branché », jamais une date inventée. */
+const SAUVEGARDE = (
+  <Chiffre
+    libelle="Dernière sauvegarde sur le NAS"
+    absent="Non branché"
+    note="Le reçu de la sauvegarde ne se lit que sur le VPS."
+  />
+);
+
+/** Les cartes d'une source qui n'a encore jamais répondu : aucune valeur, la raison et la date en note. */
+function PasEncoreReleve({ depuis }: { depuis: string }) {
+  const carte = (libelle: string) => (
+    <Chiffre
+      libelle={libelle}
+      absent="Pas encore relevé"
+      note={notePasEncoreReleve(depuis)}
+    />
+  );
+  return (
+    <section aria-labelledby="bloc-sante">
+      {TITRE}
+      <GroupeDeChiffres titre="Erreurs de l’app" premier>
+        {carte("Erreurs remontées")}
+        {carte("Erreurs hier")}
+      </GroupeDeChiffres>
+      <GroupeDeChiffres titre="Tâches planifiées">
+        {carte("En échec")}
+        {carte("Échecs")}
+      </GroupeDeChiffres>
+      <GroupeDeChiffres titre="Météo">
+        {carte("Réceptions en échec")}
+        {carte("Dernier échec")}
+      </GroupeDeChiffres>
+      <GroupeDeChiffres titre="Base et sauvegarde">
+        {carte("Taille de la base")}
+        {SAUVEGARDE}
+      </GroupeDeChiffres>
+    </section>
+  );
+}
+
+/**
+ * Le bloc Santé technique, d'après docs/designs/lot-5.html : les erreurs de l'app, les tâches planifiées, la météo, la
+ * base et sa sauvegarde. Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la
+ * date de ses valeurs.
+ */
+export function BlocSante({ sante, app }: Props) {
+  if (!sante) return app?.etat === "pas_encore_relevee" ? <PasEncoreReleve depuis={app.depuis} /> : null;
+
+  const { carte: note, graphique: noteGraphique } = notesDe(incidentDe(app));
+
+  const { erreurs, taches, meteo, base } = sante;
+  const plateformes = (["ios", "android", "web"] as const).filter((p) => erreurs.parPlateforme[p] > 0);
+  const series = plateformes.map((p, i) => ({
+    cle: p,
+    nom: PLATEFORMES[p],
+    couleur: (["serie-1", "serie-2", "serie-3"] as const)[i],
+  }));
+  const repartitionParPlateforme = plateformes.map((p) => `${PLATEFORMES[p]} ${entier(erreurs.parPlateforme[p])}`);
+  const dernierEchec = meteo.dernierEchec ? dateEtHeure(meteo.dernierEchec.le) : null;
+
+  return (
+    <section aria-labelledby="bloc-sante">
+      {TITRE}
+
+      <GroupeDeChiffres titre="Erreurs de l’app" premier>
+        <Chiffre libelle="Erreurs remontées" valeur={entier(erreurs.total)} complement="sur 30 jours" note={note} />
+        <Chiffre
+          libelle="Erreurs hier"
+          valeur={entier(erreurs.hier.nombre)}
+          complement={`reçues le ${jourCourt(erreurs.hier.jour)}`}
+          note={note}
+        />
+      </GroupeDeChiffres>
+      <div className="mt-4 grid grid-cols-1 gap-4">
+        <GraphiqueParJour
+          titre="Erreurs par jour"
+          sousTitre={
+            erreurs.total > 0
+              ? `Sur 30 jours · ${entier(erreurs.total)} erreurs, ${repartitionParPlateforme.join(" et ")}`
+              : "Sur 30 jours · aucune erreur"
+          }
+          note={noteGraphique}
+          series={series.length > 0 ? series : [{ cle: "ios", nom: PLATEFORMES.ios, couleur: "serie-1" }]}
+          jours={erreurs.parJour.map((j) => ({ jour: j.jour, valeurs: j.parPlateforme }))}
+        />
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <GraphiqueBarres
+          titre="Par version"
+          sousTitre="Sur 30 jours · production seulement"
+          note={noteGraphique}
+          donnees={erreurs.parVersion.map((v) => ({ libelle: v.version, valeur: v.nombre }))}
+          nomDeLaValeur="Erreurs"
+          valeursEcrites
+        />
+        <GraphiqueBarres
+          titre="Par origine"
+          sousTitre="Sur 30 jours · où l’erreur est survenue dans l’app"
+          note={noteGraphique}
+          donnees={erreurs.parOrigine.map((o) => ({ libelle: ORIGINES_D_ERREUR[o.origine], valeur: o.nombre }))}
+          nomDeLaValeur="Erreurs"
+          valeursEcrites
+        />
+      </div>
+
+      <GroupeDeChiffres titre="Tâches planifiées">
+        <Chiffre
+          libelle="En échec"
+          valeur={entier(taches.enEchec)}
+          complement={`sur ${entier(taches.total)} tâches, à leur dernier passage`}
+          note={note}
+        />
+        <Chiffre
+          libelle="Échecs"
+          valeur={entier(taches.echecs)}
+          complement={`sur 30 jours, pour ${entier(taches.passages)} passages`}
+          note={note}
+        />
+      </GroupeDeChiffres>
+      <div className="mt-4 grid grid-cols-1 gap-4">
+        <TableauTaches taches={taches.liste} note={noteGraphique} />
+      </div>
+
+      <GroupeDeChiffres titre="Météo">
+        <Chiffre
+          libelle="Réceptions en échec"
+          valeur={entier(meteo.echecs)}
+          complement={`sur 30 jours, sur ${entier(meteo.tentatives)} tentatives`}
+          note={note}
+        />
+        <Chiffre
+          libelle="Dernier échec"
+          valeur={dernierEchec ? dernierEchec.date : "Aucun"}
+          complement={
+            dernierEchec && meteo.dernierEchec
+              ? `à ${dernierEchec.heure} · ${MOTIFS_D_ECHEC_METEO[meteo.dernierEchec.motif].long}`
+              : "sur 30 jours"
+          }
+          note={note}
+        />
+      </GroupeDeChiffres>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <GraphiqueParJour
+          titre="Échecs de réception par jour"
+          sousTitre="Sur 30 jours · planifiées et à la demande"
+          note={noteGraphique}
+          series={[{ cle: "echecs", nom: "Échecs", couleur: "serie-1" }]}
+          jours={meteo.parJour.map((j) => ({ jour: j.jour, valeurs: { echecs: j.echecs } }))}
+        />
+        <GraphiqueBarres
+          titre="Par motif"
+          sousTitre="Sur 30 jours"
+          note={noteGraphique}
+          donnees={meteo.parMotif.map((m) => ({ libelle: MOTIFS_D_ECHEC_METEO[m.motif].court, valeur: m.nombre }))}
+          nomDeLaValeur="Échecs"
+          valeursEcrites
+        />
+      </div>
+
+      <GroupeDeChiffres titre="Base et sauvegarde">
+        <Chiffre
+          libelle="Taille de la base"
+          valeur={megaoctets(base.tailleOctets)}
+          complement={`${pourcentage(base.part)} des ${megaoctets(base.limiteOctets)} de l’offre gratuite`}
+          note={note}
+        />
+        {SAUVEGARDE}
+      </GroupeDeChiffres>
+    </section>
+  );
+}

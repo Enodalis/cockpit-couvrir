@@ -83,10 +83,12 @@ historique au-delà des 15 jours de l'app.
 
 Écrans à designer : le bloc Santé technique ; une source en échec ; un relevé en retard.
 
-- [ ] Étant donné des erreurs de deux versions sur les deux plateformes, quand j'ouvre le bloc, alors je les vois par jour, par version, par plateforme et par origine.
-- [ ] Étant donné 30 relevés quotidiens, quand l'app a effacé ses erreurs de plus de 15 jours, alors le cockpit montre toujours leur évolution sur 30 jours.
-- [ ] Étant donné une tâche planifiée en échec, quand j'ouvre le bloc, alors je vois son nom et la date de son dernier échec.
-- [ ] Étant donné une source qui a échoué pendant le relevé, quand j'ouvre l'écran, alors les autres sources sont à jour et l'écran dit quelle source manque, depuis quand.
+La date de la dernière sauvegarde ne se lit que sur le VPS : sa carte reste « Non branché » jusqu'au lot 9.
+
+- [x] Étant donné des erreurs de deux versions sur les deux plateformes, quand j'ouvre le bloc, alors je les vois par jour, par version, par plateforme et par origine.
+- [x] Étant donné 30 relevés quotidiens, quand l'app a effacé ses erreurs de plus de 15 jours, alors le cockpit montre toujours leur évolution sur 30 jours.
+- [x] Étant donné une tâche planifiée en échec, quand j'ouvre le bloc, alors je vois son nom et la date de son dernier échec.
+- [x] Étant donné une source qui a échoué pendant le relevé, quand j'ouvre l'écran, alors les autres sources sont à jour et l'écran dit quelle source manque, depuis quand.
 
 ## Lot 6 · Brancher la base de l'app
 

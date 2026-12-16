@@ -1,12 +1,15 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
+import type { ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Rectangle, XAxis, YAxis } from "recharts";
 import { entier } from "@/components/format";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 
 type Props = {
   titre: string;
   sousTitre: string;
+  /** La provenance en cas d'incident, sous le sous-titre (design system, « Graphiques »). */
+  note?: ReactNode;
   /**
    * `couleur` : la couleur de la barre, pour un graphique d'états de confort (l'échelle d'état, `var(--…)`) ; sans
    * elle, la série prend `serie-1`.
@@ -50,13 +53,14 @@ function Graduation(props: {
  * « Mouvement »). Ses valeurs sont aussi écrites en
  * texte pour le lecteur d'écran : c'est la vue tableau du graphique.
  */
-export function GraphiqueBarres({ titre, sousTitre, donnees, nomDeLaValeur, valeursEcrites }: Props) {
+export function GraphiqueBarres({ titre, sousTitre, note, donnees, nomDeLaValeur, valeursEcrites }: Props) {
   const config = { valeur: { label: nomDeLaValeur, color: "var(--serie-1)" } } satisfies ChartConfig;
   return (
     <figure className="rounded-xl bg-nuit-carte p-4">
       <figcaption>
         <h3 className="font-heading text-lg font-semibold tracking-tight text-foin">{titre}</h3>
         <p className="text-sm text-brume">{sousTitre}</p>
+        {note ? <p className="text-sm text-brume">{note}</p> : null}
       </figcaption>
       <ChartContainer config={config} className="mt-3 aspect-auto h-52 w-full" aria-hidden="true">
         <BarChart data={donnees} margin={{ top: valeursEcrites ? 20 : 8, right: 0, bottom: 8, left: 0 }}>
@@ -87,6 +91,9 @@ export function GraphiqueBarres({ titre, sousTitre, donnees, nomDeLaValeur, vale
             radius={[4, 4, 0, 0]}
             maxBarSize={40}
             isAnimationActive={false}
+            // Recharts écarte une barre de hauteur nulle, et son étiquette avec, sauf quand la forme est donnée : une
+            // valeur écrite reste écrite, « 0 » compris (design system, « Graphiques »).
+            shape={valeursEcrites ? <Rectangle /> : undefined}
           >
             {donnees.map((d) => (
               <Cell key={d.libelle} fill={d.couleur ?? "var(--color-valeur)"} />

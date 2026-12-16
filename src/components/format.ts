@@ -61,3 +61,12 @@ export function ecrireVariation(
     suite: depuis ? `depuis le ${jourCourt(depuis)}` : `en ${periode} jours`,
   };
 }
+
+/** « 15 déc. à 05:00 », à partir d'un moment au format AAAA-MM-JJTHH:MM:SS. */
+export function dateAHeure(moment: string): string {
+  const { date, heure } = dateEtHeure(moment);
+  return `${date} à ${heure}`;
+}
+
+/** Une taille en mébioctets entiers : « 142 Mo ». */
+export const megaoctets = (octets: number) => `${entier(octets / (1024 * 1024))} Mo`;

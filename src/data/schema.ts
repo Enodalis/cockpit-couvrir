@@ -60,6 +60,54 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, code_insee)
      )`,
   ],
+  // 5 · lot 5 : l'état de chaque source à chaque relevé, et la santé technique. Les erreurs et les réceptions de la
+  // météo sont recopiées par jour, en comptes, pour survivre à leur effacement dans l'app ; les tâches planifiées sont
+  // résumées sur 30 jours. Aucune ligne ne désigne un utilisateur.
+  [
+    `CREATE TABLE etats_sources (
+       releve_id INTEGER NOT NULL REFERENCES releves (id),
+       source    TEXT    NOT NULL,
+       etat      TEXT    NOT NULL,
+       message   TEXT,
+       PRIMARY KEY (releve_id, source)
+     )`,
+    // Un relevé d'avant le lot 5 qui porte une audience a lu la base de l'app.
+    `INSERT INTO etats_sources (releve_id, source, etat, message) SELECT releve_id, 'app', 'relevee', NULL FROM audience`,
+    `CREATE TABLE sante (
+       releve_id                  INTEGER PRIMARY KEY REFERENCES releves (id),
+       taille_base                INTEGER NOT NULL,
+       dernier_echec_meteo_le     TEXT,
+       dernier_echec_meteo_statut TEXT
+     )`,
+    `CREATE TABLE erreurs_par_jour (
+       releve_id  INTEGER NOT NULL REFERENCES releves (id),
+       jour       TEXT    NOT NULL,
+       version    TEXT    NOT NULL,
+       plateforme TEXT    NOT NULL,
+       origine    TEXT    NOT NULL,
+       nombre     INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, jour, version, plateforme, origine)
+     )`,
+    `CREATE TABLE receptions_par_jour (
+       releve_id INTEGER NOT NULL REFERENCES releves (id),
+       jour      TEXT    NOT NULL,
+       statut    TEXT    NOT NULL,
+       nombre    INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, jour, statut)
+     )`,
+    `CREATE TABLE taches (
+       releve_id              INTEGER NOT NULL REFERENCES releves (id),
+       nom                    TEXT    NOT NULL,
+       planification          TEXT    NOT NULL,
+       appelle_une_fonction   INTEGER NOT NULL,
+       passages               INTEGER NOT NULL,
+       echecs                 INTEGER NOT NULL,
+       dernier_passage        TEXT,
+       dernier_passage_echoue INTEGER NOT NULL,
+       dernier_echec          TEXT,
+       PRIMARY KEY (releve_id, nom)
+     )`,
+  ],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

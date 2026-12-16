@@ -4,7 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EcranCockpit } from "@/components/ecran-cockpit";
 import type { VueAudience } from "@/services/audience";
-import { VUE_MONETISATION } from "../fixtures/vues";
+import type { VueEcran } from "@/services/etat-des-sources";
+import { VUE_ECRAN, VUE_MONETISATION, VUE_SANTE } from "../fixtures/vues";
 
 afterEach(cleanup);
 
@@ -64,10 +65,98 @@ describe("l'écran et son bloc Audience", () => {
   });
 });
 
+describe("l'écran et son bloc Santé technique", () => {
+  it("place le bloc Santé technique après les blocs Audience et Monétisation", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} sante={VUE_SANTE} ecran={VUE_ECRAN} />);
+    const titres = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titres).toEqual(["Audience et conversion", "Monétisation", "Santé technique"]);
+  });
+
+  it("n'affiche aucun état quand le relevé du jour a tourné et que ses sources ont répondu", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} sante={VUE_SANTE} ecran={VUE_ECRAN} />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("les états de l'écran", () => {
+  it("dit que le relevé du jour n'a pas tourné, et la date du dernier", () => {
+    const ecran: VueEcran = { ...VUE_ECRAN, dernierReleve: "2026-12-14T06:00:00", etat: { etat: "en_retard", dernierReleve: "2026-12-14T06:00:00" } };
+    render(<EcranCockpit audience={VUE} monetisation={null} sante={VUE_SANTE} ecran={ecran} />);
+    expect(texte()).toContain("Dernier relevé le 14 déc. à 06:00");
+    expect(screen.getByRole("status").textContent?.replace(/[\u00a0\u202f]/g, " ")).toBe(
+      "Le relevé du jour n’a pas tourné.Dernier relevé le 14 déc. à 06:00.",
+    );
+  });
+
+  it("étant donné une source qui a échoué pendant le relevé, dit laquelle et la date de ses chiffres", () => {
+    const ecran: VueEcran = {
+      dernierReleve: "2026-12-15T06:00:00",
+      etat: { etat: "source_en_echec", source: "app", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00", autresAJour: false },
+      sources: { app: { etat: "en_echec", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00" }, sauvegarde: { etat: "non_branchee" } },
+    };
+    render(<EcranCockpit audience={VUE} monetisation={null} sante={VUE_SANTE} ecran={ecran} />);
+    expect(texte()).toContain("Dernier relevé le 15 déc. à 06:00");
+    expect(screen.getByRole("status").textContent?.replace(/[\u00a0\u202f]/g, " ")).toBe(
+      "La base de l’app n’a pas répondu.Ses chiffres datent du 14 déc. à 06:00.",
+    );
+    expect(texte()).toContain("Valeur du 14 déc. à 06:00 · en échec depuis le 15 déc.");
+  });
+
+  it("dit que les autres sources sont à jour quand l'une l'est", () => {
+    const ecran: VueEcran = {
+      dernierReleve: "2026-12-15T06:00:00",
+      etat: { etat: "source_en_echec", source: "app", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00", autresAJour: true },
+      sources: { app: { etat: "en_echec", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00" }, sauvegarde: { etat: "a_jour" } },
+    };
+    render(<EcranCockpit audience={VUE} monetisation={null} sante={VUE_SANTE} ecran={ecran} />);
+    expect(screen.getByRole("status").textContent?.replace(/[\u00a0\u202f]/g, " ")).toBe(
+      "La base de l’app n’a pas répondu.Ses chiffres datent du 14 déc. à 06:00 ; les autres sources sont à jour.",
+    );
+  });
+
+  it("dit qu'une source n'a encore jamais été relevée", () => {
+    const ecran: VueEcran = {
+      dernierReleve: "2026-12-15T06:00:00",
+      etat: { etat: "source_en_echec", source: "app", depuis: "2026-12-14T06:00:00", valeurDu: null, autresAJour: false },
+      sources: { app: { etat: "pas_encore_relevee", depuis: "2026-12-14T06:00:00" }, sauvegarde: { etat: "non_branchee" } },
+    };
+    render(<EcranCockpit audience={null} monetisation={null} sante={null} ecran={ecran} />);
+    expect(texte()).toContain("Dernier relevé le 15 déc. à 06:00");
+    expect(screen.getByRole("status").textContent).toBe("La base de l’app n’a pas répondu.Elle n’a encore jamais été relevée.");
+    expect(screen.getByRole("heading", { level: 2, name: "Santé technique" })).toBeTruthy();
+  });
+
+  it("dit qu'aucun relevé n'a été fait", () => {
+    const ecran: VueEcran = { dernierReleve: null, etat: { etat: "aucun_releve" }, sources: { app: null, sauvegarde: null } };
+    render(<EcranCockpit audience={null} monetisation={null} sante={null} ecran={ecran} />);
+    expect(texte()).toContain("Aucun relevé pour l’instant.");
+    expect(texte()).not.toContain("Dernier relevé");
+  });
+});
+
 describe("l'écran et son bloc Monétisation", () => {
   it("place le bloc Monétisation après le bloc Audience", () => {
     render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} />);
     const titres = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titres).toEqual(["Audience et conversion", "Monétisation"]);
+  });
+});
+
+describe("l'écran quand la base de l'app n'a jamais répondu (lot 5)", () => {
+  it("montre les cartes des blocs Audience et Monétisation, chacune « Pas encore relevé », sans aucune valeur", () => {
+    const ecran: VueEcran = {
+      dernierReleve: "2026-12-15T06:00:00",
+      etat: { etat: "source_en_echec", source: "app", depuis: "2026-12-14T06:00:00", valeurDu: null, autresAJour: false },
+      sources: { app: { etat: "pas_encore_relevee", depuis: "2026-12-14T06:00:00" }, sauvegarde: { etat: "non_branchee" } },
+    };
+    render(<EcranCockpit audience={null} monetisation={null} sante={null} ecran={ecran} />);
+    const titres = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titres).toEqual(["Audience et conversion", "Monétisation", "Santé technique"]);
+    const t = texte();
+    const note = "La base de l’app n’a jamais répondu · en échec depuis le 14 déc.";
+    expect(t).toContain(`UtilisateursPas encore relevé${note}`);
+    expect(t).toContain(`Chevaux avec un manquePas encore relevé${note}`);
+    expect(t).toContain(`TondusPas encore relevé${note}`);
+    expect(t).not.toMatch(/\d+ %/);
   });
 });

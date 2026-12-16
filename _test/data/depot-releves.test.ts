@@ -10,7 +10,7 @@ import {
   creerDepotLibsql,
 } from "@/data/depot-releves";
 import { appliquerMigrations } from "@/data/schema";
-import { avecAudience } from "../fixtures/releve";
+import { avecAudience, monetisationVide, santeEnregistree } from "../fixtures/releve";
 
 const implementations: [string, () => Promise<DepotReleves>][] = [
   [
@@ -105,7 +105,7 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
     const depot = await creer();
     const contenu = avecAudience(audience(5));
     contenu.monetisation = {
-      ...contenu.monetisation,
+      ...monetisationVide(),
       chevauxAvecManquePeriode: 6,
       chevauxAvecManqueActuel: 2,
       useesSansRemplacante: 3,
@@ -136,5 +136,69 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
     await depot.enregistrer("2026-12-14T06:00:00", avecAudience(audience(5)));
     await depot.enregistrer("2026-12-13T06:00:00", avecAudience(audience(4)));
     expect((await depot.premierReleve())?.faitLe).toBe("2026-12-13T06:00:00");
+  });
+
+  it("enregistre un relevé dont la source de l'app a échoué, sans chiffre de l'app", async () => {
+    const depot = await creer();
+    await depot.enregistrer("2026-12-14T06:00:00", avecAudience(audience(5)));
+    await depot.enregistrer("2026-12-15T06:00:00", {
+      etats: [{ source: "app", etat: "en_echec", message: "délai dépassé" }],
+    });
+    expect(await depot.dernierReleve()).toMatchObject({ faitLe: "2026-12-15T06:00:00" });
+    expect(await depot.dernier()).toMatchObject({ releve: { faitLe: "2026-12-14T06:00:00" }, audience: audience(5) });
+  });
+
+  it("rend l'état de chaque source à chaque relevé, dans l'ordre des relevés", async () => {
+    const depot = await creer();
+    // Un relevé qui porte l'audience sans dire l'état de l'app : l'app a été relevée (relevés d'avant le lot 5).
+    await depot.enregistrer("2026-12-13T06:00:00", avecAudience(audience(4)));
+    await depot.enregistrer("2026-12-15T06:00:00", {
+      etats: [
+        { source: "app", etat: "en_echec", message: "délai dépassé" },
+        { source: "sauvegarde", etat: "non_branchee", message: null },
+      ],
+    });
+    await depot.enregistrer("2026-12-14T06:00:00", {
+      ...avecAudience(audience(5)),
+      etats: [{ source: "app", etat: "relevee", message: null }],
+    });
+    const etats = (await depot.etats()).map(({ releve, ...e }) => ({ faitLe: releve.faitLe, ...e }));
+    expect(etats).toEqual([
+      { faitLe: "2026-12-13T06:00:00", source: "app", etat: "relevee", message: null },
+      { faitLe: "2026-12-14T06:00:00", source: "app", etat: "relevee", message: null },
+      { faitLe: "2026-12-15T06:00:00", source: "app", etat: "en_echec", message: "délai dépassé" },
+      { faitLe: "2026-12-15T06:00:00", source: "sauvegarde", etat: "non_branchee", message: null },
+    ]);
+  });
+
+  it("rend la santé technique du dernier relevé qui l'a lue, telle qu'elle a été écrite", async () => {
+    const depot = await creer();
+    expect(await depot.derniereSante()).toBeNull();
+    await depot.enregistrer("2026-12-15T06:00:00", { ...avecAudience(audience(6)), sante: santeEnregistree() });
+    await depot.enregistrer("2026-12-16T06:00:00", { etats: [{ source: "app", etat: "en_echec", message: null }] });
+    expect(await depot.derniereSante()).toEqual({
+      releve: { id: expect.any(Number), faitLe: "2026-12-15T06:00:00" },
+      sante: santeEnregistree(),
+    });
+  });
+
+  it("rend les erreurs et les réceptions recopiées par jour depuis un jour donné, avec le relevé qui les a recopiées", async () => {
+    const depot = await creer();
+    await depot.enregistrer("2026-12-14T06:00:00", { sante: santeEnregistree() });
+    await depot.enregistrer("2026-12-15T06:00:00", { sante: santeEnregistree() });
+    const historique = await depot.historiqueSante("2026-12-13");
+    expect(historique.erreurs.map((e) => [e.releve.faitLe, e.jour, e.nombre])).toEqual([
+      ["2026-12-14T06:00:00", "2026-12-13", 1],
+      ["2026-12-14T06:00:00", "2026-12-14", 2],
+      ["2026-12-15T06:00:00", "2026-12-13", 1],
+      ["2026-12-15T06:00:00", "2026-12-14", 2],
+    ]);
+    expect(historique.receptions).toEqual([]);
+    expect((await depot.historiqueSante("2026-12-01")).receptions.map((r) => [r.releve.faitLe, r.jour, r.statut])).toEqual([
+      ["2026-12-14T06:00:00", "2026-12-12", "delai"],
+      ["2026-12-14T06:00:00", "2026-12-12", "reussie"],
+      ["2026-12-15T06:00:00", "2026-12-12", "delai"],
+      ["2026-12-15T06:00:00", "2026-12-12", "reussie"],
+    ]);
   });
 });
