@@ -1,7 +1,7 @@
 // Couche données : la santé technique du jeu fictif de l'app (lot 5). Chaque jour, chaque passage se tire d'une graine
 // qui dépend du jour (ou de l'instant) et non du moment du relevé : deux relevés successifs voient le même passé, comme
-// dans la vraie base. Rien n'est dérivé d'une donnée réelle ; seuls les noms et les rythmes des travaux reprennent
-// ceux, publics, des migrations de l'app.
+// dans la vraie base. Rien n'est dérivé d'une donnée réelle : les noms des travaux, leurs rythmes et ce qu'ils font
+// sont inventés, génériques, sans lien avec ceux de l'app.
 
 import type { LignesSante, OrigineDErreur, StatutDeReception } from "../sources/app";
 
@@ -12,26 +12,26 @@ const GARDE_ERREURS_JOURS = 15;
 const GARDE_JOURNAUX_JOURS = 30;
 const MIO = 1024 * 1024;
 
-/** Les travaux planifiés : nom, expression cron, fonction appelée (sinon, la purge qu'il fait). */
-const TACHES: [nom: string, planification: string, fonction: string | null, purge?: string][] = [
-  ["meteo-receptions", "0 3,4,9,10,15,16,21,22 * * *", "meteo-planifiee"],
-  ["recommandations-passes", "15 3,4,9,10,15,16,21,22 * * *", "recommandations-planifiees"],
-  ["notifications-passes", "30 3,4,9,10,15,16,21,22 * * *", "notifications-planifiees"],
-  ["alerte-controle", "5 * * * *", "alerte-controle"],
-  ["meteo-purge", "17 * * * *", null, "public.cache_meteo"],
-  ["notifications-purge", "21 2 * * *", null, "public.envois_notifications"],
-  ["erreurs-purge", "37 2 * * *", null, "public.erreurs_app"],
-  ["alerte-purge-journal", "43 1 * * *", null, "cron.job_run_details"],
-  ["auth-audit-purge", "51 * * * *", null, "auth.audit_log_entries"],
+/** Les travaux planifiés, inventés : nom, expression cron, et s'il appelle une fonction du serveur. */
+const TACHES: [nom: string, planification: string, appelleUneFonction: boolean][] = [
+  ["reception-meteo", "12 2,5,8,11,14,17,20,23 * * *", true],
+  ["calcul-conseils", "27 2,5,8,11,14,17,20,23 * * *", true],
+  ["envoi-rappels", "42 2,5,8,11,14,17,20,23 * * *", true],
+  ["veille-reception", "8 * * * *", true],
+  ["purge-cache", "25 * * * *", false],
+  ["purge-envois", "10 4 * * *", false],
+  ["purge-erreurs", "48 4 * * *", false],
+  ["nettoyage-journal", "55 0 * * *", false],
+  ["rotation-journaux", "33 * * * *", false],
 ];
 
-/** La part des passages qui échouent ; la purge des notifications, plus fragile, échoue plus souvent. */
+/** La part des passages qui échouent ; la purge des envois, plus fragile, échoue plus souvent. */
 const ECHEC_D_UN_PASSAGE = 0.0015;
-const ECHEC_DE_LA_PURGE_DES_NOTIFICATIONS = 0.06;
+const ECHEC_DE_LA_PURGE_DES_ENVOIS = 0.06;
 
 /** Les créneaux de réception de la météo (heures UTC) et le nombre de mailles servies à chacun. */
-const CRENEAUX_METEO = [4, 10, 16, 22];
-const MAILLES = 16;
+const CRENEAUX_METEO = [2, 8, 14, 20];
+const MAILLES = 12;
 const ECHEC_D_UNE_RECEPTION = 0.003;
 /** Le rang de la période de trois semaines où sort la version 1.1. */
 const PREMIERE_SORTIE = 985;
@@ -85,16 +85,10 @@ export function genererSante(graine: number, maintenant: number): LignesSante {
   }
 
   // Les travaux planifiés et leurs passages des 30 derniers jours.
-  const taches = TACHES.map(([nom, planification, fonction, purge]) => ({
-    nom,
-    planification,
-    commande: fonction
-      ? `select net.http_post(url := '…/functions/v1/${fonction}', body := '{}'::jsonb, timeout_milliseconds := 5000)`
-      : `delete from ${purge} where … < pg_catalog.now() - interval '…'`,
-  }));
+  const taches = TACHES.map(([nom, planification, appelleUneFonction]) => ({ nom, planification, appelleUneFonction }));
   const passages: LignesSante["passages"] = [];
   TACHES.forEach(([nom, planification], rang) => {
-    const echec = nom === "notifications-purge" ? ECHEC_DE_LA_PURGE_DES_NOTIFICATIONS : ECHEC_D_UN_PASSAGE;
+    const echec = nom === "purge-envois" ? ECHEC_DE_LA_PURGE_DES_ENVOIS : ECHEC_D_UN_PASSAGE;
     for (const jour of jours(GARDE_JOURNAUX_JOURS)) {
       for (const instant of instantsDuJour(planification, jour * JOUR)) {
         if (!dansLaGarde(instant, GARDE_JOURNAUX_JOURS)) continue;

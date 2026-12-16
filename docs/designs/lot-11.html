@@ -319,15 +319,15 @@ const ORIGINES_P = [['Rendu',[6,2]],['Requête',[11,4]],['Mutation',[6,5]],['Pro
 const METEO_JOUR = Array(30).fill(0); METEO_JOUR[4]=1; METEO_JOUR[21]=1; METEO_JOUR[24]=1; METEO_JOUR[29]=1;
 const METEO_MOTIFS = [['Délai',1],['Erreur',1],['Abandon',2],['Quota',0],['Clé refusée',0]];
 const TACHES = [
-  ['Réception de la météo','meteo-receptions','8 fois par jour','16 déc. à 17:00','12 déc. à 17:00',2],
-  ['Recalcul des conseils','recommandations-passes','8 fois par jour','16 déc. à 17:15','28 nov. à 22:15',1],
-  ['Envoi des notifications','notifications-passes','8 fois par jour','16 déc. à 17:30',null,0],
-  ['Contrôle de la réception','alerte-controle','toutes les heures','16 déc. à 20:05','16 déc. à 19:05',2],
-  ['Purge du cache météo','meteo-purge','toutes les heures','16 déc. à 20:17','1er déc. à 21:17',1],
-  ['Purge des notifications','notifications-purge','chaque jour','16 déc. à 03:21','4 déc. à 03:21',1],
-  ['Purge des erreurs','erreurs-purge','chaque jour','16 déc. à 03:37',null,0],
-  ['Purge du journal des tâches','alerte-purge-journal','chaque jour','16 déc. à 02:43',null,0],
-  ['Purge du journal de connexion','auth-audit-purge','toutes les heures','16 déc. à 20:51',null,0],
+  ['Réception de la météo','reception-meteo','8 fois par jour','16 déc. à 17:12','12 déc. à 17:12',2],
+  ['Calcul des conseils','calcul-conseils','8 fois par jour','16 déc. à 17:27','28 nov. à 22:27',1],
+  ['Envoi des rappels','envoi-rappels','8 fois par jour','16 déc. à 17:42',null,0],
+  ['Veille de la réception','veille-reception','toutes les heures','16 déc. à 20:08','16 déc. à 19:08',2],
+  ['Purge du cache','purge-cache','toutes les heures','16 déc. à 20:25','1er déc. à 21:25',1],
+  ['Purge des envois','purge-envois','chaque jour','16 déc. à 05:10','4 déc. à 05:10',1],
+  ['Purge des erreurs','purge-erreurs','chaque jour','16 déc. à 05:48',null,0],
+  ['Nettoyage du journal','nettoyage-journal','chaque jour','16 déc. à 01:55',null,0],
+  ['Rotation des journaux','rotation-journaux','toutes les heures','16 déc. à 20:33',null,0],
 ];
 
 /* ---------- Dessin ---------- */
@@ -779,7 +779,7 @@ document.getElementById('preuve-meteo').innerHTML = `
     <li><b class="fort">Les échecs de réception</b> viennent de la table <code>meteo_receptions</code> : ce que le <b class="fort">serveur</b> écrit quand il demande la prévision au fournisseur (origine planifiée ou à la demande ; statuts délai, erreur, abandonnée, quota, clé refusée). Aucune colonne ne renvoie à une erreur de l’app, et aucune erreur de l’app ne porte de motif météo.</li>
     <li>Les deux sont comptés à part, de bout en bout : <code>calculerSante</code> (<code>src/services/sante.ts</code>) recopie <code>erreursParJour</code> et <code>receptionsParJour</code> dans deux tables (<code>erreurs_par_jour</code>, <code>receptions_par_jour</code>) ; le jeu fictif les tire indépendamment (<code>src/data/fictif/sante-fictive.ts</code>).</li>
     <li>Donc « 39 erreurs dont 4 météo » serait faux : les 4 échecs de réception ne sont pas parmi les 39. Et même si un échec à la demande faisait aussi échouer une requête de l’app, le cockpit ne pourrait pas le savoir sans lire le message ou la route, qu’il s’interdit.</li>
-    <li>Le seul lien réel est ailleurs : la tâche planifiée <code>meteo-receptions</code> (tableau des tâches) lance les réceptions ; un passage en échec, c’est une réception qui n’a pas été demandée. Le tableau le dit déjà : « La réception de la météo se juge dans le groupe Météo. »</li>
+    <li>Le seul lien réel est ailleurs : la tâche planifiée <code>reception-meteo</code> (tableau des tâches) lance les réceptions ; un passage en échec, c’est une réception qui n’a pas été demandée. Le tableau le dit déjà : « La réception de la météo se juge dans le groupe Météo. »</li>
   </ul>`;
 ajouter('sante-ecartee', titreCadre('Écartée · « Erreurs dont météo »', `<h2 class="bloc-titre" style="margin-top:0">Santé technique</h2><p class="sur-titre groupe-titre premier">Erreurs de l’app</p>
   <div class="grille g1">${chiffreSimple('Erreurs remontées', '43', '<span class="barre-rayee">dont météo 4</span> · sur 30 jours')}</div>`,

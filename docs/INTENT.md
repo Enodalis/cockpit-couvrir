@@ -78,7 +78,7 @@ relevé des données de l'app ; les chiffres des magasins, eux, ne changent qu'u
 
 ## Deux versions, un seul code
 
-* **La version personnelle** tourne sur le VPS, privée : seuls deux appareils y accèdent, mon PC (volcano) et
+* **La version personnelle** tourne sur le VPS, privée : seuls deux appareils y accèdent, mon PC et
   mon téléphone (S21 FE), jamais une adresse publique. 🟡 L'accès passe par le réseau privé Tailscale, déjà
   utilisé sur le PC : le VPS et le téléphone y entrent s'ils n'y sont pas, et le cockpit n'écoute que sur ce
   réseau. Elle lit les vraies données.
@@ -193,7 +193,7 @@ Relevé et données
 
 Écran
 
-* J'ouvre le cockpit depuis le navigateur de mon PC (volcano) et de mon téléphone (S21 FE) ; il n'est
+* J'ouvre le cockpit depuis le navigateur de mon PC et de mon téléphone (S21 FE) ; il n'est
   joignable depuis aucune adresse publique.
 * Tant que Google Play n'est pas branché, l'écran le dit au lieu d'afficher zéro.
 * Je vois les trois blocs et chacun des chiffres listés dans « Ce que le cockpit montre ».

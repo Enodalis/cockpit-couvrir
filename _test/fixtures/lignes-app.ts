@@ -49,7 +49,7 @@ export function tache(nom: string, planification: string, fonction = false): Lig
   return {
     nom,
     planification,
-    commande: fonction ? "select net.http_post(url := 'https://exemple.invalid/functions/v1/x')" : "select 1",
+    appelleUneFonction: fonction,
   };
 }
 

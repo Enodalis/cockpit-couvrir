@@ -5,7 +5,7 @@
 
 import type { DepotReleves } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
-import { creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
+import { ErreurAffichable, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
 
 /** Une source qui sait dire le monde tel qu'il était à un moment passé (le jeu fictif). */
 export type SourceDatee = { aLaDate(moment: string): SourceApp };
@@ -39,7 +39,7 @@ export function creerServiceHistoriqueFictif({
   return {
     async remplir() {
       if (await depot.dernierReleve()) {
-        throw new Error("La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.");
+        throw new ErreurAffichable("La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.");
       }
       const present = maintenant();
       const aujourdhui = present.slice(0, 10);

@@ -170,22 +170,22 @@ describe("la source fictive de l'app", () => {
       expect(e.versionApp).toMatch(/^\d+\.\d+\.\d+\+(production|preview|development)$/);
     }
     // Les cas que les règles distinguent : d'autres environnements que la production, les deux plateformes.
-    expect(sante.erreurs.some((e) => !e.versionApp.endsWith("+production"))).toBe(true);
+    expect(sante.erreurs.some((e) => !e.versionApp?.endsWith("+production"))).toBe(true);
     expect(new Set(sante.erreurs.map((e) => e.plateforme))).toEqual(new Set(["ios", "android"]));
-    expect(new Set(sante.erreurs.map((e) => e.versionApp.split("+")[0])).size).toBeGreaterThan(1);
+    expect(new Set(sante.erreurs.map((e) => e.versionApp?.split("+")[0])).size).toBeGreaterThan(1);
 
     expect(sante.taches.map((t) => t.nom)).toEqual([
-      "meteo-receptions",
-      "recommandations-passes",
-      "notifications-passes",
-      "alerte-controle",
-      "meteo-purge",
-      "notifications-purge",
-      "erreurs-purge",
-      "alerte-purge-journal",
-      "auth-audit-purge",
+      "reception-meteo",
+      "calcul-conseils",
+      "envoi-rappels",
+      "veille-reception",
+      "purge-cache",
+      "purge-envois",
+      "purge-erreurs",
+      "nettoyage-journal",
+      "rotation-journaux",
     ]);
-    expect(sante.taches.filter((t) => t.commande.includes("net.http_post"))).toHaveLength(4);
+    expect(sante.taches.filter((t) => t.appelleUneFonction)).toHaveLength(4);
     const noms = new Set(sante.taches.map((t) => t.nom));
     for (const p of sante.passages) {
       expect(noms.has(p.nom)).toBe(true);
