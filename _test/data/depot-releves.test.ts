@@ -1,14 +1,16 @@
-// Couche données : le dépôt des relevés et de leur audience. La vraie implémentation (libsql) et celle en mémoire
+// Couche données : le dépôt des relevés, de leur audience et de leur monétisation. La vraie implémentation (libsql) et celle en mémoire
 // des tests tiennent le même contrat.
 import { createClient } from "@libsql/client";
 import { describe, expect, it } from "vitest";
 import {
   type AudienceEnregistree,
   type DepotReleves,
+  type MonetisationEnregistree,
   creerDepotEnMemoire,
   creerDepotLibsql,
 } from "@/data/depot-releves";
 import { appliquerMigrations } from "@/data/schema";
+import { avecAudience } from "../fixtures/releve";
 
 const implementations: [string, () => Promise<DepotReleves>][] = [
   [
@@ -38,11 +40,42 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
 
   it("rend le dernier relevé enregistré, avec son audience", async () => {
     const depot = await creer();
-    await depot.enregistrer("2026-12-14T06:00:00", audience(5));
-    await depot.enregistrer("2026-12-15T06:00:00", audience(6));
+    await depot.enregistrer("2026-12-14T06:00:00", avecAudience(audience(5)));
+    await depot.enregistrer("2026-12-15T06:00:00", avecAudience(audience(6)));
     expect(await depot.dernier()).toMatchObject({
       releve: { faitLe: "2026-12-15T06:00:00" },
       audience: audience(6),
     });
+  });
+
+  it("rend la monétisation du relevé telle qu'elle a été écrite, répartitions comprises", async () => {
+    const depot = await creer();
+    const monetisation: MonetisationEnregistree = {
+      chevauxAvecManquePeriode: 6,
+      chevauxAvecManqueActuel: 2,
+      useesSansRemplacante: 3,
+      usees: 8,
+      couverturesAjoutees: 4,
+      couvertures: 50,
+      chevauxAuPre: 15,
+      chevauxTondus: 5,
+      manquesParSorte: { grammage: 4, liner: 1, impermeable: 2, couvre_cou: 1 },
+      manqueParGrammage: [
+        { grammage: 100, chevaux: 1 },
+        { grammage: 150, chevaux: 3 },
+      ],
+      grammagesPossedes: [
+        { grammage: "polaire", couvertures: 2 },
+        { grammage: 100, couvertures: 30 },
+        { grammage: 250, couvertures: 18 },
+      ],
+      marques: [
+        { marque: "horseware", couvertures: 30 },
+        { marque: "bucas", couvertures: 12 },
+        { marque: null, couvertures: 8 },
+      ],
+    };
+    await depot.enregistrer("2026-12-15T06:00:00", { audience: audience(6), monetisation });
+    expect((await depot.dernier())?.monetisation).toEqual(monetisation);
   });
 });

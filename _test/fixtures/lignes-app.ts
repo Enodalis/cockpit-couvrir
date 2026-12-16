@@ -1,19 +1,67 @@
-// Un petit jeu de lignes de l'app, écrit à la main, fictif : chaque règle de l'audience s'y lit d'un coup d'œil.
+// Un petit jeu de lignes de l'app, écrit à la main, fictif : chaque règle s'y lit d'un coup d'œil.
 import type { LignesApp } from "@/data/sources/app";
 
 /** Le moment du relevé des tests : le 15 décembre 2026 à 06:00 (heure locale). */
 export const MAINTENANT = "2026-12-15T06:00:00";
 
-/** Une date à `jours` jours avant le relevé, au format des colonnes de l'app (instant UTC). */
+/** Un instant à `jours` jours avant le relevé, au format des colonnes de l'app (instant UTC). */
 export function ilYA(jours: number): string {
   return new Date(Date.parse(MAINTENANT) - jours * 86_400_000).toISOString();
 }
 
+/** Un jour (AAAA-MM-JJ) à `jours` jours du jour du relevé : 0 aujourd'hui, 1 demain, -3 il y a trois jours. */
+export function jour(jours: number): string {
+  return new Date(Date.parse("2026-12-15T00:00:00Z") + jours * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** Des lignes vides, à compléter par test. */
 export function lignesVides(): LignesApp {
-  return { comptes: [], chevaux: [], jetons: [], envois: [], evaluations: [], ecarts: [], changementsPorte: [] };
+  return {
+    comptes: [],
+    chevaux: [],
+    jetons: [],
+    envois: [],
+    evaluations: [],
+    ecarts: [],
+    changementsPorte: [],
+    couvertures: [],
+    liners: [],
+    conseils: [],
+  };
 }
 
 export function compte(id: string, joursDepuisCreation = 100) {
   return { id, creeLe: ilYA(joursDepuisCreation) };
+}
+
+type Cheval = LignesApp["chevaux"][number];
+
+export function cheval(id: string, userId: string, autres: Partial<Cheval> = {}): Cheval {
+  return { id, userId, modeDeVie: "pre", coupe: "pas_de_tonte", ...autres };
+}
+
+type Couverture = LignesApp["couvertures"][number];
+
+/** Une couverture 150 g normale imperméable, en service, sans marque, ajoutée il y a 200 jours. */
+export function couverture(id: string, userId: string, autres: Partial<Couverture> = {}): Couverture {
+  return {
+    id,
+    userId,
+    grammage: 150,
+    polaire: false,
+    type: "normale",
+    impermeable: true,
+    usee: false,
+    retireeLe: null,
+    marque: null,
+    creeLe: ilYA(200),
+    ...autres,
+  };
+}
+
+type Conseil = LignesApp["conseils"][number];
+
+/** Le conseil d'un cheval pour un jour visé, avec ses mentions. */
+export function conseil(id: string, chevalId: string, joursVise: number, mentions: Conseil["mentions"]): Conseil {
+  return { id, userId: "u1", chevalId, jourVise: jour(joursVise), calculeeLe: ilYA(1 - joursVise), mentions };
 }

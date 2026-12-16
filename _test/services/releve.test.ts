@@ -3,24 +3,26 @@ import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
 import { creerServiceReleve } from "@/services/releve";
-import { MAINTENANT, compte, lignesVides } from "../fixtures/lignes-app";
+import { MAINTENANT, cheval, compte, couverture, lignesVides } from "../fixtures/lignes-app";
 
 const sourceFactice: SourceApp = {
   nom: "app",
   lire: async () => ({
     ...lignesVides(),
     comptes: [compte("u1"), compte("u2")],
-    chevaux: [{ id: "c1", userId: "u1" }],
+    chevaux: [cheval("c1", "u1", { modeDeVie: "box" })],
+    couvertures: [couverture("k1", "u1", { usee: true })],
   }),
 };
 
 describe("le relevé", () => {
-  it("écrit un relevé daté avec l'audience calculée", async () => {
+  it("écrit un relevé daté avec l'audience et la monétisation calculées", async () => {
     const depot = creerDepotEnMemoire();
     await creerServiceReleve({ depot, sourceApp: sourceFactice, maintenant: () => MAINTENANT }).relever();
     expect(await depot.dernier()).toMatchObject({
       releve: { faitLe: MAINTENANT },
       audience: { utilisateurs: 2, chevaux: 1, utilisateursActifs: 0 },
+      monetisation: { couvertures: 1, usees: 1, useesSansRemplacante: 1, chevauxAuPre: 0 },
     });
   });
 

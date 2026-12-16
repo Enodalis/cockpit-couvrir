@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import { calculerAudience, creerServiceAudience } from "@/services/audience";
-import { MAINTENANT, compte, ilYA, lignesVides } from "../fixtures/lignes-app";
+import { MAINTENANT, cheval, compte, ilYA, lignesVides } from "../fixtures/lignes-app";
+import { avecAudience } from "../fixtures/releve";
 
 describe("calculerAudience", () => {
   it("compte les utilisateurs, avec ou sans cheval", () => {
@@ -15,9 +16,9 @@ describe("calculerAudience", () => {
       ...lignesVides(),
       comptes: [compte("u1"), compte("u2")],
       chevaux: [
-        { id: "c1", userId: "u1" },
-        { id: "c2", userId: "u1" },
-        { id: "c3", userId: "u2" },
+        cheval("c1", "u1"),
+        cheval("c2", "u1"),
+        cheval("c3", "u2"),
       ],
     };
     expect(calculerAudience(lignes, MAINTENANT).chevaux).toBe(3);
@@ -99,20 +100,20 @@ describe("la vue de l'audience pour l'écran", () => {
 
   it("rend le dernier relevé, ses chiffres et ses rapports", async () => {
     const depot = creerDepotEnMemoire();
-    await depot.enregistrer("2026-12-14T06:00:00", {
+    await depot.enregistrer("2026-12-14T06:00:00", avecAudience({
       utilisateurs: 1,
       utilisateursActifs: 1,
       chevaux: 1,
       utilisateursNotifsActives: 1,
       notificationsEnvoyees: 1,
-    });
-    await depot.enregistrer(MAINTENANT, {
+    }));
+    await depot.enregistrer(MAINTENANT, avecAudience({
       utilisateurs: 250,
       utilisateursActifs: 131,
       chevaux: 400,
       utilisateursNotifsActives: 180,
       notificationsEnvoyees: 612,
-    });
+    }));
     expect(await creerServiceAudience(depot).lire()).toEqual({
       faitLe: MAINTENANT,
       utilisateurs: { valeur: 250, approche: false },
@@ -126,13 +127,13 @@ describe("la vue de l'audience pour l'écran", () => {
 
   it("ne divise pas par zéro", async () => {
     const depot = creerDepotEnMemoire();
-    await depot.enregistrer(MAINTENANT, {
+    await depot.enregistrer(MAINTENANT, avecAudience({
       utilisateurs: 0,
       utilisateursActifs: 0,
       chevaux: 0,
       utilisateursNotifsActives: 0,
       notificationsEnvoyees: 0,
-    });
+    }));
     const vue = await creerServiceAudience(depot).lire();
     expect(vue?.chevauxParUtilisateur).toBe(0);
     expect(vue?.notificationsActivees.part).toBe(0);

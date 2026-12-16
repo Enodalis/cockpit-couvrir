@@ -14,9 +14,13 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle et lot 1 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans `container.ts`,
-jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`, fenêtre de 30 jours) et écrit un relevé daté ;
-l'écran montre le bloc Audience et la date du dernier relevé, ou l'état « aucun relevé ».
+État : socle, lots 1 et 2 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
+`container.ts`, jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`) et la monétisation
+(`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
+dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
+relevé, le bloc Audience et le bloc Monétisation, ou l'état « aucun relevé ». Les graphiques (`graphique-barres.tsx`,
+Recharts) sont immobiles et portent leurs valeurs en texte pour le lecteur d'écran ; les tests lisent ce texte, car
+Recharts ne dessine rien sous jsdom.
 
 ## Commandes
 

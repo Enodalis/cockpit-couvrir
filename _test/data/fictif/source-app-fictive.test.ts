@@ -49,4 +49,38 @@ describe("la source fictive de l'app", () => {
     expect(new Set(groupes).size).toBeLessThan(groupes.length); // une notification vers deux téléphones
     expect(lignes.changementsPorte.some((p) => p.origine === "retrait_du_stock")).toBe(true);
   });
+
+  it("a des stocks et des conseils de même forme que les vrais", async () => {
+    const lignes = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
+    const comptes = new Set(lignes.comptes.map((c) => c.id));
+    const couvertures = new Map(lignes.couvertures.map((c) => [c.id, c]));
+    const chevaux = new Set(lignes.chevaux.map((c) => c.id));
+
+    for (const c of lignes.couvertures) {
+      expect(comptes.has(c.userId)).toBe(true);
+      expect(c.polaire ? c.grammage === null : c.grammage !== null).toBe(true);
+    }
+    for (const l of lignes.liners) {
+      const porteuse = couvertures.get(l.couvertureId);
+      expect(porteuse?.userId).toBe(l.userId);
+      expect(porteuse?.polaire).toBe(false);
+    }
+    for (const r of lignes.conseils) {
+      expect(chevaux.has(r.chevalId)).toBe(true);
+      expect(r.jourVise).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+
+    expect(lignes.chevaux.some((c) => c.modeDeVie === "box")).toBe(true);
+    expect(lignes.chevaux.some((c) => c.coupe !== "pas_de_tonte")).toBe(true);
+    expect(lignes.couvertures.some((c) => c.polaire)).toBe(true);
+    expect(lignes.couvertures.some((c) => c.usee)).toBe(true);
+    expect(lignes.couvertures.some((c) => c.retireeLe !== null)).toBe(true);
+    expect(lignes.couvertures.some((c) => c.marque === null)).toBe(true);
+    expect(lignes.liners.length).toBeGreaterThan(0);
+    const mentions = lignes.conseils.flatMap((r) => r.mentions);
+    for (const sorte of ["trop_loin", "non_impermeable", "couvre_cou_manquant"]) {
+      expect(mentions.some((m) => m.mention === sorte)).toBe(true);
+    }
+    expect(mentions.some((m) => m.mention === "trop_loin" && m.manque?.liner)).toBe(true);
+  });
 });

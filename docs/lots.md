@@ -46,11 +46,11 @@ et tondu / non tondu.
 
 Écrans à designer : le bloc Monétisation, ses diagrammes et ses rapports.
 
-- [ ] Étant donné des chevaux qui ont eu un manque de 150 g sur la période, quand j'ouvre le bloc, alors je vois le nombre de chevaux concernés, réparti par grammage, et à part ceux qui ont un manque au dernier relevé.
-- [ ] Étant donné les sortes de manques (grammage, liner, imperméable, couvre-cou), quand j'ouvre le bloc, alors chacune est comptée à part.
-- [ ] Étant donné une couverture 150 g normale imperméable usée, et une autre 150 g normale imperméable ni usée ni retirée dans le même stock, quand le relevé tourne, alors elle n'est pas comptée sans remplaçante ; sans cette seconde couverture, ou si elle n'est pas imperméable, elle l'est.
-- [ ] Étant donné une couverture ajoutée hier par un compte inscrit il y a 30 jours, et une autre ajoutée par un compte inscrit il y a 3 jours, quand le relevé tourne, alors seule la première compte dans le rythme d'ajout, qui porte la mention « approche du rythme d'achat ».
-- [ ] Étant donné le jeu fictif, quand j'ouvre le bloc, alors je vois les grammages les plus possédés toutes marques confondues, les marques présentes dans les stocks, et les rapports pré / box et tondu / non tondu.
+- [x] Étant donné des chevaux qui ont eu un manque de 150 g sur la période, quand j'ouvre le bloc, alors je vois le nombre de chevaux concernés, réparti par grammage, et à part ceux qui ont un manque au dernier relevé.
+- [x] Étant donné les sortes de manques (grammage, liner, imperméable, couvre-cou), quand j'ouvre le bloc, alors chacune est comptée à part.
+- [x] Étant donné une couverture 150 g normale imperméable usée, et une autre 150 g normale imperméable ni usée ni retirée dans le même stock, quand le relevé tourne, alors elle n'est pas comptée sans remplaçante ; sans cette seconde couverture, ou si elle n'est pas imperméable, elle l'est.
+- [x] Étant donné une couverture ajoutée hier par un compte inscrit il y a 30 jours, et une autre ajoutée par un compte inscrit il y a 3 jours, quand le relevé tourne, alors seule la première compte dans le rythme d'ajout, qui porte la mention « approche du rythme d'achat ».
+- [x] Étant donné le jeu fictif, quand j'ouvre le bloc, alors je vois les grammages les plus possédés toutes marques confondues, les marques présentes dans les stocks, et les rapports pré / box et tondu / non tondu.
 
 ## Lot 3 · La carte de France et la confiance dans le conseil
 

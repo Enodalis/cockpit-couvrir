@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EcranCockpit } from "@/components/ecran-cockpit";
 import type { VueAudience } from "@/services/audience";
+import { VUE_MONETISATION } from "../fixtures/vues";
 
 afterEach(cleanup);
 
@@ -22,14 +23,14 @@ const texte = () => (document.body.textContent ?? "").replace(/[  ]/g, " ");
 
 describe("l'écran sans aucun relevé", () => {
   it("dit qu'aucun relevé n'a été fait et comment en lancer un", () => {
-    render(<EcranCockpit audience={null} />);
+    render(<EcranCockpit audience={null} monetisation={null} />);
     expect(screen.getByRole("heading", { level: 1, name: "Cockpit" })).toBeTruthy();
     expect(texte()).toContain("Aucun relevé pour l’instant.");
     expect(texte()).toContain("Lancez pnpm releve pour faire le premier.");
   });
 
   it("n'affiche ni date ni chiffre", () => {
-    render(<EcranCockpit audience={null} />);
+    render(<EcranCockpit audience={null} monetisation={null} />);
     expect(texte()).not.toContain("Dernier relevé");
     expect(texte()).not.toContain("Utilisateurs");
   });
@@ -37,12 +38,12 @@ describe("l'écran sans aucun relevé", () => {
 
 describe("l'écran et son bloc Audience", () => {
   it("dit la date du dernier relevé dans l'en-tête", () => {
-    render(<EcranCockpit audience={VUE} />);
+    render(<EcranCockpit audience={VUE} monetisation={null} />);
     expect(texte()).toContain("Dernier relevé le 15 déc. à 06:00");
   });
 
   it("montre les utilisateurs, les chevaux, la part des notifications activées et les envoyées par utilisateur", () => {
-    render(<EcranCockpit audience={VUE} />);
+    render(<EcranCockpit audience={VUE} monetisation={null} />);
     expect(screen.getByRole("heading", { level: 2, name: "Audience et conversion" })).toBeTruthy();
     const t = texte();
     expect(t).toContain("Utilisateurs248comptes créés");
@@ -52,13 +53,21 @@ describe("l'écran et son bloc Audience", () => {
   });
 
   it("regroupe les chiffres sous « Comptes » et « Notifications »", () => {
-    render(<EcranCockpit audience={VUE} />);
+    render(<EcranCockpit audience={VUE} monetisation={null} />);
     expect(screen.getByText("Comptes")).toBeTruthy();
     expect(screen.getByText("Notifications")).toBeTruthy();
   });
 
   it("porte la mention « approché » sur les utilisateurs actifs", () => {
-    render(<EcranCockpit audience={VUE} />);
+    render(<EcranCockpit audience={VUE} monetisation={null} />);
     expect(texte()).toContain("Utilisateurs actifs · approché131sur 30 jours");
+  });
+});
+
+describe("l'écran et son bloc Monétisation", () => {
+  it("place le bloc Monétisation après le bloc Audience", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} />);
+    const titres = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titres).toEqual(["Audience et conversion", "Monétisation"]);
   });
 });

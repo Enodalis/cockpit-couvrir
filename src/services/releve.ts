@@ -1,9 +1,11 @@
 // Couche service : l'orchestration du relevé. Sans React, sans base, sans réseau : le dépôt, la source et l'heure
-// arrivent en paramètre. Les lignes lues restent en mémoire le temps du calcul ; seule l'audience agrégée est écrite.
+// arrivent en paramètre. Les lignes lues restent en mémoire le temps du calcul ; seuls l'audience et la
+// monétisation agrégées sont écrites.
 
 import type { DepotReleves } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
 import { calculerAudience } from "./audience";
+import { calculerMonetisation } from "./monetisation";
 
 export type EtatDeSource = { nom: string; etat: "relevée" };
 
@@ -23,7 +25,10 @@ export function creerServiceReleve({ depot, sourceApp, maintenant }: Dependances
     async relever() {
       const faitLe = maintenant();
       const lignes = await sourceApp.lire();
-      await depot.enregistrer(faitLe, calculerAudience(lignes, faitLe));
+      await depot.enregistrer(faitLe, {
+        audience: calculerAudience(lignes, faitLe),
+        monetisation: calculerMonetisation(lignes, faitLe),
+      });
       return { faitLe, sources: [{ nom: sourceApp.nom, etat: "relevée" }] };
     },
   };
