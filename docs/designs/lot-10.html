@@ -42,17 +42,15 @@
   .ligne-mention { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 16px; margin-top:8px; }
   .mention, .date-releve { font-size:14px; color:var(--brume); position:relative; }
   .mention b, .date-releve b, .historique b, .note b, .sous b { color:var(--foin); font-weight:400; }
-  .lien-texte { display:inline-flex; align-items:center; min-height:44px; padding:0 8px; margin-left:-8px; font-size:16px; font-weight:500; color:var(--foin); text-decoration:underline; text-underline-offset:3px; position:relative; }
 
-  /* Sélecteur de période — shadcn ToggleGroup, segments côte à côte */
-  .periode { margin-top:24px; position:relative; }
-  .cadre-pc .periode { width:calc((100% - 32px) / 3); }
-  .periode .libelle-groupe { font-size:14px; font-weight:500; color:var(--foin); margin-bottom:8px; }
-  .segments { display:grid; grid-template-columns:repeat(3, 1fr); border:1px solid var(--nuit-trait); border-radius:8px; overflow:hidden; }
-  .segment { min-height:44px; display:grid; place-items:center; font-family:Archivo; font-weight:600; font-size:16px; letter-spacing:-0.02em; color:var(--foin); background:transparent; border:0; border-left:1px solid var(--nuit-trait); font-variant-numeric:tabular-nums; }
-  .segment:first-child { border-left:0; }
-  .segment.actif { background:var(--foin); color:var(--nuit); }
-  .historique { font-size:14px; color:var(--brume); margin-top:8px; }
+  /* Sélecteur de période — shadcn ToggleGroup, segments côte à côte, discret, aligné à droite */
+  .periode { margin-top:24px; position:relative; display:flex; flex-direction:column; align-items:flex-end; }
+  .periode .rangee { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:4px 12px; }
+  .periode .libelle-groupe { font-size:14px; color:var(--brume); }
+  .segments { display:flex; gap:4px; }
+  .segment { min-height:44px; padding:0 12px; display:grid; place-items:center; font-size:14px; font-weight:500; color:var(--brume); border:1px solid transparent; border-radius:8px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .segment.actif { color:var(--foin); background:var(--nuit-haute); border-color:var(--nuit-trait); }
+  .historique { font-size:14px; color:var(--brume); margin-top:4px; text-align:right; }
 
   .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
   .groupe-titre { margin:16px 0 8px; }
@@ -130,21 +128,23 @@
   <p class="sur-titre">Lot 10 · maquette validée</p>
   <h1 class="planche">Publier la démonstration</h1>
   <p class="texte-2" style="max-width:900px;margin-top:8px">La démonstration en ligne montre <span class="fort">le même écran</span> que la version personnelle, rempli par le
-  <span class="fort">jeu fictif</span>, avec la <span class="fort">mention « données fictives »</span>. Le lot change aussi, pour les deux versions, le choix de période :
-  un <span class="fort">sélecteur horizontal</span>. Valeurs du jeu fictif ; dernier relevé le 15 déc. Les pointillés nomment le composant.</p>
+  <span class="fort">jeu fictif</span>, avec la <span class="fort">mention « données fictives »</span>. C'est une <span class="fort">base fixe</span> : remplie une fois,
+  elle ne bouge plus. Le lot change aussi, pour les deux versions, le choix de période : un <span class="fort">sélecteur horizontal, discret, aligné à droite</span>.
+  Valeurs du jeu fictif ; dernier relevé le 15 déc. Les pointillés nomment le composant.</p>
   <ul class="notes">
     <li><b class="fort">La mention</b> : « <b class="fort">Données fictives</b> : les chiffres sont générés. », dans l'en-tête, sous le titre, en Inter 14 <code>brume</code>, le fragment
       en <code>foin</code>. Elle vaut pour tous les chiffres, comme la date du dernier relevé : elle se dit une fois, au même endroit, jamais sur une carte.
       Sur PC, la date est sur sa ligne, à droite ; sur le téléphone, dessous. Ni couleur, ni icône, ni bloc.</li>
-    <li><b class="fort">Le sur-titre</b> nomme la version : « Couvrir or not · démonstration » ; le titre de l'onglet : « Cockpit · démonstration · Couvrir or not ».
-      Sous la mention, un <code>LienTexte</code> « Voir le code » renvoie au dépôt public.</li>
-    <li><b class="fort">Le sélecteur de période</b> (exception au <code>ChoixVisible</code>, validée) : « 7 jours · 30 jours · 90 jours » sur une ligne, en segments de 44 de haut,
-      la période active pleine en <code>foin</code>. Les dates sous chaque option disparaissent. Quand l'historique commence après le début de la période choisie, une ligne
-      <code>brume</code> sous le sélecteur le dit, une fois : « L'historique commence le <b class="fort">6 déc.</b> » (section 2).</li>
-    <li><b class="fort">En démonstration</b> : pas de « Relever maintenant » (un visiteur n'écrit pas dans la base), et l'état « aucun relevé » dit
+    <li><b class="fort">Le sur-titre</b> nomme la version : « Couvrir or not · démonstration » ; le titre de l'onglet : « Cockpit · démonstration · Couvrir or not ».</li>
+    <li><b class="fort">Le sélecteur de période</b> (exception au <code>ChoixVisible</code>, validée) : aligné à droite, sous l'en-tête, sur PC comme sur le téléphone.
+      « Évolutions sur » en <code>brume</code>, puis « 7 jours · 30 jours · 90 jours » en segments de 44 de haut, sans fond, libellés en <code>brume</code> ; la période
+      active en <code>foin</code> sur <code>nuit-haute</code>, contour 1 <code>nuit-trait</code>. Les dates sous chaque option disparaissent. Quand l'historique commence
+      après le début de la période choisie, une ligne <code>brume</code> sous le sélecteur le dit, une fois : « L'historique commence le <b class="fort">6 déc.</b> » (section 2).</li>
+    <li><b class="fort">En démonstration</b> : la base est fixe, donc <b class="fort">pas d'état « relevé en retard »</b> (il s'afficherait en permanence) : la date de
+      l'en-tête reste celle du relevé figé. Pas de « Relever maintenant » (un visiteur n'écrit pas dans la base). L'état « aucun relevé » dit
       « La base de démonstration n'a pas encore été remplie. » (section 3). Le reste de l'écran est celui des lots 1 à 5, sans changement.</li>
   </ul>
-  <p class="composants">Composants : la mention est un paragraphe de l'en-tête (texte seul) ; le lien en <code>LienTexte</code> ; sur-titres en <code>SurTitre</code> ;
+  <p class="composants">Composants : la mention est un paragraphe de l'en-tête (texte seul) ; sur-titres en <code>SurTitre</code> ;
   le sélecteur en shadcn <code>ToggleGroup</code> (à ajouter, habillé aux jetons) ; chiffres en <code>Chiffre</code> (shadcn <code>Card</code>) avec leur tracé ; graphiques
   shadcn <code>ChartContainer</code> + Recharts <code>BarChart</code> ; marques et tâches en shadcn <code>Table</code> ; zoom de la carte en <code>Button</code> calme ;
   états en <code>EtatDegrade</code> (shadcn <code>Alert</code>).</p>
@@ -361,19 +361,18 @@ const carteDesLieux = (conteneur) => {
 const annot = (nom, classes = '') => nom ? ` annot ${classes}" data-composant="${nom}` : '';
 const MENTION = '<b>Données fictives</b> : les chiffres sont générés.';
 
-/** L'en-tête de la démonstration : sur-titre, titre, mention et date, lien vers le dépôt. */
+/** L'en-tête de la démonstration : sur-titre, titre, mention et date. */
 function entete({ date = '15 déc.', annoter = false } = {}) {
   return `<div class="entete"><p class="sur-titre${annot(annoter ? 'SurTitre' : '', 'a-gauche')}" style="position:relative;display:inline-block">Couvrir or not · démonstration</p><h1>Cockpit</h1></div>
     <div class="ligne-mention"><p class="mention${annot(annoter ? 'mention de démonstration' : '', 'a-droite')}">${MENTION}</p>
-      ${date ? `<p class="date-releve">Dernier relevé le ${date} à <b>06:00</b></p>` : ''}</div>
-    <a class="lien-texte${annot(annoter ? 'LienTexte' : '', 'a-droite')}" style="margin-top:4px">Voir le code</a>`;
+      ${date ? `<p class="date-releve">Dernier relevé le ${date} à <b>06:00</b></p>` : ''}</div>`;
 }
 
-/** Le sélecteur de période : trois segments sur une ligne, la ligne de l'historique s'il commence après le début de la période. */
+/** Le sélecteur de période, aligné à droite : trois segments discrets, la ligne de l'historique s'il commence après le début de la période. */
 function selecteur(active = 30, { historique = '', annoter = false } = {}) {
-  return `<div class="periode${annot(annoter ? 'ToggleGroup · sélecteur de période' : '')}" role="radiogroup" aria-label="Période des évolutions">
-    <p class="libelle-groupe">Période des évolutions</p>
-    <div class="segments">${[7, 30, 90].map(p => `<span class="segment${p === active ? ' actif' : ''}" role="radio" aria-checked="${p === active}">${p} jours</span>`).join('')}</div>
+  return `<div class="periode"><div class="rangee${annot(annoter ? 'ToggleGroup · sélecteur de période' : '')}" role="radiogroup" aria-label="Période des évolutions" style="position:relative">
+    <span class="libelle-groupe" aria-hidden="true">Évolutions sur</span>
+    <div class="segments">${[7, 30, 90].map(p => `<span class="segment${p === active ? ' actif' : ''}" role="radio" aria-checked="${p === active}">${p} jours</span>`).join('')}</div></div>
     ${historique ? `<p class="historique">L’historique commence le <b>${historique}</b></p>` : ''}</div>`;
 }
 
@@ -457,12 +456,10 @@ sel.insertAdjacentHTML('beforeend', titreCadre('Historique plus court que la pé
 const etats = document.getElementById('etats-ecran');
 etats.insertAdjacentHTML('beforeend', titreCadre('À jour',
   `${entete()}${selecteur(30)}<h2 class="bloc-titre">Audience et conversion</h2>${groupe('Comptes', [carte('utilisateurs')], 'tel', true)}`,
-  'L’état ordinaire : la mention et la date, le lien, puis le sélecteur.'));
-etats.insertAdjacentHTML('beforeend', titreCadre('Relevé en retard',
-  `${entete({ date:'14 déc.' })}
-   <div class="etat-degrade${annot('EtatDegrade · Alert, sans bouton')}"><div class="p1">Le relevé du jour n’a pas tourné.</div><div class="p2">Dernier relevé le 14 déc. à <b>06:00</b>.</div></div>
-   ${selecteur(30)}<h2 class="bloc-titre">Audience et conversion</h2>${groupe('Comptes', [carte('utilisateurs')], 'tel', true)}`,
-  'Le relevé planifié de la démonstration a manqué. Pas de « Relever maintenant » en démonstration.'));
+  'L’état ordinaire : la mention et la date, puis le sélecteur, à droite.'));
+etats.insertAdjacentHTML('beforeend', titreCadre('Des semaines plus tard · base fixe',
+  `${entete()}${selecteur(30)}<h2 class="bloc-titre">Audience et conversion</h2>${groupe('Comptes', [carte('utilisateurs')], 'tel', true)}`,
+  'Le même écran : la démonstration ne se relève pas. Pas d’EtatDegrade « relevé en retard » en démonstration ; la date reste celle du relevé figé. Pas de « Relever maintenant ».'));
 etats.insertAdjacentHTML('beforeend', titreCadre('Aucun relevé',
   `${entete({ date:'' })}
    <div class="etat-degrade${annot('EtatDegrade · texte de démonstration')}"><div class="p1">Aucun relevé pour l’instant.</div><div class="p2">La base de démonstration n’a pas encore été remplie.</div></div>`,

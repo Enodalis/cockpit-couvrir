@@ -392,20 +392,20 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 - **En démonstration** (lot 10) : le `SurTitre` nomme la version, « Couvrir or not · démonstration », et 8 sous le
   titre vient **la mention** : « **Données fictives** : les chiffres sont générés. » (Inter 400, 14, `brume`, le
   fragment « Données fictives » en `foin`). Elle vaut pour tous les chiffres, comme la date du dernier relevé : sur
-  PC, la date est sur sa ligne, à droite ; sur le téléphone, dessous. Puis, 4 dessous, un `LienTexte` « Voir le
-  code » vers le dépôt public. La mention n'est pas un état de l'écran : ni bloc, ni couleur, ni icône, jamais sur
-  une carte. Le titre de l'onglet suit : « Cockpit · démonstration · Couvrir or not ». La démonstration n'a pas de
-  « Relever maintenant ».
-- **Sélecteur de période** (lot 4, revu au lot 10) : sous l'en-tête, 24 au-dessus, une colonne de large sur PC, toute
-  la largeur sur le téléphone. Libellé du groupe « Période des évolutions » (Inter 500, 14, `foin`), 8 dessous ;
-  puis **trois segments côte à côte**, « 7 jours », « 30 jours » (le défaut), « 90 jours » : un cadre de 1
-  `nuit-trait`, arrondi 8, segments de largeur égale séparés d'un filet 1 `nuit-trait`, 44 de haut au moins,
-  libellés en Archivo 600, 16, `foin` ; le segment actif est plein, fond `foin`, libellé `nuit`. Pressé 0,7 ; focus
-  contour 3 `brume` décalé de 2 ; annoncé comme un groupe de radios, avec son libellé. **Exception au
-  `ChoixVisible`**, qui interdit le segment horizontal : elle vaut pour ce sélecteur seul. Les options ne portent
-  pas de dates. Quand l'historique commence après le début de la période choisie, une ligne le dit une fois, 8 sous
-  les segments (Inter 14, `brume`, la date en `foin`) : « L'historique commence le **6 déc.** » ; sinon, aucune
-  ligne. La période règle **le tracé et la variation** des cartes `Chiffre`, jamais leur valeur ni la fenêtre d'un
+  PC, la date est sur sa ligne, à droite ; sur le téléphone, dessous. La mention n'est pas un état de l'écran : ni
+  bloc, ni couleur, ni icône, jamais sur une carte. Le titre de l'onglet suit : « Cockpit · démonstration · Couvrir
+  or not ». La démonstration est une **base fixe** de 90 jours, remplie une fois : elle n'a ni « Relever
+  maintenant », ni état « relevé en retard » ; la date de l'en-tête reste celle du relevé figé.
+- **Sélecteur de période** (lot 4, revu au lot 10) : sous l'en-tête, 24 au-dessus, **aligné à droite**, sur PC comme
+  sur le téléphone. Sur une ligne, « Évolutions sur » (Inter 14, `brume`), 12, puis **trois segments côte à côte**,
+  « 7 jours », « 30 jours » (le défaut), « 90 jours », 4 entre deux : 44 de haut au moins, remplissage latéral 12,
+  libellés Inter 500, 14, `brume`, sans fond ni contour ; le segment actif en `foin`, sur `nuit-haute`, contour 1
+  `nuit-trait`, arrondi 8. Quand la ligne ne tient pas (téléphone), « Évolutions sur » passe au-dessus, à droite
+  lui aussi. Pressé 0,7 ; focus contour 3 `brume` décalé de 2 ; annoncé comme un groupe de radios, « Période des
+  évolutions ». **Exception au `ChoixVisible`**, qui interdit le segment horizontal : elle vaut pour ce sélecteur
+  seul. Les options ne portent pas de dates. Quand l'historique commence après le début de la période choisie, une
+  ligne le dit une fois, 4 sous les segments, alignée à droite (Inter 14, `brume`, la date en `foin`) :
+  « L'historique commence le **6 déc.** » ; sinon, aucune ligne. La période règle **le tracé et la variation** des cartes `Chiffre`, jamais leur valeur ni la fenêtre d'un
   chiffre « sur 30 jours » ; les graphiques de répartition et la carte restent au dernier relevé. Elle se garde dans
   l'adresse (`?periode=30`).
 - **Blocs** dans un ordre fixe, chacun sous son titre (Archivo 600, 18, 32 au-dessus, 12 dessous), ses chiffres
@@ -415,7 +415,7 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
     démonstration, sans recours : « Aucun relevé pour l'instant. » · « La base de démonstration n'a pas encore été
     remplie. »
   - **Relevé en retard** : « Le relevé du jour n'a pas tourné. » · « Dernier relevé le 14 déc. à **06:00**. »,
-    puis le geste qui le relance, en `Button` calme, quand il existe.
+    puis le geste qui le relance, en `Button` calme, quand il existe. Jamais en démonstration (base fixe).
   - **Source en échec** : « L'App Store n'a pas répondu. » · « Ses chiffres datent du 13 déc. à **06:00** ; les
     autres sources sont à jour. » La fin de la phrase (« ; les autres sources sont à jour ») ne s'écrit que si une
     autre source l'est ; sinon la phrase s'arrête à la date.
