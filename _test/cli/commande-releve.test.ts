@@ -1,0 +1,65 @@
+// Présentation : la commande du relevé, seconde porte d'entrée. Elle répond en JSON et ne sort en erreur que si
+// elle n'a pas pu tourner.
+import { execFile } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
+import { afterAll, describe, expect, it } from "vitest";
+import { lancerReleve } from "@/cli/commande-releve";
+import { MIGRATIONS } from "@/data/schema";
+
+function sortie() {
+  const lignes: string[] = [];
+  return { lignes, ecrire: (texte: string) => lignes.push(texte) };
+}
+
+describe("la commande du relevé", () => {
+  it("écrit le résultat du relevé en JSON et sort sans erreur", async () => {
+    const out = sortie();
+    const err = sortie();
+    const code = await lancerReleve({ relever: async () => ({ sources: [] }) }, out.ecrire, err.ecrire);
+    expect(code).toBe(0);
+    expect(JSON.parse(out.lignes.join(""))).toEqual({ sources: [] });
+    expect(err.lignes).toEqual([]);
+  });
+
+  it("sort en erreur, avec le message en JSON, quand le relevé n'a pas pu tourner", async () => {
+    const out = sortie();
+    const err = sortie();
+    const code = await lancerReleve(
+      { relever: async () => Promise.reject(new Error("base injoignable")) },
+      out.ecrire,
+      err.ecrire,
+    );
+    expect(code).toBe(1);
+    expect(out.lignes).toEqual([]);
+    expect(JSON.parse(err.lignes.join(""))).toEqual({ erreur: "base injoignable" });
+  });
+});
+
+describe("pnpm releve, de bout en bout", () => {
+  const dossier = mkdtempSync(path.join(tmpdir(), "cockpit-"));
+  // Sous Windows, le fichier de base reste verrouillé un instant après sa fermeture : la suppression réessaie.
+  afterAll(() => rmSync(dossier, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
+
+  it("ouvre la base de COCKPIT_DB_URL, la met à jour et répond", async () => {
+    const fichier = path.join(dossier, "cockpit.db");
+    const url = pathToFileURL(fichier).href;
+    const tsx = path.join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
+    const { stdout } = await promisify(execFile)(process.execPath, [tsx, "src/cli/releve.ts"], {
+      env: { ...process.env, COCKPIT_DB_URL: url },
+    });
+    expect(JSON.parse(stdout)).toEqual({ sources: [] });
+
+    // La base est relue dans un processus à part : sous Windows, un client libsql ouvert ici garderait le fichier
+    // verrouillé jusqu'à la fin des tests, et le dossier temporaire ne pourrait pas être supprimé.
+    const lecture = `import("@libsql/client").then(async ({ createClient }) => {
+      const r = await createClient({ url: ${JSON.stringify(url)} }).execute("SELECT version FROM schema_version");
+      process.stdout.write(String(r.rows[0].version));
+    })`;
+    const { stdout: version } = await promisify(execFile)(process.execPath, ["-e", lecture]);
+    expect(Number(version)).toBe(MIGRATIONS.length);
+  }, 30_000);
+});
