@@ -66,7 +66,8 @@ de `froid` (le seul bleu qui passe, et la couleur d'une série seule sur tout l'
   couleur y est un cran, « Autre » y est en `brume`.
 - **Validée** (`validate_palette.js --mode dark --surface #1B242F --pairs all`, skill dataviz) : clarté OKLCH entre
   0,48 et 0,70, chroma ≥ 0,10, pire paire pour un œil daltonien ΔE 14,0 (deutan, `serie-2`/`serie-3`), en vision
-  normale ΔE 16,5 (`serie-1`/`serie-4`), contraste ≥ 3:1 sur `nuit-carte`. L'ancienne palette (les couleurs d'état)
+  normale ΔE 16,5 (`serie-1`/`serie-4`), contraste ≥ 3:1 sur `nuit-carte` ; entre voisines (barres de catégories), daltonisme ΔE 14,0, vision normale
+  ΔE 19,3. L'ancienne palette (les couleurs d'état)
   échouait : `bien-chaud` et `tiede` trop clairs, `tiede` trop gris ; foncer `bien-chaud` dans la bande le confondait
   avec `trop-chaud` (ΔE 14,6 < 15).
 
@@ -466,12 +467,19 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 
 ### Graphiques
 
-- **Couleurs** (lot 11) : une couleur dit **quelle série** (la palette des séries), **quel rang dans un ordre** (la
-  rampe) ou **quel état** (l'échelle d'état, dans un graphique d'états seulement). Sinon, une seule couleur :
-  `serie-1`. Jamais une couleur par catégorie nominale d'une seule série (les sortes de manque, les motifs d'échec :
-  le nom sous la barre l'identifie déjà), jamais une couleur décorative. Le nom reste toujours écrit (légende, bout de
-  courbe, sous la barre) : la couleur ne porte jamais seule l'identité. Le texte d'un graphique reste en `foin` et
-  `brume`, jamais dans la couleur d'une série.
+- **Couleurs** (lot 11) : une couleur dit **quelle série**, **quelle catégorie**, **quel rang dans un ordre** ou
+  **quel état**, jamais rien de décoratif.
+  - **Une catégorie sans ordre prend une couleur de série fixe, par catégorie** : `serie-1..4` dans l'ordre où les
+    catégories sont déclarées, jamais selon leur rang ou leur valeur ; la même catégorie garde sa couleur d'un relevé à
+    l'autre ; la cinquième et les suivantes en `brume`, avec leur nom. Sortes de manque : Grammage, Liner,
+    Imperméable, Couvre-cou ; motifs d'échec de la météo : Délai, Erreur, Abandon, Quota, puis Clé refusée en `brume`.
+    Jamais des tons d'une même teinte pour des catégories sans ordre : ils feraient lire un ordre qui n'existe pas.
+  - **Une grandeur ordonnée prend la rampe** (les grammages, dans les trois graphiques qui les montrent).
+  - **Une série unique d'une mesure continue** (par jour, la carte des lieux) **reste en `serie-1`**.
+  - Une catégorie qui a déjà un sens de couleur le garde : motifs d'écart et confort en couleurs d'état, plateformes
+    en couleurs de série fixes.
+  - Le nom reste toujours écrit (légende, bout de courbe, sous la barre) : la couleur ne porte jamais seule
+    l'identité. Le texte d'un graphique reste en `foin` et `brume`, jamais dans la couleur d'une série.
 - **Barres** : bout arrondi 4 du côté de la valeur, ancrées à la ligne de base ; 2 de surface entre deux segments
   empilés. Une répartition sur une échelle ordonnée (les grammages) se lit en **barres verticales**, les valeurs de
   l'échelle en abscisse par ordre croissant, le nombre sur l'axe vertical, chaque barre dans le pas de la rampe de sa
@@ -501,8 +509,8 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 - **Source en échec** : le graphique garde ses dernières valeurs ; sous son sous-titre, une seconde ligne
   (Inter 14 `brume`, l'heure en `foin`) porte la note du `Chiffre` : « Valeurs du 14 déc. à **06:00** · en échec
   depuis le 15 déc. ». Même règle pour un tableau.
-- **Ne jamais** : deux axes verticaux, une couleur d'état hors d'un graphique d'états, une série colorée par son
-  rang, une couleur par barre d'une seule série nominale.
+- **Ne jamais** : deux axes verticaux, une couleur d'état hors d'un graphique d'états, une série ou une catégorie
+  colorée par son rang ou sa valeur, des tons d'une teinte pour des catégories sans ordre.
 
 ### Tableaux
 

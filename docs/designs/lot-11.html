@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* Jetons du design system (docs/design-system.md). Un jeton proposé par ce lot : --nuit-survol (à valider). */
+  /* Jetons du design system (docs/design-system.md). Un jeton proposé par ce lot : --nuit-survol, la palette des séries détachée, la rampe (validés). */
   :root {
     --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
     --nuit-survol:#222D39; /* PROPOSÉ */
@@ -171,7 +171,7 @@
 </head>
 <body>
 <div class="page">
-  <p class="sur-titre">Lot 11 · maquette validée · couleurs des graphiques à valider (section 6)</p>
+  <p class="sur-titre">Lot 11 · maquette validée · couleurs des graphiques validées le 16 déc.</p>
   <h1 class="planche">La courbe des comptes, les nouveaux utilisateurs, la météo d'abord, le survol</h1>
   <p class="texte-2" style="max-width:960px;margin-top:8px">Le jeu fictif de la démonstration, tel qu'il est en ligne : dernier relevé le 16 déc. à 20:49,
   90 relevés (du 18 sept. au 16 déc.), <span class="fort">248</span> utilisateurs, <span class="fort">133</span> actifs, <span class="fort">386</span> chevaux.
@@ -237,7 +237,7 @@
   comportement de la variante <code style="color:var(--foin)">hover:</code> de Tailwind 4) : un doigt ne laisse pas une carte « allumée ».</p>
   <div class="etats" id="survols"></div>
 
-  <h2 class="section">6 · Les couleurs des graphiques <span class="statut">à valider</span></h2>
+  <h2 class="section">6 · Les couleurs des graphiques <span class="statut">validées</span></h2>
   <p class="texte-2" style="max-width:960px">Moins monochrome, sans couleur décorative : une couleur dit toujours <span class="fort">quelle série</span> ou
   <span class="fort">quel rang dans un ordre</span>, et les couleurs d'état ne servent plus qu'aux états. Le nom reste écrit sous chaque barre : la couleur ne porte
   jamais seule l'identité. Chaque palette est passée au validateur du skill dataviz, en sombre, sur <code style="color:var(--foin)">nuit-carte</code>.</p>
@@ -284,6 +284,8 @@ const SERIES_COMPTES = [
   { cle:'c', nom:'Chevaux', court:'Chevaux', c:'--serie-3' },
 ];
 // Monétisation (lots 2 et 3) : le dernier relevé de la démonstration
+/** Une catégorie sans ordre : sa couleur de série fixe, dans l'ordre de déclaration ; la cinquième et suivantes en brume. */
+const enSeries = t => t.map(([nom, v], i) => [nom, v, i < 4 ? `--serie-${i + 1}` : '--brume']);
 const SORTES = [['Grammage',43],['Liner',22],['Imperméable',11],['Couvre-cou',12]];
 /** Le pas de la rampe d'un grammage : du plus léger (rampe-1, sombre) au plus lourd (rampe-5, clair) ; la polaire est hors de l'échelle. */
 const pasDuGrammage = nom => { if (nom === 'Polaire') return '--brume'; const g = parseInt(nom, 10); return `--rampe-${g <= 50 ? 1 : g <= 150 ? 2 : g <= 250 ? 3 : g <= 350 ? 4 : 5}`; };
@@ -656,7 +658,7 @@ function ecranComplet(l) {
 
     <h2 class="bloc-titre">Monétisation</h2>
     ${groupe('Manques', [carte('mp', { annot: a('Chiffre · Card + tracé (inchangé)') }), carte('ma')], l, true)}
-    ${rangee(l, 2, graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue', valeursEcrites(SORTES), { annot: a('BarChart · survol : les autres barres à 0,4') })
+    ${rangee(l, 2, graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue', valeursEcrites(enSeries(SORTES)), { annot: a('BarChart · survol : les autres barres à 0,4') })
       + graphique('Manque de grammage, par grammage', 'Sur 30 jours · chevaux concernés', valeursEcrites(enRampe(PAR_GRAMMAGE)), { annot: a('rampe-1 → rampe-5 : du plus léger au plus lourd') }))}
     ${groupe('Stocks', [carte('us'), carte('aj')], l)}
     ${rangee(l, 2, graphique('Grammages les plus possédés', 'Toutes marques confondues, liners compris · 786 couvertures', avecAxe(POSSEDES), { annot: a('ChartTooltip + bande nuit-survol · rampe') }) + marques(pc))}
@@ -670,7 +672,7 @@ function ecranComplet(l) {
     <h2 class="bloc-titre">Santé technique</h2>
     ${groupe('Météo', [chiffreSimple('Réceptions en échec', '4', 'sur 30 jours, sur 1&#8239;984 tentatives'), chiffreSimple('Dernier échec', '15 déc.', 'à 05:00 · tentative abandonnée')], l, true)}
     ${rangee(l, 2, graphique('Échecs de réception par jour', 'Sur 30 jours · planifiées et à la demande', parJour([['Échecs', METEO_JOUR, '--serie-1']], 1, 2), { annot: a('groupe Météo : remonté en tête') })
-      + graphique('Par motif', 'Sur 30 jours', valeursEcrites(METEO_MOTIFS)))}
+      + graphique('Par motif', 'Sur 30 jours', valeursEcrites(enSeries(METEO_MOTIFS))))}
     ${groupe('Erreurs de l’app', [chiffreSimple('Erreurs remontées', '39', 'sur 30 jours'), chiffreSimple('Erreurs hier', '0', 'reçues le 15 déc.')], l)}
     ${rangee(l, 1, graphique('Erreurs par jour', 'Sur 30 jours · 39 erreurs, iOS 28 et Android 11', parJour([['iOS', IOS, '--serie-1'], ['Android', ANDROID, '--serie-2']], 2, 6), { legende: legendePlateformes }))}
     ${rangee(l, 2, graphique('Par version', 'Sur 30 jours · production seulement', empileesEcrites(VERSIONS_P), { legende: legendePlateformes, annot: a('empilé par plateforme, couleurs fixes') })
@@ -714,7 +716,7 @@ document.getElementById('decisions').insertAdjacentHTML('beforeend', DECISIONS.m
   `<div class="decision"><p class="q">${q}</p><p>${reco}</p><p class="contre">${contre}</p></div>`).join(''));
 
 document.getElementById('decisions').insertAdjacentHTML('afterend', `<div class="encadre" id="ajouts-ds">
-  <h4>Ajouts proposés au design system <span class="statut">écrits dans docs/design-system.md · les couleurs restent à valider</span></h4>
+  <h4>Ajouts proposés au design system <span class="statut">écrits dans docs/design-system.md</span></h4>
   <ul>
     <li><b class="fort">Jeton <code>nuit-survol</code></b> · <code>#222D39</code> · « Fond d’un élément survolé : carte de chiffre, ligne de tableau, colonne d’un graphique en barres. Jamais un état. »</li>
     <li><b class="fort">États · Survol</b> (nouvelle ligne du tableau des états) : « Souris seulement (<code>hover: hover</code>). Un changement de fond (<code>nuit-survol</code>), d’encre (<code>brume</code> vers <code>foin</code>) ou d’opacité (les voisins à 0,4) ; jamais un déplacement, une ombre ni un agrandissement. Rien ne se dit au survol seul : ce qu’il montre est écrit ailleurs, ou s’obtient au toucher et au clavier. » · <b class="fort">Focus clavier</b> : inchangé (contour 3 <code>brume</code> décalé de 2), et un élément focalisable montre au focus ce que la souris montre au survol.</li>
@@ -725,9 +727,9 @@ document.getElementById('decisions').insertAdjacentHTML('afterend', `<div class=
     <li><b class="fort">Graphiques · Barres</b> : « Au survol d’une barre à valeur écrite, les autres passent à 0,4 et son libellé en <code>foin</code> ; pas d’infobulle. Au survol d’une colonne d’un graphique à axe, une bande <code>nuit-survol</code> derrière elle, et l’infobulle. »</li>
     <li><b class="fort">Tableaux</b> : « Une rangée survolée prend le fond <code>nuit-survol</code>. » · <b class="fort">Sélecteur de période</b> : « Un segment inactif survolé passe en <code>foin</code>, sans fond. »</li>
     <li><b class="fort">L’écran du cockpit · Blocs</b> : l’ordre des groupes de la santé technique devient Météo, Erreurs de l’app, Tâches planifiées, Base et sauvegarde.</li>
-    <li><b class="fort">La palette des séries</b> (à valider, section 6) : détachée de l’échelle d’état ; <code>serie-1</code> #4A7FB8, <code>serie-2</code> #C69612, <code>serie-3</code> #C24838, <code>serie-4</code> #36B3A2. La couleur suit l’entité, jamais le rang : une plateforme garde sa couleur partout.</li>
-    <li><b class="fort">La rampe</b> (à valider) : <code>rampe-1</code> à <code>rampe-5</code>, une teinte violette, du sombre au clair, pour une grandeur ordonnée dont chaque valeur garde son pas (les grammages). Hors de l’échelle : <code>brume</code>.</li>
-    <li><b class="fort">Graphiques · Couleurs</b> (à valider) : « Une couleur dit quelle série, quel rang dans un ordre, ou quel état ; sinon, une seule couleur (<code>serie-1</code>). Jamais une couleur par catégorie nominale d’une seule série, jamais une couleur d’état hors d’un état. Le nom reste écrit. »</li>
+    <li><b class="fort">La palette des séries</b> (section 6) : détachée de l’échelle d’état ; <code>serie-1</code> #4A7FB8, <code>serie-2</code> #C69612, <code>serie-3</code> #C24838, <code>serie-4</code> #36B3A2. La couleur suit l’entité, jamais le rang : une plateforme garde sa couleur partout.</li>
+    <li><b class="fort">La rampe</b> : <code>rampe-1</code> à <code>rampe-5</code>, une teinte violette, du sombre au clair, pour une grandeur ordonnée dont chaque valeur garde son pas (les grammages). Hors de l’échelle : <code>brume</code>.</li>
+    <li><b class="fort">Graphiques · Couleurs</b> : « Une catégorie sans ordre prend une couleur de série fixe, par catégorie ; une grandeur ordonnée prend la rampe ; une série unique d’une mesure continue (par jour) reste en <code>serie-1</code> ; une couleur d’état ne sert qu’à un état. Le nom reste écrit. »</li>
   </ul></div>`);
 
 /* ---------- 1 · L'écran complet ---------- */
@@ -812,7 +814,7 @@ ajouter('ecartees', titreCadre('B · Deux axes, les chevaux à droite', `<div cl
 const nuancier = (cles) => `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px">${cles.map(([j, v]) =>
   `<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><span style="width:28px;height:16px;border-radius:4px;background:var(${j})"></span><code>${j.slice(2)}</code> ${v}</span>`).join('')}</div>`;
 document.getElementById('couleurs-regles').innerHTML = `
-  <h4>Trois emplois de la couleur, et seulement trois</h4>
+  <h4>Ce que dit une couleur</h4>
   <ul>
     <li><b class="fort">Quelle série</b> : la palette des séries, ordre fixe, attribuée à l'entité et jamais au rang. Les courbes des comptes (Utilisateurs, Actifs, Chevaux)
       et les <b class="fort">plateformes</b>, qui reviennent dans trois graphiques : iOS toujours <code>serie-1</code>, Android <code>serie-2</code>, web <code>serie-3</code>.
@@ -825,8 +827,11 @@ document.getElementById('couleurs-regles').innerHTML = `
       (0–50 g, 100–150, 200–250, 300–350, 400 g et plus). La polaire n'a pas de grammage : hors de l'échelle, en <code>brume</code>. Teinte violette : ni une série, ni un état.
       ${nuancier([['--rampe-1', '#694B96'], ['--rampe-2', '#8668B6'], ['--rampe-3', '#A388D2'], ['--rampe-4', '#C0ABE9'], ['--rampe-5', '#DDCFFA']])}</li>
     <li><b class="fort">Quel état</b> : l'échelle d'état, avec son sens, et rien d'autre (écarts au conseil, évaluations de confort). Inchangé.</li>
-    <li><b class="fort">Sinon, une seule couleur</b> : un graphique d'une seule série aux catégories nominales (sortes de manque, motifs d'échec de la météo, échecs par jour, la carte)
-      reste en <code>serie-1</code> ; le nom sous la barre suffit à l'identifier.</li>
+    <li><b class="fort">Quelle catégorie</b> (revu le 16 déc.) : une catégorie sans ordre prend une couleur de série fixe, par catégorie, dans l'ordre où les catégories sont déclarées,
+      jamais selon leur rang ou leur valeur ; la même catégorie garde sa couleur d'un relevé à l'autre. Au-delà de quatre, la cinquième et les suivantes en <code>brume</code>, avec leur nom.
+      <b class="fort">Sortes de manque</b> : Grammage <code>serie-1</code>, Liner <code>serie-2</code>, Imperméable <code>serie-3</code>, Couvre-cou <code>serie-4</code>.
+      <b class="fort">Motifs d'échec de la météo</b> : Délai, Erreur, Abandon, Quota, puis Clé refusée en <code>brume</code>. Le nom reste écrit sous chaque barre.</li>
+    <li><b class="fort">Une mesure continue d'une seule série</b> (échecs de réception par jour, la carte des lieux) reste en <code>serie-1</code>.</li>
   </ul>
   <h4>La palette des séries se détache de l'échelle d'état</h4>
   <p>Aujourd'hui <code>serie-1..4</code> <b class="fort">sont</b> les couleurs d'état (<code>froid</code>, <code>bien-chaud</code>, <code>trop-chaud</code>, <code>tiede</code>) : Android
@@ -838,6 +843,7 @@ document.getElementById('couleurs-regles').innerHTML = `
     <tr><td class="nom">Séries actuelles · 4</td><td><b>échec</b> : bien-chaud 0,837, tiede 0,812</td><td><b>échec</b> : tiede 0,063</td><td>20,0 (deutan)</td><td>25,0</td><td>≥ 3:1</td></tr>
     <tr><td class="nom">bien-chaud foncé dans la bande (#C69612), trop-chaud gardé</td><td>passe</td><td>passe</td><td>7,5 · alerte</td><td><b>échec</b> : 14,6 &lt; 15</td><td>≥ 3:1</td></tr>
     <tr><td class="nom">Séries proposées · 4, toutes paires</td><td>passe (0,48–0,70)</td><td>passe (≥ 0,10)</td><td>14,0 (deutan)</td><td>16,5 · passe</td><td>≥ 3:1 · passe</td></tr>
+    <tr><td class="nom">Catégories sans ordre · 4 voisines (sortes, motifs)</td><td>passe</td><td>passe</td><td>14,0 (deutan)</td><td>19,3 · passe</td><td>≥ 3:1 · passe</td></tr>
     <tr><td class="nom">Rampe proposée · 5, <code>--ordinal</code></td><td colspan="5">passe : une teinte (écart 1°), clarté croissante, pas ≥ 0,06, pas le plus sombre à 2,27:1 sur la carte</td></tr>
   </tbody></table>
   <p style="margin-top:8px">Les noms des séries restent écrits (légende, bout des courbes, sous les barres), et chaque graphique garde sa liste pour le lecteur d'écran.</p>`;
@@ -852,9 +858,9 @@ ajouter('couleurs-avant-apres', titreCadre('Avant · erreurs par origine', unGra
 ajouter('couleurs-avant-apres', titreCadre('Après · par plateforme', unGraphique(graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', empileesEcrites(ORIGINES_P), { legende: legendePlateformes })),
   'Les mêmes couleurs de plateforme que « Erreurs par jour » ; le total reste écrit, la répartition est dans l’infobulle. Même chose pour « Par version ».'));
 
-ajouter('couleurs-ecartees', titreCadre('Une couleur par catégorie nominale', unGraphique(graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue',
-  valeursEcrites(SORTES.map(([n, v], i) => [n, v, `--serie-${i + 1}`])))),
-  'Écartée. Une seule série (des chevaux) : la couleur redirait le nom écrit sous la barre, et ces sortes ne reviennent dans aucun autre graphique. Pour « Par origine » et les motifs de la météo (cinq catégories), la palette n’a que quatre couleurs.'));
+ajouter('couleurs-ecartees', titreCadre('Des tons d’une même couleur pour des catégories sans ordre', unGraphique(graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue',
+  valeursEcrites(SORTES.map(([n, v], i) => [n, v, `--rampe-${i + 2}`])))),
+  'Écartée. Des tons d’une teinte font lire un ordre (du sombre au clair) qui n’existe pas : Couvre-cou n’est pas « plus » que Grammage. Les tons sont réservés à la rampe des grammages.'));
 ajouter('couleurs-ecartees', titreCadre('Les petits tracés dans une couleur de série', `<div class="grille g1" data-trace-couleur>${carte('mp')}</div>`,
   'Écartée. Une carte n’est pas une série : sa couleur ne dirait rien que le libellé ne dise, et un tracé rouge sur « Chevaux avec un manque » se lirait comme une alerte. Le design system l’interdit sur une carte (« jamais une couleur de série »).'));
 ajouter('couleurs-ecartees', titreCadre('Une rampe pour les versions', unGraphique(graphique('Par version', 'Sur 30 jours · production seulement',

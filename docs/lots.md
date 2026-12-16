@@ -158,7 +158,8 @@ grand, sur la période choisie ; leurs trois cartes perdent leur petit tracé. U
 créés pendant cette période, dans un groupe « Inscriptions ». Dans la santé technique, la météo passe en tête ; les
 erreurs de l'app et les échecs de réception de la météo restent comptés à part (deux sources, deux auteurs). L'écran
 réagit au survol de la souris (au toucher sur le téléphone), sans que rien d'essentiel n'en dépende. Les graphiques
-sont moins monochromes, sans couleur décorative : une couleur dit quelle série, quel rang dans un ordre ou quel état.
+sont moins monochromes, sans couleur décorative : une couleur dit quelle série, quelle catégorie, quel rang dans un
+ordre ou quel état.
 
 Écrans à designer : le graphique des comptes et son survol ; la carte « Nouveaux utilisateurs » ; le bloc Santé
 technique réordonné ; les états de survol et de focus des cartes, des barres, des tableaux et du sélecteur ; les
@@ -173,5 +174,5 @@ La démonstration est une base fixe : après la fusion, la base Turso est vidée
 - [ ] Étant donné 10 relevés seulement, quand je choisis 90 jours, alors « Nouveaux utilisateurs » compte tout de même les comptes créés sur 90 jours : leur date de création vient de la base de l'app, pas de l'historique du cockpit.
 - [ ] Étant donné le bloc Santé technique, quand je l'ouvre, alors le groupe Météo vient en premier, et les erreurs de l'app et les échecs de réception de la météo restent comptés à part.
 - [ ] Étant donné la souris sur une carte de chiffre, une ligne de tableau, une barre ou un segment du sélecteur, quand je la survole, alors l'élément réagit sans bouger ; ce qui s'atteint au clavier réagit pareil au focus ; aucune information n'est donnée par le survol seul.
-- [ ] Étant donné des erreurs Android et aucune erreur iOS, quand j'ouvre le bloc, alors Android garde sa couleur (`serie-2`) dans chaque graphique ; et un grammage a le même pas de la rampe dans les deux graphiques de grammages.
+- [ ] Étant donné des erreurs Android et aucune erreur iOS, quand j'ouvre le bloc, alors Android garde sa couleur (`serie-2`) dans chaque graphique ; un grammage a le même pas de la rampe dans les trois graphiques de grammages ; et chaque sorte de manque garde sa couleur de série, quel que soit son nombre.
 - [ ] Étant donné la base du cockpit, quand le relevé tourne, alors elle garde des nombres de comptes créés par jour, jamais un compte.
