@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+// Présentation : le bloc Monétisation (lot 2), d'après la maquette docs/designs/lot-2.html. Les graphiques portent
+// leurs valeurs en texte pour le lecteur d'écran : c'est ce texte que le test lit (Recharts ne dessine rien ici).
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { BlocMonetisation } from "@/components/bloc-monetisation";
+import { VUE_MONETISATION } from "../fixtures/vues";
+
+afterEach(cleanup);
+
+
+const texte = () => (document.body.textContent ?? "").replace(/[  ]/g, " ");
+
+describe("le bloc Monétisation", () => {
+  it("porte son titre", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Monétisation" })).toBeTruthy();
+  });
+
+  it("montre les chevaux avec un manque sur la période, et à part ceux qui en ont un aujourd'hui", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    expect(texte()).toContain("Chevaux avec un manque87sur 30 jours, sur 385 chevaux");
+    expect(texte()).toContain("Avec un manque aujourd’hui31au dernier relevé");
+  });
+
+  it("montre chaque sorte de manque à part, et le manque de grammage par grammage", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    const t = texte();
+    for (const ligne of ["Grammage : 64", "Liner : 18", "Imperméable : 23", "Couvre-cou : 11", "100 g : 14", "150 g : 21"]) {
+      expect(t).toContain(ligne);
+    }
+  });
+
+  it("montre les usées sans remplaçante et le rythme d'ajout avec sa mention", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    expect(texte()).toContain("Usées sans remplaçante27sur 74 couvertures usées");
+    expect(texte()).toContain(
+      "Couvertures ajoutées · approche du rythme d’achat42sur 30 jours, par des comptes de plus de 7 jours",
+    );
+  });
+
+  it("montre les grammages les plus possédés et les marques présentes", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    const t = texte();
+    expect(t).toContain("Polaire : 38");
+    expect(t).toContain("100 g : 128");
+    expect(t).toContain("Horseware9615 %");
+    expect(t).toContain("Équithème274 %");
+    expect(t).toContain("Autres marques15224 %");
+    expect(t).toContain("Non renseignée589 %");
+  });
+
+  it("montre les rapports pré / box et tondu / non tondu", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    expect(texte()).toContain("Au pré64 %246 chevaux sur 385 · 139 au box");
+    expect(texte()).toContain("Tondus23 %89 chevaux sur 385");
+  });
+});

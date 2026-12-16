@@ -25,6 +25,28 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        notifications_envoyees      INTEGER NOT NULL
      )`,
   ],
+  // 3 · lot 2 : la monétisation d'un relevé. Des comptes, et des répartitions par catégorie (sorte de manque,
+  // grammage, marque) : aucune ligne qui désigne un utilisateur.
+  [
+    `CREATE TABLE monetisation (
+       releve_id                   INTEGER PRIMARY KEY REFERENCES releves (id),
+       chevaux_avec_manque_periode INTEGER NOT NULL,
+       chevaux_avec_manque_actuel  INTEGER NOT NULL,
+       usees_sans_remplacante      INTEGER NOT NULL,
+       usees                       INTEGER NOT NULL,
+       couvertures_ajoutees        INTEGER NOT NULL,
+       couvertures                 INTEGER NOT NULL,
+       chevaux_au_pre              INTEGER NOT NULL,
+       chevaux_tondus              INTEGER NOT NULL
+     )`,
+    `CREATE TABLE repartitions (
+       releve_id INTEGER NOT NULL REFERENCES releves (id),
+       famille   TEXT    NOT NULL,
+       cle       TEXT    NOT NULL,
+       nombre    INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, famille, cle)
+     )`,
+  ],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

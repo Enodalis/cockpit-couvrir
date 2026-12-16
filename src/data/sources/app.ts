@@ -4,15 +4,53 @@
 //
 // Deux implémentations : le jeu fictif (src/data/fictif/), et le lecteur de la vraie base au lot 6.
 
-/** Les dates sont des instants ISO 8601, tels que la base de l'app les rend. */
+/**
+ * Une mention de ce que l'app dit d'un conseil (`recommandations.ce_que_l_app_dit.mentions`), réduite à ce dont le
+ * cockpit a besoin. `trop_loin` sans `manque` : une tenue inadaptée sans manque au stock.
+ */
+export type MentionDuConseil =
+  | { mention: "trop_loin"; manque?: { grammes: number; liner?: { grammes: number } } }
+  | { mention: "non_impermeable" }
+  | { mention: "couvre_cou_manquant"; grammes: number }
+  | { mention: "usee" };
+
+/** Les dates sont des instants ISO 8601, tels que la base de l'app les rend ; un jour visé s'écrit AAAA-MM-JJ. */
 export type LignesApp = {
   comptes: { id: string; creeLe: string }[];
-  chevaux: { id: string; userId: string }[];
+  chevaux: {
+    id: string;
+    userId: string;
+    modeDeVie: "pre" | "box";
+    coupe: "pas_de_tonte" | "partielle" | "integrale";
+  }[];
   jetons: { userId: string; actives: boolean }[];
   envois: { id: string; userId: string; groupe: string; reel: boolean; passeLe: string }[];
   evaluations: { id: string; userId: string; reponduLe: string }[];
   ecarts: { id: string; userId: string; reponduLe: string }[];
   changementsPorte: { id: string; userId: string; origine: "choix" | "retrait_du_stock"; porteLe: string }[];
+  couvertures: {
+    id: string;
+    userId: string;
+    /** Vide pour une polaire, qui n'a pas de grammage. */
+    grammage: number | null;
+    polaire: boolean;
+    type: "normale" | "high_neck" | "integrale";
+    impermeable: boolean;
+    usee: boolean;
+    retireeLe: string | null;
+    /** Le code de la marque dans l'app (`horseware`, `autre`…), vide si elle n'est pas renseignée. */
+    marque: string | null;
+    creeLe: string;
+  }[];
+  liners: { id: string; userId: string; couvertureId: string; grammage: number; retireeLe: string | null }[];
+  conseils: {
+    id: string;
+    userId: string;
+    chevalId: string;
+    jourVise: string;
+    calculeeLe: string;
+    mentions: MentionDuConseil[];
+  }[];
 };
 
 export interface SourceApp {

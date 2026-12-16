@@ -24,6 +24,9 @@ describe("la base du cockpit après un relevé", () => {
       ...lignes.evaluations.map((e) => e.id),
       ...lignes.ecarts.map((e) => e.id),
       ...lignes.changementsPorte.map((p) => p.id),
+      ...lignes.couvertures.map((c) => c.id),
+      ...lignes.liners.map((l) => l.id),
+      ...lignes.conseils.map((r) => r.id),
     ]);
 
     const tables = await base.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");

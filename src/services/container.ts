@@ -5,6 +5,7 @@ import { type Base, ouvrirBase } from "@/data/base";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
 import { maintenantLocal } from "@/lib/horloge";
 import { type ServiceAudience, creerServiceAudience } from "./audience";
+import { type ServiceMonetisation, creerServiceMonetisation } from "./monetisation";
 import { type ServiceReleve, creerServiceReleve } from "./releve";
 
 /** La graine du jeu fictif : la même graine rend toujours le même jeu. */
@@ -27,4 +28,9 @@ export async function getServiceReleve(): Promise<ServiceReleve> {
 /** Le service que lit l'écran : l'audience du dernier relevé. */
 export async function getServiceAudience(): Promise<ServiceAudience> {
   return creerServiceAudience((await ouvrir()).releves);
+}
+
+/** Le service que lit l'écran : la monétisation du dernier relevé. */
+export async function getServiceMonetisation(): Promise<ServiceMonetisation> {
+  return creerServiceMonetisation((await ouvrir()).releves);
 }

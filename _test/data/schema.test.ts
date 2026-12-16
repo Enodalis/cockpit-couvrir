@@ -40,4 +40,23 @@ describe("les migrations de la base du cockpit", () => {
       "notifications_envoyees",
     ]);
   });
+
+  it("créent les tables de la monétisation : des comptes et des répartitions par catégorie", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = async (table: string) =>
+      (await base.execute(`SELECT name FROM pragma_table_info('${table}')`)).rows.map((r) => r.name);
+    expect(await colonnes("monetisation")).toEqual([
+      "releve_id",
+      "chevaux_avec_manque_periode",
+      "chevaux_avec_manque_actuel",
+      "usees_sans_remplacante",
+      "usees",
+      "couvertures_ajoutees",
+      "couvertures",
+      "chevaux_au_pre",
+      "chevaux_tondus",
+    ]);
+    expect(await colonnes("repartitions")).toEqual(["releve_id", "famille", "cle", "nombre"]);
+  });
 });

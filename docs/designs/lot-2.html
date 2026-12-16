@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 2 · Voir la monétisation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md) — aucun ajout dans ce lot */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --foin:#EDE4D2; --brume:#96A3AF; --serie-1:#4A7FB8;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:960px; }
+  .composants code { color:var(--foin); font-size:13px; }
+  ul.notes { margin:8px 0 0 18px; color:var(--brume); font-size:14px; max-width:960px; }
+
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .entete { display:flex; justify-content:space-between; align-items:flex-end; gap:8px 16px; flex-wrap:wrap; }
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .date-releve { font-size:14px; color:var(--brume); }
+  .date-releve b { color:var(--foin); font-weight:400; }
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .bloc-precedent { opacity:.4; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g2 { grid-template-columns:repeat(2, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+  .espace { margin-top:16px; }
+
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; margin-top:8px; line-height:1.1; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+
+  .graphique { background:var(--nuit-carte); border-radius:10px; padding:16px; }
+  .graphique h3 { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+  .graphique svg { display:block; width:100%; height:auto; overflow:visible; margin-top:12px; }
+  .axe { font-family:Archivo; font-size:12px; fill:var(--brume); font-variant-numeric:tabular-nums; }
+  .etiq { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+  .mention-survol { font-size:12px; color:var(--brume); margin-top:8px; }
+
+  /* Liste classée des marques — shadcn Table */
+  .liste { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  .liste td { padding:6px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); }
+  .liste tr:first-child td { border-top:0; }
+  .liste td.nom { color:var(--foin); }
+  .liste td.n { font-family:Archivo; font-weight:600; color:var(--foin); text-align:right; font-variant-numeric:tabular-nums; width:56px; }
+  .liste td.part { text-align:right; font-variant-numeric:tabular-nums; width:56px; }
+
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; position:relative; }
+  .annot::after { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; }
+  .infobulle { position:absolute; pointer-events:none; background:var(--nuit-haute); border:1px solid var(--nuit-trait); border-radius:8px; padding:8px 12px; min-width:160px; font-size:14px; }
+  .infobulle .t { font-weight:500; color:var(--foin); margin-bottom:4px; }
+  .infobulle .l { display:flex; justify-content:space-between; gap:16px; color:var(--brume); }
+  .infobulle .l b { font-family:Archivo; font-weight:600; color:var(--foin); }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 2 · maquette à valider</p>
+  <h1 class="planche">Voir la monétisation</h1>
+  <p class="texte-2" style="max-width:860px;margin-top:8px">Le bloc Monétisation, sous le bloc Audience (grisé). Dérivé du design system, sans ajout ;
+  valeurs du <span class="fort">jeu fictif</span>. Trois groupes : les manques, les stocks, les chevaux. Les pointillés nomment le composant shadcn.</p>
+  <ul class="notes">
+    <li><b class="fort">Manques</b> : deux chiffres (sur 30 jours, au dernier relevé), puis les chevaux par sorte de manque et le manque de
+      grammage réparti par grammage. Peu de barres : les valeurs sont écrites, pas d'infobulle.</li>
+    <li><b class="fort">Stocks</b> : les couvertures usées sans remplaçante, le rythme d'ajout (avec sa mention), les grammages les plus possédés
+      (barres verticales, axe, infobulle) et les marques en <b class="fort">liste classée</b> : une vingtaine de marques ne tiennent pas en barres sur
+      un téléphone, et le design system réserve la bande horizontale colorée à l'échelle d'état.</li>
+    <li><b class="fort">Chevaux</b> : la part au pré et la part tondue.</li>
+  </ul>
+  <p class="composants">Composants : <code>Chiffre</code> (shadcn <code>Card</code>) ; graphiques shadcn <code>ChartContainer</code> + Recharts <code>BarChart</code>,
+  <code>ChartTooltip</code> sur les grammages ; marques en shadcn <code>Table</code> ; sur-titres de groupe en <code>SurTitre</code>.</p>
+
+  <h2 class="section">Le bloc Monétisation</h2>
+  <div class="cadres" id="ecran"></div>
+</div>
+<div class="infobulle" id="infobulle" hidden></div>
+
+<script>
+/* ---------- Jeu fictif ---------- */
+const SORTES = [['Grammage',64],['Liner',18],['Imperméable',23],['Couvre-cou',11]];
+const PAR_GRAMMAGE = [['50 g',5],['100 g',14],['150 g',21],['200 g',13],['250 g',6],['300 g',5]];
+const POSSEDES = [['Polaire',38],['0 g',92],['50 g',41],['100 g',128],['150 g',96],['200 g',112],['250 g',33],['300 g',71],['350 g',12],['400 g',8]];
+const MARQUES = [['Horseware',96,'15 %'],['Weatherbeeta',81,'13 %'],['Bucas',54,'9 %'],['Horze',49,'8 %'],['Fouganza',41,'7 %'],['Kentucky',33,'5 %'],['Équithème',27,'4 %'],['HKM',22,'4 %'],['Autres marques',152,'24 %'],['Non renseignée',58,'9 %']];
+
+const SVGNS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n;};
+const txt=(p,x,y,s,c,an='start')=>{const t=el('text',{x,y,class:c,'text-anchor':an},p);t.textContent=s;return t;};
+const barre=(x,base,w,h)=>`M${x} ${base} v${-(h-4)} a4 4 0 0 1 4 -4 h${w-8} a4 4 0 0 1 4 4 v${h-4} Z`;
+const bulle=document.getElementById('infobulle');
+const montrer=(e,t,v)=>{bulle.innerHTML=`<div class="t">${t}</div><div class="l"><span>Couvertures</span><b>${v}</b></div>`;bulle.hidden=false;bulle.style.left=(e.pageX+14)+'px';bulle.style.top=(e.pageY+14)+'px';};
+
+/** Barres verticales. avecValeurs : valeur écrite sur chaque barre (pas d'axe, pas d'infobulle) ; sinon axe + infobulle. */
+function barres(conteneur, donnees, avecValeurs, tel) {
+  const W = tel ? 300 : 480, H = 200, gx = avecValeurs ? 0 : 32, gb = 24, n = donnees.length, pas = (W-gx)/n;
+  const bw = Math.min(40, pas*0.6), max = Math.max(...donnees.map(d=>d[1]))*1.15;
+  const s = el('svg',{viewBox:`0 0 ${W} ${H}`}, conteneur);
+  const Y = v => (H-gb) - (H-gb-16)*v/max;
+  if (!avecValeurs) {
+    const pasAxe = max > 100 ? 50 : max > 40 ? 20 : 10;
+    for (let v=0; v<=max; v+=pasAxe) { el('line',{x1:gx,x2:W,y1:Y(v),y2:Y(v),style:'stroke:var(--nuit-trait)','stroke-width':1},s); txt(s,gx-8,Y(v)+4,v,'axe','end'); }
+  } else el('line',{x1:0,x2:W,y1:H-gb,y2:H-gb,style:'stroke:var(--nuit-trait)','stroke-width':1},s);
+  donnees.forEach(([nom,v],i)=>{
+    const x = gx+i*pas+(pas-bw)/2;
+    el('path',{d:barre(x,Y(0),bw,Y(0)-Y(v)),style:'fill:var(--serie-1)'},s);
+    if (avecValeurs) txt(s,x+bw/2,Y(v)-6,v,'val','middle');
+    const lbl = tel && n > 8 ? nom.replace(' g','').replace('Polaire','Pol.') : nom;
+    if (tel && lbl.includes('-')) {
+      // Sur téléphone, un libellé composé passe sur deux lignes plutôt que de toucher son voisin.
+      const [a, b] = [lbl.slice(0, lbl.indexOf('-') + 1), lbl.slice(lbl.indexOf('-') + 1)];
+      txt(s,x+bw/2,H-12,a,avecValeurs?'etiq':'axe','middle'); txt(s,x+bw/2,H+2,b,avecValeurs?'etiq':'axe','middle');
+    } else txt(s,x+bw/2,H-6,lbl,avecValeurs?'etiq':'axe','middle');
+    if (!avecValeurs) { const h=el('rect',{x:gx+i*pas,y:0,width:pas,height:H,fill:'transparent'},s);
+      h.addEventListener('mousemove',e=>montrer(e,nom,v)); h.addEventListener('mouseleave',()=>bulle.hidden=true); }
+  });
+}
+
+const chiffre=(l,v,c,annot)=>`<div class="chiffre${annot?' annot':''}" ${annot?'data-composant="Chiffre · Card"':''}><div class="libelle">${l}</div><div class="valeur">${v}</div><div class="complement">${c}</div></div>`;
+const graphique=(id,titre,sous,annot)=>`<div class="graphique${annot?' annot':''}" ${annot?`data-composant="${annot}"`:''}><h3>${titre}</h3><p class="texte-2">${sous}</p><div data-graph="${id}"></div></div>`;
+
+function ecran(l) {
+  const pc = l==='pc', g3 = pc?'g3':'g1', g2 = pc?'g2':'g1';
+  return `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div><p class="date-releve">Dernier relevé le 15 déc. à <b>06:00</b></p></div>
+  <div class="bloc-precedent"><h2 class="bloc-titre">Audience et conversion</h2><p class="texte-2">… le bloc du lot 1 …</p></div>
+  <h2 class="bloc-titre">Monétisation</h2>
+  <p class="sur-titre groupe-titre premier">Manques</p>
+  <div class="grille ${g3}">${chiffre('Chevaux avec un manque','87','sur 30 jours, sur 385 chevaux',pc)}${chiffre('Avec un manque aujourd’hui','31','au dernier relevé')}</div>
+  <div class="grille ${g2} espace">${graphique('sortes-'+l,'Chevaux par sorte de manque','Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue', pc?'ChartContainer · BarChart':'')}${graphique('grammages-manquants-'+l,'Manque de grammage, par grammage','Sur 30 jours · chevaux concernés')}</div>
+  <p class="sur-titre groupe-titre">Stocks</p>
+  <div class="grille ${g3}">${chiffre('Usées sans remplaçante','27','sur 74 couvertures usées')}${chiffre('Couvertures ajoutées · approche du rythme d’achat','42','sur 30 jours, par des comptes de plus de 7 jours')}</div>
+  <div class="grille ${g2} espace">${graphique('possedes-'+l,'Grammages les plus possédés','Toutes marques confondues · 631 couvertures', pc?'ChartTooltip au survol':'')}
+    <div class="graphique${pc?' annot':''}" ${pc?'data-composant="Table"':''}><h3>Marques présentes dans les stocks</h3><p class="texte-2">631 couvertures</p>
+      <table class="liste">${MARQUES.map(([m,n,p])=>`<tr><td class="nom">${m}</td><td class="n">${n}</td><td class="part">${p}</td></tr>`).join('')}</table></div></div>
+  <p class="sur-titre groupe-titre">Chevaux</p>
+  <div class="grille ${g3}">${chiffre('Au pré','64 %','246 chevaux sur 385 · 139 au box')}${chiffre('Tondus','23 %','89 chevaux sur 385')}</div>`;
+}
+
+const conteneur = document.getElementById('ecran');
+['pc','tel'].forEach(l => {
+  conteneur.insertAdjacentHTML('beforeend', `<div class="cadre cadre-${l}"><p class="sur-titre">${l==='pc'?'PC · 1 120 px':'Téléphone · 360 px'}</p><div class="ecran">${ecran(l)}</div></div>`);
+  const tel = l==='tel';
+  barres(document.querySelector(`[data-graph="sortes-${l}"]`), SORTES, true, tel);
+  barres(document.querySelector(`[data-graph="grammages-manquants-${l}"]`), PAR_GRAMMAGE, true, tel);
+  barres(document.querySelector(`[data-graph="possedes-${l}"]`), POSSEDES, false, tel);
+  if (!tel) document.querySelector(`[data-graph="possedes-${l}"]`).insertAdjacentHTML('beforeend','<p class="mention-survol">Infobulle au survol.</p>');
+});
+</script>
+</body>
+</html>
