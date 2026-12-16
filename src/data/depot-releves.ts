@@ -17,6 +17,11 @@ export type AudienceEnregistree = {
 };
 
 export type SorteDeManque = "grammage" | "liner" | "impermeable" | "couvre_cou";
+export type MotifDEcart = "trop_chaud" | "trop_froid" | "autre";
+export type NiveauDeConfort = "trop_chaud" | "bien_chaud" | "adapte" | "tiede" | "froid";
+
+/** Un point de la carte : une commune, son centre et son nombre de lieux. Jamais un lieu. */
+export type PointCarte = { codeInsee: string; nom: string; latitude: number; longitude: number; lieux: number };
 
 /** La monétisation d'un relevé : des comptes et des répartitions par catégorie, rien qui désigne un utilisateur. */
 export type MonetisationEnregistree = {
@@ -35,6 +40,12 @@ export type MonetisationEnregistree = {
   grammagesPossedes: { grammage: number | "polaire"; couvertures: number }[];
   /** Du plus au moins possédé ; `null` : marque non renseignée. */
   marques: { marque: string | null; couvertures: number }[];
+  /** Du point qui a le plus de lieux au plus petit. */
+  pointsCarte: PointCarte[];
+  /** Les réponses des 30 derniers jours, par motif. */
+  ecartsParMotif: Record<MotifDEcart, number>;
+  /** Les évaluations des 30 derniers jours, par niveau de confort. */
+  confortParNiveau: Record<NiveauDeConfort, number>;
 };
 
 export type ContenuDuReleve = { audience: AudienceEnregistree; monetisation: MonetisationEnregistree };
@@ -94,6 +105,13 @@ export function creerDepotLibsql(base: Client): DepotReleves {
           ...m.manqueParGrammage.map((g) => repartition("manque_grammage", String(g.grammage), g.chevaux)),
           ...m.grammagesPossedes.map((g) => repartition("grammage_possede", String(g.grammage), g.couvertures)),
           ...m.marques.map((g) => repartition("marque", g.marque ?? NON_RENSEIGNEE, g.couvertures)),
+          ...Object.entries(m.ecartsParMotif).map(([motif, n]) => repartition("ecart_motif", motif, n)),
+          ...Object.entries(m.confortParNiveau).map(([niveau, n]) => repartition("confort", niveau, n)),
+          ...m.pointsCarte.map((p) => ({
+            sql: `INSERT INTO points_carte (releve_id, code_insee, nom, latitude, longitude, lieux)
+                  VALUES (${ID}, ?, ?, ?, ?, ?)`,
+            args: [p.codeInsee, p.nom, p.latitude, p.longitude, p.lieux],
+          })),
         ],
         "write",
       );
@@ -131,7 +149,18 @@ export function creerDepotLibsql(base: Client): DepotReleves {
       /** La polaire d'abord, puis par grammage croissant. */
       const parGrammage = (a: { cle: string }, b: { cle: string }) =>
         a.cle === "polaire" ? -1 : b.cle === "polaire" ? 1 : Number(a.cle) - Number(b.cle);
-      const sortes = Object.fromEntries(famille("manque_sorte").map(({ cle, n }) => [cle, n]));
+      const compte = (nom: string) => {
+        const valeurs = Object.fromEntries(famille(nom).map(({ cle, n }) => [cle, n]));
+        return (cle: string) => valeurs[cle] ?? 0;
+      };
+      const sortes = compte("manque_sorte");
+      const motifs = compte("ecart_motif");
+      const niveaux = compte("confort");
+      const points = await base.execute({
+        sql: `SELECT code_insee, nom, latitude, longitude, lieux FROM points_carte WHERE releve_id = ?
+              ORDER BY lieux DESC, nom`,
+        args: [id],
+      });
 
       return {
         releve: { id, faitLe: String(l.fait_le) },
@@ -146,10 +175,10 @@ export function creerDepotLibsql(base: Client): DepotReleves {
           chevauxAuPre: Number(l.chevaux_au_pre),
           chevauxTondus: Number(l.chevaux_tondus),
           manquesParSorte: {
-            grammage: sortes.grammage ?? 0,
-            liner: sortes.liner ?? 0,
-            impermeable: sortes.impermeable ?? 0,
-            couvre_cou: sortes.couvre_cou ?? 0,
+            grammage: sortes("grammage"),
+            liner: sortes("liner"),
+            impermeable: sortes("impermeable"),
+            couvre_cou: sortes("couvre_cou"),
           },
           manqueParGrammage: famille("manque_grammage")
             .sort(parGrammage)
@@ -161,6 +190,21 @@ export function creerDepotLibsql(base: Client): DepotReleves {
             marque: cle === NON_RENSEIGNEE ? null : cle,
             couvertures: n,
           })),
+          pointsCarte: points.rows.map((p) => ({
+            codeInsee: String(p.code_insee),
+            nom: String(p.nom),
+            latitude: Number(p.latitude),
+            longitude: Number(p.longitude),
+            lieux: Number(p.lieux),
+          })),
+          ecartsParMotif: { trop_chaud: motifs("trop_chaud"), trop_froid: motifs("trop_froid"), autre: motifs("autre") },
+          confortParNiveau: {
+            trop_chaud: niveaux("trop_chaud"),
+            bien_chaud: niveaux("bien_chaud"),
+            adapte: niveaux("adapte"),
+            tiede: niveaux("tiede"),
+            froid: niveaux("froid"),
+          },
         },
       };
     },

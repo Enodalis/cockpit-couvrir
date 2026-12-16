@@ -1,8 +1,17 @@
+import { CarteDesLieux } from "@/components/carte/carte-des-lieux";
+import { placer, tracerContour } from "@/components/carte/projection";
 import { Chiffre } from "@/components/chiffre";
 import { entier, pourcentage } from "@/components/format";
 import { GraphiqueBarres } from "@/components/graphique-barres";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
-import { SORTES_DE_MANQUE, nomDeGrammage, nomDeMarque } from "@/components/libelles";
+import {
+  MOTIFS_D_ECART,
+  NIVEAUX_DE_CONFORT,
+  SORTES_DE_MANQUE,
+  nomDeGrammage,
+  nomDeMarque,
+} from "@/components/libelles";
+import { SurTitre } from "@/components/sur-titre";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import type { VueMonetisation } from "@/services/monetisation";
 
@@ -31,7 +40,28 @@ function MarquesPresentes({ monetisation }: { monetisation: VueMonetisation }) {
   );
 }
 
-/** Le bloc Monétisation (lot 2), d'après docs/designs/lot-2.html. */
+/** La carte des lieux, dans sa carte du design system ; les communes aussi en texte pour le lecteur d'écran. */
+function OuSontLesUtilisateurs({ lieux }: { lieux: VueMonetisation["lieux"] }) {
+  const points = lieux.points.map((p) => ({ nom: p.nom, lieux: p.lieux, ...placer(p.latitude, p.longitude) }));
+  return (
+    <figure className="rounded-xl bg-nuit-carte p-4">
+      <figcaption>
+        <h3 className="font-heading text-lg font-semibold tracking-tight text-foin">Où sont les utilisateurs</h3>
+        <p className="text-sm text-brume">
+          {`${entier(lieux.total)} lieux dans ${entier(lieux.communes)} communes · un point au centre de chaque commune`}
+        </p>
+      </figcaption>
+      <CarteDesLieux contour={tracerContour()} points={points} />
+      <ul className="sr-only">
+        {lieux.points.map((p) => (
+          <li key={p.codeInsee}>{`${p.nom} : ${entier(p.lieux)} ${p.lieux > 1 ? "lieux" : "lieu"}`}</li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
+/** Le bloc Monétisation (lots 2 et 3), d'après docs/designs/lot-2.html et lot-3.html. */
 export function BlocMonetisation({ monetisation: m }: { monetisation: VueMonetisation }) {
   return (
     <section aria-labelledby="bloc-monetisation">
@@ -104,6 +134,37 @@ export function BlocMonetisation({ monetisation: m }: { monetisation: VueMonetis
           complement={`${entier(m.tondus.nombre)} chevaux sur ${entier(m.chevaux)}`}
         />
       </GroupeDeChiffres>
+
+      <SurTitre className="mt-4 mb-2">Lieux</SurTitre>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <OuSontLesUtilisateurs lieux={m.lieux} />
+      </div>
+
+      <SurTitre className="mt-4 mb-2">Confiance dans le conseil</SurTitre>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <GraphiqueBarres
+          titre="Écarts au conseil"
+          sousTitre={`Sur 30 jours · ${entier(m.ecarts.total)} réponses, par motif`}
+          donnees={m.ecarts.parMotif.map((e) => ({
+            libelle: MOTIFS_D_ECART[e.motif].libelle,
+            valeur: e.reponses,
+            couleur: MOTIFS_D_ECART[e.motif].couleur,
+          }))}
+          nomDeLaValeur="Réponses"
+          valeursEcrites
+        />
+        <GraphiqueBarres
+          titre="Évaluations de confort"
+          sousTitre={`Sur 30 jours · ${entier(m.confort.total)} évaluations, par niveau`}
+          donnees={m.confort.parNiveau.map((n) => ({
+            libelle: NIVEAUX_DE_CONFORT[n.niveau].libelle,
+            valeur: n.evaluations,
+            couleur: NIVEAUX_DE_CONFORT[n.niveau].couleur,
+          }))}
+          nomDeLaValeur="Évaluations"
+          valeursEcrites
+        />
+      </div>
     </section>
   );
 }

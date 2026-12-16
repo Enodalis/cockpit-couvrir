@@ -29,8 +29,8 @@ describe("calculerAudience", () => {
       const lignes = {
         ...lignesVides(),
         comptes: [compte("u1"), compte("u2"), compte("u3"), compte("u4")],
-        evaluations: [{ id: "e1", userId: "u1", reponduLe: ilYA(2) }],
-        ecarts: [{ id: "x1", userId: "u2", reponduLe: ilYA(29) }],
+        evaluations: [{ id: "e1", userId: "u1", confort: "adapte" as const, reponduLe: ilYA(2) }],
+        ecarts: [{ id: "x1", userId: "u2", motif: "trop_chaud" as const, reponduLe: ilYA(29) }],
         changementsPorte: [{ id: "p1", userId: "u3", origine: "choix" as const, porteLe: ilYA(10) }],
       };
       expect(calculerAudience(lignes, MAINTENANT).utilisateursActifs).toBe(3);
@@ -40,7 +40,7 @@ describe("calculerAudience", () => {
       const lignes = {
         ...lignesVides(),
         comptes: [compte("u1")],
-        evaluations: [{ id: "e1", userId: "u1", reponduLe: ilYA(2) }],
+        evaluations: [{ id: "e1", userId: "u1", confort: "adapte" as const, reponduLe: ilYA(2) }],
         changementsPorte: [{ id: "p1", userId: "u1", origine: "choix" as const, porteLe: ilYA(3) }],
       };
       expect(calculerAudience(lignes, MAINTENANT).utilisateursActifs).toBe(1);
@@ -50,7 +50,7 @@ describe("calculerAudience", () => {
       const lignes = {
         ...lignesVides(),
         comptes: [compte("u1"), compte("u2")],
-        evaluations: [{ id: "e1", userId: "u1", reponduLe: ilYA(31) }],
+        evaluations: [{ id: "e1", userId: "u1", confort: "adapte" as const, reponduLe: ilYA(31) }],
         changementsPorte: [{ id: "p1", userId: "u2", origine: "retrait_du_stock" as const, porteLe: ilYA(1) }],
       };
       expect(calculerAudience(lignes, MAINTENANT).utilisateursActifs).toBe(0);

@@ -59,9 +59,9 @@ Une carte de France montre un point par lieu, placé au centre de sa commune. À
 
 Écrans à designer : la carte ; les écarts au conseil et le confort.
 
-- [ ] Étant donné des lieux dans plusieurs communes, quand j'ouvre la carte, alors chaque lieu est un point au centre de sa commune, jamais à ses propres coordonnées.
-- [ ] Étant donné plusieurs lieux dans la même commune, quand j'ouvre la carte, alors leur nombre se lit sur le point.
-- [ ] Étant donné des écarts et des évaluations sur la période, quand j'ouvre le bloc, alors je vois leur répartition par motif et par niveau de confort.
+- [x] Étant donné des lieux dans plusieurs communes, quand j'ouvre la carte, alors chaque lieu est un point au centre de sa commune, jamais à ses propres coordonnées.
+- [x] Étant donné plusieurs lieux dans la même commune, quand j'ouvre la carte, alors ils forment un seul point, plus gros, et le survol donne la ville et leur nombre.
+- [x] Étant donné des écarts et des évaluations sur la période, quand j'ouvre le bloc, alors je vois leur répartition par motif et par niveau de confort.
 
 ## Lot 4 · Suivre l'évolution
 

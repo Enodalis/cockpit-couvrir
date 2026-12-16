@@ -24,7 +24,8 @@ La base du cockpit et les lecteurs des sources (`src/data/`).
   « non branchée ». `.env.example` liste chaque variable, sans valeur.
 - **La base du cockpit ne garde que des agrégats** : comptes, répartitions, points par commune (code INSEE, centre de
   la commune, nombre de lieux), relevés datés, états des sources. Aucune colonne qui désigne un utilisateur : ni
-  identifiant de compte, de cheval ou de couverture, ni e-mail, ni nom.
+  identifiant de compte, de cheval, de couverture ou de lieu, ni e-mail, ni nom de personne ou de cheval (le nom d'une
+  commune, celui d'un point de la carte, est admis).
 - **Les relevés s'ajoutent, ils ne se remplacent pas** : deux relevés le même jour restent en base, le choix du
   dernier est une règle de service. Les erreurs de l'app sont recopiées en agrégats à chaque relevé, pour survivre
   à leur effacement au bout de 15 jours.
@@ -48,5 +49,5 @@ La base du cockpit et les lecteurs des sources (`src/data/`).
 6. Lecture seule sur l'app (doit ne rien renvoyer) :
    `rg -n -i "\b(insert|update|delete|upsert|merge|alter|drop|truncate|grant)\b|select \*|email" src/data/sources`
 7. Schéma sans identifiant d'utilisateur (doit ne rien renvoyer) :
-   `rg -n -i "(compte|utilisateur|user|cheval|couverture)_id|email|\bnom\b" src/data/schema.ts`
+   `rg -n -i "(compte|utilisateur|user|cheval|couverture|lieu)_id|email|prenom|nom_(du_)?(cheval|compte|utilisateur)" src/data/schema.ts`
 8. Aucun fichier de base suivi par git (doit ne rien renvoyer) : `git ls-files | grep -E "\.(db|sqlite)"`

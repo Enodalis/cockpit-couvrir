@@ -74,6 +74,12 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
         { marque: "bucas", couvertures: 12 },
         { marque: null, couvertures: 8 },
       ],
+      pointsCarte: [
+        { codeInsee: "49328", nom: "Saumur", latitude: 47.26, longitude: -0.077, lieux: 2 },
+        { codeInsee: "2A004", nom: "Ajaccio", latitude: 41.919, longitude: 8.738, lieux: 1 },
+      ],
+      ecartsParMotif: { trop_chaud: 4, trop_froid: 2, autre: 1 },
+      confortParNiveau: { trop_chaud: 1, bien_chaud: 3, adapte: 9, tiede: 2, froid: 0 },
     };
     await depot.enregistrer("2026-12-15T06:00:00", { audience: audience(6), monetisation });
     expect((await depot.dernier())?.monetisation).toEqual(monetisation);

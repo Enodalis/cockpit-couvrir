@@ -14,6 +14,12 @@ export type MentionDuConseil =
   | { mention: "couvre_cou_manquant"; grammes: number }
   | { mention: "usee" };
 
+/** Le cran de confort d'une évaluation (`bareme_etat` dans l'app). */
+export type NiveauDeConfort = "trop_chaud" | "bien_chaud" | "adapte" | "tiede" | "froid";
+
+/** Le motif d'un écart au conseil (`ecart_motif` dans l'app). */
+export type MotifDEcart = "trop_chaud" | "trop_froid" | "autre";
+
 /** Les dates sont des instants ISO 8601, tels que la base de l'app les rend ; un jour visé s'écrit AAAA-MM-JJ. */
 export type LignesApp = {
   comptes: { id: string; creeLe: string }[];
@@ -25,8 +31,10 @@ export type LignesApp = {
   }[];
   jetons: { userId: string; actives: boolean }[];
   envois: { id: string; userId: string; groupe: string; reel: boolean; passeLe: string }[];
-  evaluations: { id: string; userId: string; reponduLe: string }[];
-  ecarts: { id: string; userId: string; reponduLe: string }[];
+  evaluations: { id: string; userId: string; confort: NiveauDeConfort; reponduLe: string }[];
+  ecarts: { id: string; userId: string; motif: MotifDEcart; reponduLe: string }[];
+  /** Le lieu d'un compte (un au plus) : sa commune, et le centre de la commune, tel que l'app l'enregistre. */
+  lieux: { id: string; userId: string; codeInsee: string; nom: string; latitude: number; longitude: number }[];
   changementsPorte: { id: string; userId: string; origine: "choix" | "retrait_du_stock"; porteLe: string }[];
   couvertures: {
     id: string;

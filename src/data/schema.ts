@@ -47,6 +47,19 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, famille, cle)
      )`,
   ],
+  // 4 · lot 3 : les points de la carte. Un point par commune — son code, son nom, son centre et son nombre de
+  // lieux —, jamais un lieu.
+  [
+    `CREATE TABLE points_carte (
+       releve_id  INTEGER NOT NULL REFERENCES releves (id),
+       code_insee TEXT    NOT NULL,
+       nom        TEXT    NOT NULL,
+       latitude   REAL    NOT NULL,
+       longitude  REAL    NOT NULL,
+       lieux      INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, code_insee)
+     )`,
+  ],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

@@ -55,4 +55,31 @@ describe("le bloc Monétisation", () => {
     expect(texte()).toContain("Au pré64 %246 chevaux sur 385 · 139 au box");
     expect(texte()).toContain("Tondus23 %89 chevaux sur 385");
   });
+
+  it("montre la carte des lieux sous « Lieux », un point par commune", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    expect(screen.getByText("Lieux")).toBeTruthy();
+    expect(texte()).toContain("5 lieux dans 2 communes");
+    expect(screen.getByRole("img", { name: "Chantilly · 4 lieux" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Pau · 1 lieu" })).toBeTruthy();
+  });
+
+  it("montre les écarts au conseil par motif et les évaluations par niveau de confort", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    expect(screen.getByText("Confiance dans le conseil")).toBeTruthy();
+    const t = texte();
+    for (const ligne of [
+      "Sur 30 jours · 50 réponses, par motif",
+      "Trop chaud : 24",
+      "Trop froid : 17",
+      "Autre : 9",
+      "Sur 30 jours · 76 évaluations, par niveau",
+      "Bien chaud : 14",
+      "Adapté : 41",
+      "Tiède : 11",
+      "Froid : 4",
+    ]) {
+      expect(t).toContain(ligne);
+    }
+  });
 });
