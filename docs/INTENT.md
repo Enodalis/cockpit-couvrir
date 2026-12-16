@@ -70,7 +70,8 @@ livrent un rapport par jour.
 ### L'écran
 
 🟡 Un seul écran, en trois blocs dans cet ordre : Audience et conversion, Monétisation, Santé technique.
-Un choix de période (7, 30 ou 90 jours) s'applique aux évolutions. Chaque chiffre dit de quel relevé il vient.
+Un choix de période (7, 30 ou 90 jours) s'applique aux évolutions. L'écran dit la date du dernier relevé ; un
+chiffre qui ne vient pas de ce relevé le dit.
 
 🟡 Les chiffres sont relevés une fois par jour, à heure fixe. Un bouton « Relever maintenant » relance le
 relevé des données de l'app ; les chiffres des magasins, eux, ne changent qu'une fois par jour.
@@ -181,8 +182,8 @@ ne lit pas les e-mails : la liste devra désigner les comptes autrement que par 
 
 Relevé et données
 
-* Le relevé tourne chaque jour sur le VPS sans action de ma part, et chaque chiffre de l'écran dit de quel
-  relevé il vient.
+* Le relevé tourne chaque jour sur le VPS sans action de ma part. L'écran dit la date du dernier relevé ; un
+  chiffre qui ne vient pas de ce relevé le dit.
 * Un relevé qui échoue sur une source (Supabase, Apple ou Google) n'empêche pas les autres ; l'écran montre
   quelle source manque et depuis quand.
 * Après 30 jours, les erreurs de l'app ont une évolution sur 30 jours, bien que l'app les efface au bout de 15.

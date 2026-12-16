@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planche · Socle · Ajouts au design system pour le cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md), thème sombre seul (P1) */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --foin:#EDE4D2; --brume:#96A3AF; --erreur:#F47C74;
+    --froid:#4A7FB8; --tiede:#9CC8E6; --adapte:#E4DAC6; --bien-chaud:#E6C85A; --trop-chaud:#D9614A;
+    /* PROPOSÉ (P2) : les séries reprennent les teintes de la jauge */
+    --serie-1:var(--froid); --serie-2:var(--bien-chaud); --serie-3:var(--trop-chaud); --serie-4:var(--tiede);
+  }
+
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; max-width:1264px; }
+  .num { font-family:Archivo, sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+  h1 { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  h3 { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:0 0 4px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .intro { max-width:760px; margin-top:8px; }
+  .proposition { margin-top:16px; max-width:900px; }
+  .composant { font-size:14px; color:var(--brume); margin-top:8px; }
+  .composant code { color:var(--foin); font-size:13px; }
+  ul.regles { margin:12px 0 0 18px; color:var(--brume); font-size:14px; max-width:860px; }
+  ul.regles li { margin-bottom:4px; }
+  ul.regles li b { color:var(--foin); font-weight:500; }
+  .statut { display:inline-block; margin-left:8px; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); font-family:Inter; font-weight:500; }
+
+  .zone { margin-top:24px; }
+  .grille { display:grid; gap:16px; }
+  .g2 { grid-template-columns:repeat(2, 1fr); }
+  .g4 { grid-template-columns:repeat(4, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+
+  /* Nuancier */
+  .nuancier { display:flex; gap:12px; flex-wrap:wrap; }
+  .nuance { width:150px; }
+  .nuance .bloc { height:48px; border-radius:8px; }
+  .nuance .nom { font-size:14px; font-weight:500; margin-top:8px; }
+  .nuance .val { font-size:12px; color:var(--brume); }
+
+  /* Chiffre (P5) — shadcn Card */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; overflow:hidden; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre:first-child { margin-top:0; }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; margin-top:8px; line-height:1.1; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+  .chiffre .absent { font-size:16px; font-weight:500; color:var(--brume); margin-top:12px; }
+  .chiffre .note { font-size:14px; color:var(--brume); margin-top:auto; padding-top:12px; }
+  .chiffre .note b { color:var(--foin); font-weight:400; }
+
+  /* EtatDegrade — shadcn Alert */
+  .etat-degrade { background:var(--nuit-haute); border-radius:10px; padding:12px 16px; }
+  .etat-degrade .p1 { font-size:16px; color:var(--foin); }
+  .etat-degrade .p2 { font-size:14px; color:var(--brume); margin-top:4px; }
+  .etat-degrade .p2 b { color:var(--foin); font-weight:400; }
+  .bouton-calme { display:inline-flex; align-items:center; height:44px; padding:0 16px; border:1px solid var(--nuit-trait); border-radius:8px; font-family:Archivo; font-weight:600; font-size:16px; color:var(--foin); background:transparent; margin-top:16px; }
+
+  /* Graphiques (P3) */
+  .graphique { background:var(--nuit-carte); border-radius:10px; padding:16px; }
+  .graphique svg { display:block; width:100%; height:auto; overflow:visible; }
+  .legende { display:flex; gap:16px; flex-wrap:wrap; font-size:14px; color:var(--brume); margin:8px 0 12px; }
+  .legende span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .axe { font-family:Archivo; font-size:12px; fill:var(--brume); font-variant-numeric:tabular-nums; }
+  .etiq { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+  .val-serie { font-family:Inter; font-weight:500; font-size:13px; fill:var(--foin); }
+  .zone-graph { position:relative; margin-top:12px; }
+  .mention-survol { font-size:12px; color:var(--brume); margin-top:8px; }
+
+  /* Infobulle (P4) — shadcn ChartTooltip */
+  .infobulle { position:absolute; pointer-events:none; background:var(--nuit-haute); border:1px solid var(--nuit-trait); border-radius:8px; padding:8px 12px; min-width:168px; font-size:14px; }
+  .infobulle .t { font-weight:500; color:var(--foin); margin-bottom:4px; }
+  .infobulle .l { display:flex; justify-content:space-between; gap:16px; color:var(--brume); }
+  .infobulle .l b { font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; }
+  .infobulle .l i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+
+  /* Mise en page */
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .ecran h1 { font-size:27px; }
+  .entete-ecran { display:flex; justify-content:space-between; align-items:flex-end; gap:8px 16px; flex-wrap:wrap; }
+  .bloc-titre { margin:32px 0 12px; }
+  .lot-futur { opacity:.4; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <p class="sur-titre">Socle · planche à valider · version 2</p>
+  <h1>Ajouts au design system pour le cockpit</h1>
+  <p class="intro texte-2">Le design system fait foi. Cette planche ne propose que ce qui lui manque pour un écran web de
+  données. Elle reprend tes retours sur la première version. Toutes les valeurs viennent du <span class="fort">jeu fictif</span>.</p>
+
+  <!-- ============================================================ P1 -->
+  <h2>P1 · L'écran web de lecture <span class="statut">validée</span></h2>
+  <ul class="regles">
+    <li><b>Téléphone (moins de 640 px)</b> : une seule colonne, marge latérale 16.</li>
+    <li><b>PC (640 px et plus)</b> : les chiffres d'un bloc en grille de <b>trois colonnes</b>, 16 entre deux ; un graphique prend
+      toute la largeur du bloc ou la moitié. Marge latérale 32, contenu borné à 1 200 px.</li>
+    <li><b>Les chiffres se regroupent par thème</b> (« Comptes », « Notifications »…), sous un sur-titre. Un groupe commence
+      toujours une ligne : les colonnes restent alignées d'une ligne à l'autre, et un groupe incomplet laisse sa place vide
+      plutôt que d'accueillir le groupe suivant. <span class="statut">ajout</span></li>
+    <li><b>Toutes les cartes de chiffre ont la même taille</b>, quel que soit leur état. <span class="statut">ajout</span></li>
+    <li>La grille se replie sans rien réordonner. Cibles, typographie et espacements inchangés.</li>
+    <li><b>Thème sombre seul.</b></li>
+  </ul>
+
+  <!-- ============================================================ P2 -->
+  <h2>P2 · La palette des séries <span class="statut">reprise</span></h2>
+  <div class="proposition">
+    <p class="texte-2">Les séries reprennent les teintes de la jauge : dans le cockpit, elles ne disent pas un état. Le beige
+    <span class="fort">adapte</span> n'en fait pas partie : trop proche d'un gris et du jaune, il ne distingue pas une série.</p>
+  </div>
+  <div class="zone nuancier" id="nuancier"></div>
+  <ul class="regles">
+    <li><b>Ordre fixe</b> : froid → jaune → rouge → tiède, attribué dans cet ordre, jamais en boucle. Une série garde sa couleur
+      quand une autre disparaît. C'est l'ordre qui sépare le mieux des voisines, y compris pour un œil daltonien.</li>
+    <li><b>Une seule série</b> : <span class="fort">serie-1</span> (le bleu froid), sans légende ; le titre la nomme.</li>
+    <li><b>Quatre séries au plus</b> ; au-delà, « Autres », en <span class="fort">brume</span>.</li>
+    <li><b>Le graphique des évaluations de confort</b> garde l'échelle d'état, avec son sens : chaque couleur y est un cran.</li>
+    <li>Le texte d'un graphique reste dans ses jetons (<span class="fort">foin</span>, <span class="fort">brume</span>), jamais dans la couleur de la série.</li>
+  </ul>
+  <p class="composant">Jetons <code>--serie-1</code> à <code>--serie-4</code> dans <code>globals.css</code>, qui renvoient aux jetons de la jauge ; lus par les graphiques shadcn (<code>ChartConfig</code>).</p>
+
+  <!-- ============================================================ P3 + P4 -->
+  <h2>P3 · L'habillage d'un graphique &nbsp;·&nbsp; P4 · L'infobulle <span class="statut">reprises</span></h2>
+  <ul class="regles">
+    <li><b>Grammages les plus possédés</b> : barres verticales, les grammages en abscisse par ordre croissant, le nombre de
+      couvertures sur l'axe vertical.</li>
+    <li><b>P4 · L'infobulle n'existe que sur un graphique dont les chiffres ne se lisent pas déjà</b> : les grammages, les
+      installations, les erreurs. Les évaluations de confort portent leurs valeurs : pas d'infobulle.</li>
+    <li>Le reste de l'habillage est inchangé : bouts arrondis 4, filets horizontaux <span class="fort">nuit-trait</span>, graduations
+      Archivo 12 <span class="fort">brume</span>, légende dès deux séries, nom au bout des lignes.</li>
+  </ul>
+  <p class="composant">shadcn : <code>ChartContainer</code>, <code>ChartTooltip</code> + <code>ChartTooltipContent</code>, <code>ChartLegend</code>, sur Recharts.</p>
+  <div class="zone grille g2" id="graphiques"></div>
+
+  <!-- ============================================================ P5 + P6 -->
+  <h2>P5 · Le chiffre &nbsp;·&nbsp; P6 · Ses états <span class="statut">P5 reprise · P6 validée</span></h2>
+  <ul class="regles">
+    <li><b>La date du dernier relevé s'écrit une fois</b>, dans l'en-tête de l'écran. Elle vaut pour tous les chiffres.</li>
+    <li><b>Une carte ne parle de sa provenance qu'en cas d'incident</b> : source non branchée, ou source en échec (la date de
+      la dernière valeur, et depuis quand la source manque).</li>
+    <li><b>Approché</b> : le mot suit le libellé, sans autre phrase.</li>
+    <li><b>Une taille unique</b> pour toutes les cartes, quel que soit l'état.</li>
+  </ul>
+  <p class="composant">shadcn : <code>Card</code>, <code>CardHeader</code>, <code>CardContent</code>, <code>CardFooter</code> ; un composant <code>Chiffre</code> dans <code>src/components/</code>.</p>
+  <div class="zone grille g4" id="chiffres"></div>
+
+  <h2>Les états de l'écran</h2>
+  <p class="texte-2">L'<span class="fort">EtatDegrade</span> du design system, sous l'en-tête de l'écran. Un seul à la fois.</p>
+  <p class="composant">shadcn : <code>Alert</code> + <code>AlertTitle</code> + <code>AlertDescription</code>, habillé en <code>EtatDegrade</code> ; <code>Button</code> variante calme.</p>
+  <div class="zone grille g2" id="etats"></div>
+
+  <!-- ============================================================ Mise en page -->
+  <h2>Mise en page aux deux largeurs</h2>
+  <p class="texte-2">Le bloc Audience (lot 1), sur le jeu fictif. La date du relevé est dans l'en-tête ; les blocs grisés
+  appartiennent aux lots suivants.</p>
+  <div class="cadres">
+    <div class="cadre cadre-pc"><p class="sur-titre" style="padding:12px 16px 0">PC · 1 120 px</p><div class="ecran" data-ecran="pc"></div></div>
+    <div class="cadre cadre-tel"><p class="sur-titre" style="padding:12px 16px 0">Téléphone · 360 px</p><div class="ecran" data-ecran="tel"></div></div>
+  </div>
+
+</div>
+
+<div class="infobulle" id="infobulle" hidden></div>
+
+<script>
+/* ---------- Jeu fictif ---------- */
+const JOURS = ['2 déc.','3 déc.','4 déc.','5 déc.','6 déc.','7 déc.','8 déc.','9 déc.','10 déc.','11 déc.','12 déc.','13 déc.','14 déc.','15 déc.'];
+const INSTALL_IOS = [3,5,2,4,6,3,7,4,5,3,6,8,5,4];
+const INSTALL_AND = [1,2,2,1,3,2,2,4,3,2,3,4,3,2];
+const GRAMMAGES = [['0 g',29],['50 g',18],['100 g',64],['150 g',41],['200 g',58],['250 g',12],['300 g',37],['350 g',7]];
+const CONFORT = [['Trop chaud',6,'--trop-chaud'],['Bien chaud',14,'--bien-chaud'],['Adapté',41,'--adapte'],['Tiède',11,'--tiede'],['Froid',4,'--froid']];
+const ERREURS = { jours:['9 déc.','10 déc.','11 déc.','12 déc.','13 déc.','14 déc.','15 déc.'],
+  series:[['Écran',[4,2,6,3,1,5,2]],['Serveur',[1,0,2,1,0,3,1]],['Tâche planifiée',[0,1,0,0,2,0,1]]] };
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs={}, parent) => { const n=document.createElementNS(SVGNS,tag); for (const k in attrs) n.setAttribute(k,attrs[k]); if(parent) parent.appendChild(n); return n; };
+const txt = (parent, x, y, s, cls, anchor='start') => { const t=el('text',{x,y,class:cls,'text-anchor':anchor},parent); t.textContent=s; return t; };
+const fmt = n => n.toLocaleString('fr-FR');
+const barreHaut = (x, base, w, h) => `M${x} ${base} v${-(h-4)} a4 4 0 0 1 4 -4 h${w-8} a4 4 0 0 1 4 4 v${h-4} Z`;
+
+/* ---------- Infobulle (P4) ---------- */
+const bulle = document.getElementById('infobulle');
+function montrer(ev, titre, lignes) {
+  bulle.innerHTML = `<div class="t">${titre}</div>` + lignes.map(([n,v,c]) =>
+    `<div class="l"><span>${c?`<i style="background:var(${c})"></i>`:''}${n}</span><b>${v}</b></div>`).join('');
+  bulle.hidden = false;
+  bulle.style.left = (ev.pageX + 14) + 'px'; bulle.style.top = (ev.pageY + 14) + 'px';
+}
+const cacher = () => { bulle.hidden = true; };
+
+/* ---------- Nuancier (P2) ---------- */
+[['serie-1','froid','#4A7FB8'],['serie-2','bien-chaud','#E6C85A'],['serie-3','trop-chaud','#D9614A'],['serie-4','tiede','#9CC8E6']].forEach(([s,j,h],i)=>
+  document.getElementById('nuancier').insertAdjacentHTML('beforeend', `<div class="nuance"><div class="bloc" style="background:var(--${s})"></div>
+    <div class="nom">${s}</div><div class="val">= ${j} · <span class="num">${h}</span></div></div>`));
+document.getElementById('nuancier').insertAdjacentHTML('beforeend', `<div class="nuance"><div class="bloc" style="background:var(--brume)"></div>
+    <div class="nom">Autres</div><div class="val">jeton brume</div></div>`);
+
+/* ---------- Graphiques (P3) ---------- */
+const G = document.getElementById('graphiques');
+function carteGraph(titre, sousTitre) {
+  const c = document.createElement('div'); c.className='graphique';
+  c.innerHTML = `<h3>${titre}</h3><p class="texte-2">${sousTitre}</p>`;
+  G.appendChild(c); return c;
+}
+function zone(c) { const z=document.createElement('div'); z.className='zone-graph'; c.appendChild(z); return z; }
+const survol = c => c.insertAdjacentHTML('beforeend', '<p class="mention-survol">Infobulle au survol.</p>');
+
+(function grammages() {
+  const c = carteGraph('Grammages les plus possédés', 'Couvertures de tous les stocks, toutes marques confondues');
+  const W=520, H=210, gx=32, gb=24, max=70, n=GRAMMAGES.length, pas=(W-gx)/n, bw=36;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`},zone(c));
+  const Y=v=>(H-gb)-(H-gb-8)*v/max;
+  [0,20,40,60].forEach(v=>{ el('line',{x1:gx,x2:W,y1:Y(v),y2:Y(v),style:'stroke:var(--nuit-trait)','stroke-width':1},s); txt(s,gx-8,Y(v)+4,v,'axe','end'); });
+  GRAMMAGES.forEach(([g,v],i)=>{
+    const x=gx+i*pas+(pas-bw)/2;
+    el('path',{d:barreHaut(x,Y(0),bw,Y(0)-Y(v)),style:'fill:var(--serie-1)'},s);
+    txt(s,x+bw/2,H-6,g,'axe','middle');
+    const hit=el('rect',{x:gx+i*pas,y:0,width:pas,height:H,fill:'transparent'},s);
+    hit.addEventListener('mousemove',e=>montrer(e,g,[['Couvertures',fmt(v),'--serie-1']])); hit.addEventListener('mouseleave',cacher);
+  });
+  survol(c);
+})();
+
+(function confort() {
+  const c = carteGraph('Évaluations de confort', 'Sur 30 jours · l’échelle d’état, avec son sens');
+  const W=520, H=210, gb=28, max=45, bw=56, gap=(W-5*bw)/6;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`},zone(c));
+  el('line',{x1:0,x2:W,y1:H-gb,y2:H-gb,style:'stroke:var(--nuit-trait)','stroke-width':1},s);
+  CONFORT.forEach(([nom,v,col],i)=>{
+    const x=gap+i*(bw+gap), h=(H-gb-24)*v/max;
+    el('path',{d:barreHaut(x,H-gb,bw,h),style:`fill:var(${col})`},s);
+    txt(s,x+bw/2,H-gb-h-6,fmt(v),'val','middle'); txt(s,x+bw/2,H-8,nom,'etiq','middle');
+  });
+})();
+
+(function installations() {
+  const c = carteGraph('Installations par jour', 'Par magasin, sur 14 jours');
+  c.insertAdjacentHTML('beforeend', `<div class="legende"><span style="--c:var(--serie-1)">App Store</span><span style="--c:var(--serie-2)">Google Play</span></div>`);
+  const W=520, H=180, gx=28, gb=24, gr=88, max=10;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`},zone(c));
+  const X=i=>gx+i*(W-gx-gr)/(JOURS.length-1), Y=v=>(H-gb)-(H-gb-8)*v/max;
+  [0,5,10].forEach(v=>{ el('line',{x1:gx,x2:W-gr,y1:Y(v),y2:Y(v),style:'stroke:var(--nuit-trait)','stroke-width':1},s); txt(s,gx-8,Y(v)+4,v,'axe','end'); });
+  [0,6,13].forEach(i=>txt(s,X(i),H-6,JOURS[i],'axe', i===0?'start':(i===13?'end':'middle')));
+  [[INSTALL_IOS,'--serie-1','App Store'],[INSTALL_AND,'--serie-2','Google Play']].forEach(([d,col,nom]) => {
+    el('polyline',{points:d.map((v,i)=>`${X(i)},${Y(v)}`).join(' '),fill:'none',style:`stroke:var(${col})`,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},s);
+    txt(s, W-gr+8, Y(d[d.length-1])+4, nom, 'val-serie');
+  });
+  const curseur=el('line',{y1:8,y2:H-gb,style:'stroke:var(--brume)','stroke-width':1,visibility:'hidden'},s);
+  const pts=['--serie-1','--serie-2'].map(col=>el('circle',{r:4,style:`fill:var(${col});stroke:var(--nuit-carte)`,'stroke-width':2,visibility:'hidden'},s));
+  const hit=el('rect',{x:gx,y:0,width:W-gx-gr,height:H-gb,fill:'transparent'},s);
+  hit.addEventListener('mousemove',e=>{
+    const b=s.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width;
+    const i=Math.max(0,Math.min(JOURS.length-1,Math.round((x-gx)/((W-gx-gr)/(JOURS.length-1)))));
+    curseur.setAttribute('x1',X(i)); curseur.setAttribute('x2',X(i)); curseur.setAttribute('visibility','visible');
+    [INSTALL_IOS,INSTALL_AND].forEach((d,k)=>{pts[k].setAttribute('cx',X(i));pts[k].setAttribute('cy',Y(d[i]));pts[k].setAttribute('visibility','visible');});
+    montrer(e,JOURS[i],[['App Store',INSTALL_IOS[i],'--serie-1'],['Google Play',INSTALL_AND[i],'--serie-2']]);
+  });
+  hit.addEventListener('mouseleave',()=>{cacher();curseur.setAttribute('visibility','hidden');pts.forEach(p=>p.setAttribute('visibility','hidden'));});
+  survol(c);
+})();
+
+(function erreurs() {
+  const c = carteGraph('Erreurs remontées par l’app', 'Par jour et par origine, sur 7 jours');
+  c.insertAdjacentHTML('beforeend', `<div class="legende">${ERREURS.series.map(([n],k)=>`<span style="--c:var(--serie-${k+1})">${n}</span>`).join('')}</div>`);
+  const W=520, H=180, gx=28, gb=24, max=10, n=ERREURS.jours.length, bw=40, pas=(W-gx)/n;
+  const s=el('svg',{viewBox:`0 0 ${W} ${H}`},zone(c));
+  const Y=v=>(H-gb)-(H-gb-8)*v/max;
+  [0,5,10].forEach(v=>{ el('line',{x1:gx,x2:W,y1:Y(v),y2:Y(v),style:'stroke:var(--nuit-trait)','stroke-width':1},s); txt(s,gx-8,Y(v)+4,v,'axe','end'); });
+  ERREURS.jours.forEach((j,i)=>{
+    const x=gx+i*pas+(pas-bw)/2; let base=0;
+    const tot=ERREURS.series.reduce((a,[,d])=>a+d[i],0);
+    ERREURS.series.forEach(([nom,d],k)=>{
+      const v=d[i]; if(!v) return;
+      const y0=Y(base)-(base>0?2:0), y1=Y(base+v), h=y0-y1;
+      if (base+v===tot) el('path',{d:barreHaut(x,y0,bw,h),style:`fill:var(--serie-${k+1})`},s);
+      else el('rect',{x,y:y1,width:bw,height:h,style:`fill:var(--serie-${k+1})`},s);
+      base+=v;
+    });
+    if (i%2===0||i===n-1) txt(s,x+bw/2,H-6,j,'axe','middle');
+    const hit=el('rect',{x:gx+i*pas,y:0,width:pas,height:H,fill:'transparent'},s);
+    hit.addEventListener('mousemove',e=>montrer(e,j,ERREURS.series.map(([nom,d],k)=>[nom,d[i],`--serie-${k+1}`]).concat([['Total',tot]])));
+    hit.addEventListener('mouseleave',cacher);
+  });
+  survol(c);
+})();
+
+/* ---------- Chiffres (P5, P6) ---------- */
+const chiffreHTML = c => `<div class="chiffre"><div class="libelle">${c.libelle}</div>${
+  c.absent ? `<div class="absent">${c.absent}</div>` : `<div class="valeur">${c.valeur}</div>${c.complement?`<div class="complement">${c.complement}</div>`:''}`
+}${c.note?`<div class="note">${c.note}</div>`:''}</div>`;
+[
+  ['Exact', {libelle:'Utilisateurs', valeur:'248', complement:'comptes créés'}],
+  ['Approché', {libelle:'Utilisateurs actifs · approché', valeur:'131', complement:'sur 30 jours'}],
+  ['Non branché', {libelle:'Installations Google Play', absent:'Non branché', note:'La Play Console n’est pas encore reliée au relevé.'}],
+  ['Source en échec', {libelle:'Installations App Store', valeur:'1 204', complement:'depuis la sortie', note:'Valeur du 13 déc. à <b>06:00</b> · en échec depuis le 14 déc.'}],
+].forEach(([nom,c])=>document.getElementById('chiffres').insertAdjacentHTML('beforeend',
+  `<div><p class="sur-titre" style="margin-bottom:8px">${nom}</p>${chiffreHTML(c)}</div>`));
+
+[
+  ['Aucun relevé', 'Aucun relevé pour l’instant.', 'Lancez <b>pnpm releve</b> pour faire le premier.', ''],
+  ['Relevé en retard', 'Le relevé du jour n’a pas tourné.', 'Dernier relevé le 14 déc. à <b>06:00</b>.', '<button class="bouton-calme">Relever maintenant</button><p class="texte-2" style="margin-top:8px">Le bouton arrive au lot 6.</p>'],
+  ['Source en échec', 'L’App Store n’a pas répondu.', 'Ses chiffres datent du 13 déc. à <b>06:00</b> ; les autres sources sont à jour.', ''],
+].forEach(([nom,p1,p2,suite])=>document.getElementById('etats').insertAdjacentHTML('beforeend',
+  `<div><p class="sur-titre" style="margin-bottom:8px">${nom}</p><div class="etat-degrade"><div class="p1">${p1}</div><div class="p2">${p2}</div></div>${suite}</div>`));
+
+/* ---------- Mise en page ---------- */
+const AUDIENCE = [
+  ['Comptes', [
+    {libelle:'Utilisateurs', valeur:'248', complement:'comptes créés'},
+    {libelle:'Utilisateurs actifs · approché', valeur:'131', complement:'sur 30 jours'},
+    {libelle:'Chevaux', valeur:'391', complement:'1,6 par utilisateur'},
+  ]],
+  ['Notifications', [
+    {libelle:'Activées', valeur:'72 %', complement:'179 utilisateurs sur 248'},
+    {libelle:'Envoyées', valeur:'3,4', complement:'par utilisateur, sur 30 jours'},
+  ]],
+];
+document.querySelectorAll('[data-ecran]').forEach(e=>{
+  const g = e.dataset.ecran==='pc' ? 'g3' : 'g1';
+  const futur = l => `<div class="chiffre"><div class="libelle">${l}</div><div class="valeur">··</div></div>`;
+  e.innerHTML = `<div class="entete-ecran"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div>
+    <p class="texte-2">Dernier relevé le 15 déc. à <span class="fort">06:00</span></p></div>
+    <h3 class="bloc-titre">Audience et conversion</h3>
+    ${AUDIENCE.map(([t,cs])=>`<p class="sur-titre groupe-titre">${t}</p><div class="grille ${g}">${cs.map(chiffreHTML).join('')}</div>`).join('')}
+    <div class="lot-futur"><h3 class="bloc-titre">Monétisation</h3><div class="grille ${g}">${['Chevaux avec un manque','Usées sans remplaçante'].map(futur).join('')}</div>
+    <h3 class="bloc-titre">Santé technique</h3><div class="grille ${g}">${['Erreurs sur 7 jours','Dernière sauvegarde'].map(futur).join('')}</div></div>`;
+});
+</script>
+</body>
+</html>

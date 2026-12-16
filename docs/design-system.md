@@ -2,13 +2,13 @@
 
 ## Principe
 
-Sombre par défaut, monochrome. **La couleur est réservée à la donnée.**
+Sombre, monochrome. **La couleur est réservée à la donnée.** Un seul thème : le sombre.
 
 ---
 
 ## Jetons
 
-### Couleurs — thème sombre (par défaut)
+### Couleurs
 
 | Jeton | Valeur | Rôle |
 |---|---|---|
@@ -20,44 +20,52 @@ Sombre par défaut, monochrome. **La couleur est réservée à la donnée.**
 | `brume` | `#96A3AF` | Texte secondaire |
 | `erreur` | `#F47C74` | Le message d'un champ manquant ou faux, et lui seul |
 
-### Couleurs — thème clair
+**Contrastes** (WCAG 2.x) : `foin`/`nuit` 13,98:1 · `brume`/`nuit` 6,85:1 · `erreur`/`nuit` 6,71:1.
 
-Le thème clair est un choix. Sans choix enregistré, le thème est sombre, quel que soit le réglage du système.
+### L'échelle d'état
 
-| Jeton | Valeur | Rôle |
-|---|---|---|
-| `nuit` | `#F4EFE4` | Le fond. Blanc cassé de paille, jamais un blanc d'écran |
-| `nuit-haute` | `#FBF8F1` | Surface soulevée. Teintée, jamais un blanc pur |
-| `nuit-carte` | `#ECE5D6` | Fond d'une carte : un ton sous le fond |
-| `nuit-trait` | `#D9CFBC` | Filets |
-| `foin` | `#1F2630` | Texte principal |
-| `brume` | `#5F6B78` | Texte secondaire |
-| `erreur` | `#A6221B` | Le message d'un champ manquant ou faux |
+Cinq couleurs. Elles disent un **état de confort thermique**, ou servent de **palette des séries** (voir plus bas),
+et rien d'autre.
 
-**Contrastes** (WCAG 2.x) : `foin`/`nuit` 13,98:1 · `brume`/`nuit` 6,85:1 · `erreur`/`nuit` 6,71:1 (sombre),
-6,39:1 (clair). Sur `nuit-carte` clair : `foin` 12,2:1 · `brume` 4,3:1.
-
-### L'échelle d'état — usage exclusif
-
-Cinq couleurs qui disent un **état de confort thermique**, et rien d'autre. **Sans état, aucune couleur.**
-
-| État | Jeton | Valeur | Lecture | Contraste sur `nuit` sombre | sur `nuit` clair |
-|---|---|---|---|---|---|
-| Froid | `froid` | `#4A7FB8` | à changer | 4,22 | 3,65 |
-| Tiède | `tiede` | `#9CC8E6` | à surveiller | 9,93 | 1,55 |
-| Adapté | `adapte` | `#E4DAC6` | rien | 12,73 | 1,21 |
-| Bien chaud | `bien-chaud` | `#E6C85A` | à surveiller | 10,74 | 1,43 |
-| Trop chaud | `trop-chaud` | `#D9614A` | à changer | 4,84 | 3,18 |
+| État | Jeton | Valeur | Lecture | Contraste sur `nuit` |
+|---|---|---|---|---|
+| Froid | `froid` | `#4A7FB8` | à changer | 4,22 |
+| Tiède | `tiede` | `#9CC8E6` | à surveiller | 9,93 |
+| Adapté | `adapte` | `#E4DAC6` | rien | 12,73 |
+| Bien chaud | `bien-chaud` | `#E6C85A` | à surveiller | 10,74 |
+| Trop chaud | `trop-chaud` | `#D9614A` | à changer | 4,84 |
 
 - Se lit « foncé = à changer, pâle = à surveiller, le beige au milieu ».
-- **Une seule valeur pour les deux thèmes.** Sur le fond clair, une bande d'état porte un contour `brume` de 1 px.
+- Quand elles disent un état : **sans état, aucune couleur**.
 - Deux zones voisines se distinguent par la teinte et le filet, pas par la luminance : c'est le repère et le
   texte qui disent l'état.
 - **Aucune zone ne porte de texte** : le texte est à côté, en `foin` ou `brume`.
 
+### La palette des séries
+
+Dans un graphique, quatre jetons disent **quelle série**. Ils renvoient aux couleurs de l'échelle d'état.
+
+| Ordre | Jeton | Renvoie à | Valeur |
+|---|---|---|---|
+| 1 | `serie-1` | `froid` | `#4A7FB8` |
+| 2 | `serie-2` | `bien-chaud` | `#E6C85A` |
+| 3 | `serie-3` | `trop-chaud` | `#D9614A` |
+| 4 | `serie-4` | `tiede` | `#9CC8E6` |
+| au-delà | « Autres » | `brume` | `#96A3AF` |
+
+- **Ordre fixe**, attribué dans l'ordre, jamais en boucle. Une série garde sa couleur quand une autre disparaît.
+- **Une seule série** : `serie-1`, sans légende ; le titre la nomme.
+- **Quatre séries au plus** ; au-delà, les plus petites se regroupent en « Autres ».
+- `adapte` n'est pas une série : trop proche d'un gris et de `bien-chaud`.
+- Un graphique d'**états de confort** (évaluations, écarts au conseil) emploie l'échelle avec son sens : chaque
+  couleur y est un cran, « Autre » y est en `brume`.
+- Séparation contrôlée sur `nuit-carte` : ΔE ≥ 20 entre voisines pour un œil daltonien, ≥ 25 en vision normale ;
+  contraste ≥ 3:1. `bien-chaud` et `tiede` sont plus clairs que la plage recommandée, et `tiede` est peu saturé :
+  il vient en dernier.
+
 ### Couleurs de donnée — teintes de couverture
 
-Réservées au dessin d'une couverture : jamais une encre, un fond ou un état. Une valeur pour les deux thèmes.
+Réservées au dessin d'une couverture : jamais une encre, un fond ou un état.
 
 | Couleur | Jeton | Valeur |
 |---|---|---|
@@ -92,12 +100,18 @@ La couleur « Autre » n'a pas de jeton : le dessin se trace en contour seul, en
 - **Rayons** : `8` boutons et champs · `10` cartes et blocs · `22` feuilles modales · `999` pastilles.
 - **Cibles** : 52 px de haut pour l'action principale, 44 px minimum pour le reste, 12 px minimum entre deux
   cibles.
-- **Grille** : une seule colonne, téléphone d'abord. Largeur minimale 320 px. Marge latérale 16 px.
+### Grille
+
+- **Téléphone (moins de 640 px)** : une seule colonne, marge latérale 16. Largeur minimale 320 px.
+- **PC (640 px et plus)** : les chiffres d'un bloc en grille de **trois colonnes**, 16 entre deux ; un graphique
+  prend toute la largeur du bloc ou la moitié. Marge latérale 32, contenu borné à 1 200 px.
+- **Les chiffres se regroupent par thème**, sous un `SurTitre` de groupe. Un groupe commence toujours une ligne :
+  les colonnes restent alignées d'une ligne à l'autre, et un groupe incomplet laisse sa place vide.
+- La grille se replie sans rien réordonner.
 
 ### Emploi des jetons
 
-- Un composant se décrit **en jetons, jamais en valeurs** : les deux thèmes le suivent sans rien redéfinir.
-- Aucune variante de thème dans un composant : le jeton résout seul selon le thème.
+Un composant se décrit **en jetons, jamais en valeurs**.
 
 ---
 
@@ -122,7 +136,7 @@ tolérance qu'on lui accorde.
 
 **`MiniBande`** : la même en petit.
 - Bande de 8 px, pleine largeur du contenu, les cinq zones aux largeurs ci-dessus, séparées d'un filet 1 `nuit`,
-  bouts arrondis, contour 1 `brume` dans les deux thèmes.
+  bouts arrondis, contour 1 `brume`.
 - Au-dessus, un triangle 12 × 8 `foin` pointe vers le bas, au centre de la zone de l'état. Hauteur totale :
   8 (triangle) + 10 (bande et contour).
 - Aucun texte sur la couleur ; masquée au lecteur d'écran (le texte dit l'état) ; immobile.
@@ -163,7 +177,8 @@ tolérance qu'on lui accorde.
 | `Interrupteur` | Un réglage qui s'allume et se coupe, appliqué sans bouton « Enregistrer » |
 | `EtatDegrade` | Bloc d'état : calcul en cours, donnée périmée, source indisponible, hors connexion |
 | `FeuilleDeConfirmation` | La feuille d'un geste destructeur |
-| `SurTitre` | Le fil de progression d'un parcours |
+| `SurTitre` | Le fil de progression d'un parcours, ou le titre d'un groupe de chiffres |
+| `Chiffre` | Un chiffre du cockpit, dans sa carte, avec son état |
 | `PisteHoraire` | Une série horaire qui défile à l'horizontale |
 | `SettingsContainer`, `SettingsItem`, `SettingsParagraphe` | Un bloc de réglages, sa ligne, son texte long |
 
@@ -260,7 +275,7 @@ description.
 
 ### `EtatDegrade`
 
-- **Anatomie** : deux phrases dans un bloc arrondi 10, fond `nuit-haute` dans les deux thèmes, remplissage
+- **Anatomie** : deux phrases dans un bloc arrondi 10, fond `nuit-haute`, remplissage
   16 × 12. La première en `foin`, Inter 16 px : ce qui manque. La seconde en `brume`, 14 px, à 4, qui peut porter
   un fragment en `foin` (une heure, une date). 32 au-dessus du bloc.
 - **L'action est facultative** : un `Button` calme **hors du bloc**, 16 dessous. Un état sans recours n'en porte
@@ -283,7 +298,25 @@ description.
 
 Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,16em, `brume`, 48 au-dessus et
 8 au-dessous. Il porte la marge haute de l'écran : le titre qui le suit n'en a pas. Il compte et nomme les
-étapes : « Étape 1 sur 4 · {nom de l'étape} ».
+étapes : « Étape 1 sur 4 · {nom de l'étape} ». Au-dessus d'un groupe de chiffres, il nomme le groupe
+(« Comptes », « Notifications ») : 16 au-dessus (rien pour le premier groupe d'un bloc), 8 au-dessous.
+
+### `Chiffre`
+
+- **Anatomie** : une carte (arrondi 10, fond `nuit-carte`, remplissage 16). De haut en bas : le **libellé** (Inter
+  500, 14, `brume`) ; la **valeur** (Archivo 700, 34, `foin`, `tabular-nums`), 8 dessous ; un **complément**
+  facultatif (Inter 400, 14, `brume`, à 4 : « comptes créés », « sur 30 jours ») ; en bas, une **note** facultative
+  (Inter 400, 14, `brume`, un fragment en `foin`).
+- **Une taille unique** : toutes les cartes de chiffre ont la même hauteur, **168**, quel que soit leur état.
+- **La date du relevé n'y figure pas** : l'en-tête de l'écran la dit pour tous les chiffres.
+- **États** — des mots, jamais une couleur, une icône ni une pastille :
+  - **exact** : libellé, valeur, complément ;
+  - **approché** : le mot « approché » suit le libellé (« Utilisateurs actifs · approché »), sans autre phrase ;
+  - **non branché** : aucune valeur, jamais « 0 » ; à la place, « Non branché » (Inter 500, 16, `brume`), et la
+    note dit ce qui manque (« La Play Console n'est pas encore reliée au relevé. ») ;
+  - **source en échec** : la dernière valeur reste lisible ; la note dit sa date et depuis quand la source manque
+    (« Valeur du 13 déc. à **06:00** · en échec depuis le 14 déc. »).
+- **Ne jamais** : une couleur de l'échelle ou d'une série, une flèche de tendance colorée, un chiffre sans libellé.
 
 ### `PisteHoraire`
 
@@ -322,9 +355,42 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 
 ### Cartes
 
-- Arrondi 10, fond `nuit-carte`, **sans contour ni ombre**.
-- La même structure dans les deux thèmes : seul le jeton change de valeur (une surface soulevée en sombre, un ton
-  sous le fond en clair). Le texte garde ses jetons.
+- Arrondi 10, fond `nuit-carte`, **sans contour ni ombre**. Le texte garde ses jetons.
+
+### L'écran du cockpit
+
+- **En-tête** : un `SurTitre` (le nom du produit), le titre de l'écran (Archivo 700, 27), et à droite — dessous sur
+  le téléphone — **la date du dernier relevé** (Inter 14, `brume`, l'heure en `foin`) : « Dernier relevé le 15 déc. à
+  **06:00** ». Elle vaut pour tous les chiffres de l'écran.
+- **Blocs** dans un ordre fixe, chacun sous son titre (Archivo 600, 18, 32 au-dessus, 12 dessous), ses chiffres
+  regroupés par thème (voir « Grille »).
+- **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois.
+  - **Aucun relevé** : « Aucun relevé pour l'instant. » · « Lancez **pnpm releve** pour faire le premier. »
+  - **Relevé en retard** : « Le relevé du jour n'a pas tourné. » · « Dernier relevé le 14 déc. à **06:00**. »,
+    puis le geste qui le relance, en `Button` calme, quand il existe.
+  - **Source en échec** : « L'App Store n'a pas répondu. » · « Ses chiffres datent du 13 déc. à **06:00** ; les
+    autres sources sont à jour. »
+
+### Graphiques
+
+- **Couleurs** : la palette des séries (voir « Jetons »). Le texte d'un graphique reste en `foin` et `brume`,
+  jamais dans la couleur d'une série.
+- **Barres** : bout arrondi 4 du côté de la valeur, ancrées à la ligne de base ; 2 de surface entre deux segments
+  empilés. Une répartition sur une échelle ordonnée (les grammages) se lit en **barres verticales**, les valeurs de
+  l'échelle en abscisse par ordre croissant, le nombre sur l'axe vertical.
+- **Lignes** : trait 2 ; sous le survol, un point de 8 cerné de 2 de surface, et un curseur vertical 1 `brume`.
+- **Grille et axes** : filets 1 `nuit-trait`, horizontaux seulement ; graduations en Archivo 12, `brume`,
+  tabulaires.
+- **Légende** dès deux séries, au-dessus du tracé (un carré de 10 arrondi 2, le nom en Inter 14 `brume`) ; jusqu'à
+  quatre séries, le nom est aussi écrit au bout de chaque ligne.
+- **Valeurs** : écrites au-dessus ou au bout des barres quand elles sont peu nombreuses ; jamais un chiffre sur
+  chaque point d'une courbe.
+- **Infobulle** — seulement sur un graphique dont les chiffres ne se lisent pas déjà : au survol, au toucher sur
+  le téléphone. Surface `nuit-haute`, contour 1 `nuit-trait`, arrondi 8, remplissage 8 × 12 ; le titre (le jour,
+  la catégorie) en Inter 500 14 `foin`, puis une ligne par série : le carré de sa couleur, son nom en `brume`, sa
+  valeur en Archivo 600 `foin`, alignée à droite.
+- **Ne jamais** : deux axes verticaux, une couleur d'état pour une série qui n'est pas un état, une série colorée
+  par son rang.
 
 ### Formulaires
 
@@ -443,11 +509,12 @@ Rien n'est affirmé tant que la donnée n'est pas lue : ni invitation, ni rappel
 - ✅ Tout état de l'échelle est **écrit** en plus d'être coloré.
 - ✅ Un besoin non couvert se signale comme manque du design system, avant d'être dessiné.
 
-- ❌ Aucune couleur de l'échelle hors d'un état. Pas de rouge « attention » : ici le rouge `trop-chaud` veut dire
-  trop chaud.
+- ❌ Aucune couleur de l'échelle hors d'un état ou d'une série de graphique. Pas de rouge « attention » : un
+  incident se dit par des mots.
 - ❌ Aucune bande horizontale colorée hors de l'échelle.
 - ❌ Aucun blanc pur ni noir pur.
 - ❌ Aucun composant nouveau sans passer par ce document. On compose avec l'existant.
 - ❌ Aucune illustration de banque d'images.
 - ❌ Aucun placeholder en guise de libellé.
-- ❌ Aucune donnée affichée sans son heure.
+- ❌ Aucune donnée affichée sans son heure : celle du dernier relevé, dans l'en-tête, ou la sienne quand elle
+  diffère.

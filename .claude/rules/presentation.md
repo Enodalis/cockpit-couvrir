@@ -23,9 +23,10 @@ concernent que l'écran.
 - **Aucun calcul.** Ni taux, ni part, ni manque, ni cumul, ni tri métier dans un composant : l'écran affiche ce que
   le service renvoie. Mettre un nombre en forme (séparateur, `%`, date en français) est de la présentation ; le
   calculer n'en est pas.
-- **Un chiffre ne s'affiche jamais nu.** Il montre la date de son relevé, sa mention s'il est approché, et son état
-  quand il n'a pas de valeur : « non branché », « en échec depuis … », « relevé en retard ». Une source absente ne
-  s'affiche jamais comme `0`. Chaque état a son composant dans le design system, le même partout.
+- **Un chiffre ne s'affiche jamais nu.** L'en-tête de l'écran dit la date du dernier relevé ; une carte ne parle de
+  sa provenance qu'en cas d'incident (« non branché », « en échec depuis … »). Un chiffre approché porte le mot
+  « approché ». Une source absente ne s'affiche jamais comme `0`. Chaque état a son rendu dans le composant `Chiffre`
+  ou dans `EtatDegrade`, le même partout.
 - **Composants du design system seulement** : `src/components/ui/` (shadcn), et les graphiques à partir de shadcn
   charts. Pas de `<button>`, `<input>`, `<select>`, `<textarea>` ni `<table>` nu hors de `ui/`. Un composant manquant
   s'ajoute avec `pnpm dlx shadcn@latest add <nom>`, puis s'ajuste au thème.
