@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 4 · Suivre l'évolution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md) — aucun jeton ajouté dans ce lot */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --foin:#EDE4D2; --brume:#96A3AF; --serie-1:#4A7FB8;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  h3.sous-section { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:40px 0 4px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:960px; }
+  .composants code { color:var(--foin); font-size:13px; }
+  ul.notes { margin:8px 0 0 18px; color:var(--brume); font-size:14px; max-width:960px; }
+  ul.notes li { margin-bottom:4px; }
+
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .entete { display:flex; justify-content:space-between; align-items:flex-end; gap:8px 16px; flex-wrap:wrap; }
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .date-releve { font-size:14px; color:var(--brume); }
+  .date-releve b, .aide b, .note b { color:var(--foin); font-weight:400; }
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .grise { opacity:.4; margin-top:16px; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g2 { grid-template-columns:repeat(2, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+
+  /* ChoixVisible — shadcn RadioGroup */
+  .choix { margin-top:24px; }
+  .cadre-pc .choix { width:calc((100% - 32px) / 3); }
+  .choix .libelle-groupe { font-size:14px; font-weight:500; color:var(--foin); margin-bottom:4px; }
+  .option { display:flex; gap:8px; align-items:flex-start; min-height:52px; padding:12px 0; cursor:pointer; }
+  .disque { flex:none; width:20px; height:20px; border-radius:999px; border:1px solid var(--nuit-trait); margin-top:2px; display:grid; place-items:center; }
+  .option.coche .disque { border-color:var(--foin); }
+  .option.coche .disque::after { content:''; width:10px; height:10px; border-radius:999px; background:var(--foin); }
+  .option .nom { font-size:16px; font-weight:500; color:var(--foin); line-height:1.5; }
+  .option .aide { font-size:14px; color:var(--brume); margin-top:4px; }
+
+  /* Chiffre — shadcn Card, avec son tracé d'évolution (ajout proposé) */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; position:relative; }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .ligne-valeur { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:8px; }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+  .chiffre .note { font-size:14px; color:var(--brume); margin-top:auto; }
+  .trace { display:block; flex:none; width:136px; height:40px; overflow:visible; }
+
+  .graphique { background:var(--nuit-carte); border-radius:10px; padding:16px; position:relative; }
+  .graphique h3 { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+  .graphique svg { display:block; width:100%; height:auto; overflow:visible; margin-top:12px; }
+  .axe { font-family:Archivo; font-size:12px; fill:var(--brume); font-variant-numeric:tabular-nums; }
+
+  .etats { display:flex; flex-wrap:wrap; gap:32px; margin-top:24px; align-items:flex-start; }
+  .etat { width:328px; flex:none; }
+  .etat > .sur-titre { margin-bottom:8px; }
+  .etat .explication { font-size:14px; color:var(--brume); margin-top:12px; }
+
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; }
+  .annot::before { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; white-space:nowrap; z-index:1; }
+  .annot:not(.chiffre):not(.graphique) { position:relative; }
+  .infobulle { position:absolute; pointer-events:none; background:var(--nuit-haute); border:1px solid var(--nuit-trait); border-radius:8px; padding:8px 12px; min-width:160px; font-size:14px; z-index:2; }
+  .infobulle .t { font-weight:500; color:var(--foin); margin-bottom:4px; }
+  .infobulle .l { display:flex; justify-content:space-between; gap:16px; color:var(--brume); align-items:center; }
+  .infobulle .l span { display:flex; align-items:center; gap:6px; }
+  .infobulle .l b { font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; }
+  .carre { width:10px; height:10px; border-radius:2px; background:var(--serie-1); display:inline-block; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 4 · maquette à valider</p>
+  <h1 class="planche">Suivre l'évolution</h1>
+  <p class="texte-2" style="max-width:900px;margin-top:8px">Un choix de période sous l'en-tête, et dans chaque carte de chiffre son <span class="fort">tracé</span> sur la
+  période et sa <span class="fort">variation</span> écrite. Valeurs du <span class="fort">jeu fictif</span> ; dernier relevé le 15 déc. Les pointillés nomment le composant.</p>
+  <ul class="notes">
+    <li><b class="fort">La valeur ne change pas avec la période</b> : c'est toujours celle du dernier relevé, et « sur 30 jours » reste la fenêtre du
+      calcul. La période règle seulement le tracé et la variation (INTENT : « un choix de période s'applique aux évolutions »).</li>
+    <li><b class="fort">Le tracé</b> reprend celui de la <code>PisteHoraire</code> : sans graduation, échelle ajustée à la série (sur 10 % de la valeur au moins, pour qu'un écart de 1 ne
+      remplisse pas la hauteur), trait 2 en
+      <code>brume</code>, le dernier relevé en disque <code>foin</code> (il est la valeur affichée). Aucune couleur de série : la carte de chiffre les interdit.</li>
+    <li><b class="fort">La variation</b> occupe la note de la carte : « <b class="fort">+21</b> en 30 jours » (dernier relevé moins le premier de la période),
+      en points pour une part. Ni flèche, ni couleur : une hausse n'est ni bonne ni mauvaise en soi.</li>
+    <li><b class="fort">Les dates de la période</b> se disent une fois, dans l'aide de l'option cochée, comme la date du relevé dans l'en-tête.</li>
+    <li>Les graphiques de répartition (lots 2 et 3) et la carte restent au dernier relevé : ils ne suivent pas la période dans ce lot.</li>
+  </ul>
+  <p class="composants">Composants : le choix en <code>ChoixVisible</code> (shadcn <code>RadioGroup</code>, à ajouter) ; chaque chiffre en <code>Chiffre</code>
+  (shadcn <code>Card</code>) avec son tracé en Recharts <code>LineChart</code> nu dans un <code>ChartContainer</code>, infobulle <code>ChartTooltip</code> ;
+  sur-titres en <code>SurTitre</code>.</p>
+
+  <h2 class="section">1 · Le choix de période</h2>
+  <p class="texte-2">30 jours coché par défaut. L'écran entier : le choix sous l'en-tête, puis les blocs ; tous les chiffres portent leur évolution.</p>
+  <div class="cadres" id="ecran-periode"></div>
+
+  <h3 class="sous-section">Les trois choix, côte à côte</h3>
+  <p class="texte-2">La même carte selon la période : seuls le tracé et la variation changent.</p>
+  <div class="etats" id="trois-choix"></div>
+
+  <h2 class="section">2 · L'évolution d'un chiffre</h2>
+  <p class="texte-2">La carte garde ses 168 px. Le tracé à droite de la valeur, la variation en note ; au survol du tracé (au toucher sur téléphone),
+  l'infobulle donne le jour et la valeur, puisque le tracé n'a pas d'axe.</p>
+  <p class="texte-2" style="margin-top:4px">Une seule retouche de texte du lot 2 : le complément de « Couvertures ajoutées » devient « sur 30 jours · comptes de plus
+  de 7 jours » (au lieu de « sur 30 jours, par des comptes de plus de 7 jours »), sans quoi libellé, complément et variation ne tiennent pas dans 168 px.</p>
+  <div class="etats" id="anatomie"></div>
+
+  <h3 class="sous-section">Option écartée : un graphique d'évolution à part</h3>
+  <p class="texte-2">Pour comparer : la même évolution en graphique de ligne du design system (axe, filets, infobulle), sous le groupe. Lisible au jour près,
+  mais un graphique par chiffre double la hauteur de l'écran (onze chiffres).</p>
+  <div class="cadres" id="option-graphique"></div>
+
+  <h2 class="section">3 · Une période plus longue que l'historique</h2>
+  <p class="texte-2">Dix relevés (du 6 au 15 déc.), 30 jours choisis. L'aide de l'option le dit une fois ; chaque variation part du premier jour connu
+  (« depuis le 6 déc. ») ; le tracé garde l'échelle des 30 jours : les jours connus à droite, rien à gauche.</p>
+  <div class="cadres" id="ecran-court"></div>
+
+  <h3 class="sous-section">Les cas voisins</h3>
+  <div class="etats" id="cas-voisins"></div>
+</div>
+
+<script>
+/* ---------- Jeu fictif : 90 relevés quotidiens, du 17 sept. au 15 déc. ---------- */
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const FIN = new Date(2026, 11, 15);
+const jour = i => { const d = new Date(FIN); d.setDate(d.getDate() - (89 - i)); return d; };   // i = 0..89
+const nomJour = d => `${d.getDate()} ${MOIS[d.getMonth()]}`;
+function hasard(graine) { let a = graine; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/**
+ * Une série de 90 valeurs qui finit sur `fin` : une pente, une marche au hasard (les relevés glissants bougent peu
+ * d'un jour à l'autre), une oscillation pour ce qui suit la météo. Une part garde une décimale : le tracé suit la
+ * part exacte, l'écran l'arrondit.
+ */
+function serie(fin, pente, pas, graine, dec = 0, onde = 0) {
+  const h = hasard(graine), f = 10 ** dec, v = new Array(90);
+  let marche = 0;
+  for (let i = 89; i >= 0; i--) { v[i] = fin - pente * (89 - i) + marche + onde * (Math.sin(i / 3.2) - Math.sin(89 / 3.2)); marche += (h() - .5) * 2 * pas; }
+  return v.map(x => Math.round(x * f) / f);
+}
+const S = {
+  utilisateurs: serie(248, .5, .5, 1),
+  actifs: serie(131, .2, 1.2, 2),
+  chevaux: serie(391, .7, .6, 3),
+  activees: serie(72, .1, .2, 4, 1),
+  envoyees: serie(3.4, .006, .03, 5, 2),
+  manque: serie(87, .2, 1, 6),
+  manqueJour: serie(31, -.7, 2, 7, 0, 6),
+  usees: serie(27, .05, .4, 8),
+  ajoutees: serie(42, .25, .5, 9, 1),
+  pre: serie(64, -.06, .25, 10, 1),
+  tondus: serie(23, .03, .2, 11, 1),
+};
+const CHIFFRES = {
+  utilisateurs: { libelle:'Utilisateurs', fmt:v=>v, complement:'comptes créés', nom:'Utilisateurs' },
+  actifs: { libelle:'Utilisateurs actifs · approché', fmt:v=>v, complement:'sur 30 jours', nom:'Actifs' },
+  chevaux: { libelle:'Chevaux', fmt:v=>v, complement:'1,6 par utilisateur', nom:'Chevaux' },
+  activees: { libelle:'Activées', fmt:v=>Math.round(v)+' %', complement:'179 utilisateurs sur 248', part:true, nom:'Activées' },
+  envoyees: { libelle:'Envoyées', fmt:v=>v.toFixed(1).replace('.',','), complement:'par utilisateur, sur 30 jours', dec:1, nom:'Envoyées' },
+  manque: { libelle:'Chevaux avec un manque', fmt:v=>v, complement:'sur 30 jours, sur 385 chevaux', nom:'Chevaux' },
+  manqueJour: { libelle:'Avec un manque aujourd’hui', fmt:v=>v, complement:'au dernier relevé', nom:'Chevaux' },
+  usees: { libelle:'Usées sans remplaçante', fmt:v=>v, complement:'sur 74 couvertures usées', nom:'Couvertures' },
+  ajoutees: { libelle:'Couvertures ajoutées · approche du rythme d’achat', fmt:v=>Math.round(v), complement:'sur 30 jours · comptes de plus de 7 jours', nom:'Couvertures' },
+  pre: { libelle:'Au pré', fmt:v=>Math.round(v)+' %', complement:'246 chevaux sur 385 · 139 au box', part:true, nom:'Au pré' },
+  tondus: { libelle:'Tondus', fmt:v=>Math.round(v)+' %', complement:'89 chevaux sur 385', part:true, nom:'Tondus' },
+};
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const n = document.createElementNS(SVGNS, t); for (const k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; };
+const txt = (p, x, y, s, c, an = 'start') => { const t = el('text', { x, y, class:c, 'text-anchor':an }, p); t.textContent = s; return t; };
+const signe = x => x > 0 ? '+' : x < 0 ? '−' : '';
+
+/** La variation, en note : dernier relevé moins le premier de la période (ou de l'historique, s'il commence après). */
+function variation(c, valeurs, periode, connus) {
+  const v = valeurs.filter(x => x !== null), d = Math.round((v[v.length - 1] - v[0]) * 10 ** (c.dec || 0)) / 10 ** (c.dec || 0);
+  const depuis = connus < periode ? `depuis le ${nomJour(jour(90 - connus))}` : `en ${periode} jours`;
+  if (v.length < 2) return 'Évolution dès le prochain relevé';
+  if (d === 0) return `Inchangé ${depuis}`;
+  const n = String(Math.abs(d)).replace('.', ',');
+  return `<b>${signe(d)}${n}${c.part ? (Math.abs(d) > 1 ? ' points' : ' point') : ''}</b> ${depuis}`;
+}
+
+/**
+ * Le tracé d'un chiffre : sans graduation, échelle ajustée à la série, trait 2 brume, le dernier relevé en disque foin.
+ * L'échelle couvre au moins 10 % de la dernière valeur, centrée sur la série : un écart de 1 sur 131 reste un trait
+ * presque plat, au lieu d'occuper toute la hauteur.
+ * L'axe horizontal est la période : des jours inconnus laissent la gauche vide (ou, avec etire, le tracé s'étire).
+ */
+function trace(conteneur, valeurs, periode, { etire = false, survol = null } = {}) {
+  const W = 136, H = 40, n = etire ? valeurs.length : periode, decal = n - valeurs.length;
+  const connus = valeurs.filter(x => x !== null), bas = Math.min(...connus), haut = Math.max(...connus);
+  const ampli = Math.max(haut - bas, Math.abs(connus[connus.length - 1]) * .1) || 1, min = (bas + haut) / 2 - ampli / 2, e = ampli;
+  const X = i => n === 1 ? W : (i + decal) * W / (n - 1), Y = v => 4 + (H - 8) * (1 - (v - min) / e);
+  const s = el('svg', { class:'trace', viewBox:`0 0 ${W} ${H}`, 'aria-hidden':'true' }, conteneur);
+  let d = '', leve = true;
+  valeurs.forEach((v, i) => { if (v === null) { leve = true; return; } d += `${leve ? 'M' : 'L'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; leve = false; });
+  if (d) el('path', { d, fill:'none', style:'stroke:var(--brume)', 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }, s);
+  const der = valeurs.length - 1;
+  el('circle', { cx:X(der), cy:Y(valeurs[der]), r:3, style:'fill:var(--foin)' }, s);
+  if (survol !== null) {
+    el('line', { x1:X(survol), x2:X(survol), y1:-4, y2:H + 4, style:'stroke:var(--brume)', 'stroke-width':1 }, s);
+    el('circle', { cx:X(survol), cy:Y(valeurs[survol]), r:4, style:'fill:var(--foin);stroke:var(--nuit-carte)', 'stroke-width':2 }, s);
+  }
+  return s;
+}
+
+/** Une carte de chiffre avec son évolution. cle : la série ; periode : 7, 30 ou 90 ; connus : jours d'historique. */
+function carte(cle, periode, { connus = 90, annot = '', trou = null, etire = false, survol = null } = {}) {
+  const c = CHIFFRES[cle], k = Math.min(periode, connus);
+  const valeurs = S[cle].slice(90 - k).map((v, i) => i === trou ? null : v);
+  const id = 'c' + Math.random().toString(36).slice(2);
+  const html = `<div class="chiffre${annot ? ' annot' : ''}" ${annot ? `data-composant="${annot}"` : ''} id="${id}">
+    <div class="libelle">${c.libelle}</div>
+    <div class="ligne-valeur"><div class="valeur">${c.fmt(S[cle][89])}</div><div data-trace></div></div>
+    <div class="complement">${c.complement}</div>
+    <div class="note">${variation(c, valeurs, periode, connus)}</div></div>`;
+  return { html, monter: () => {
+    const zone = document.querySelector(`#${id} [data-trace]`);
+    trace(zone, valeurs, periode, { etire, survol });
+    if (survol !== null) {
+      const j = jour(90 - k + survol);
+      document.getElementById(id).insertAdjacentHTML('beforeend', `<div class="infobulle" style="right:-24px;top:96px"><div class="t">${nomJour(j)}</div>
+        <div class="l"><span>${c.nom}</span><b>${c.fmt(valeurs[survol])}</b></div></div>`);
+    }
+  } };
+}
+
+/** Le ChoixVisible de la période. aides : le texte sous chaque option. */
+function choix(coche, aides, annot) {
+  return `<div class="choix${annot ? ' annot' : ''}" ${annot ? 'data-composant="ChoixVisible · RadioGroup"' : ''} role="radiogroup" aria-label="Période des évolutions">
+    <p class="libelle-groupe">Période des évolutions</p>
+    ${[7, 30, 90].map(p => `<div class="option${p === coche ? ' coche' : ''}" role="radio" aria-checked="${p === coche}"><span class="disque"></span>
+      <div><div class="nom">${p} jours</div><div class="aide">${aides[p]}</div></div></div>`).join('')}</div>`;
+}
+const AIDES = { 7:'du 9 au 15 déc.', 30:'du 16 nov. au 15 déc.', 90:'du 17 sept. au 15 déc.' };
+const AIDES_COURT = { 7:'du 9 au 15 déc.', 30:'l’historique commence le <b>6 déc.</b>', 90:'l’historique commence le <b>6 déc.</b>' };
+
+const entete = () => `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div>
+  <p class="date-releve">Dernier relevé le 15 déc. à <b>06:00</b></p></div>`;
+
+/** Un groupe de chiffres sous son SurTitre. */
+function groupe(titre, cles, l, periode, opts = {}, premier = false) {
+  const cartes = cles.map((k, i) => carte(k, periode, { ...opts, annot: l === 'pc' && opts.annotPremier && i === 0 ? 'Chiffre · Card + tracé LineChart' : '' }));
+  return { html: `<p class="sur-titre groupe-titre${premier ? ' premier' : ''}">${titre}</p>
+    <div class="grille ${l === 'pc' ? 'g3' : 'g1'}">${cartes.map(c => c.html).join('')}</div>`, monter: () => cartes.forEach(c => c.monter()) };
+}
+
+function cadre(parent, l, construire) {
+  const { html, monter } = construire(l);
+  parent.insertAdjacentHTML('beforeend', `<div class="cadre cadre-${l}"><p class="sur-titre">${l === 'pc' ? 'PC · 1 120 px' : 'Téléphone · 360 px'}</p>
+    <div class="ecran">${html}</div></div>`);
+  monter();
+}
+
+/* ---------- 1 · L'écran, 30 jours ---------- */
+function ecranPeriode(l) {
+  const g = [
+    groupe('Comptes', ['utilisateurs','actifs','chevaux'], l, 30, { annotPremier:true }, true),
+    groupe('Notifications', ['activees','envoyees'], l, 30),
+    groupe('Manques', ['manque','manqueJour'], l, 30, {}, true),
+    groupe('Stocks', ['usees','ajoutees'], l, 30),
+    groupe('Chevaux', ['pre','tondus'], l, 30),
+  ];
+  const html = `${entete()}${choix(30, AIDES, l === 'pc')}
+    <h2 class="bloc-titre">Audience et conversion</h2>${g[0].html}${g[1].html}
+    <h2 class="bloc-titre">Monétisation</h2>${g[2].html}
+    <p class="texte-2 grise">… les graphiques des manques (lot 2), au dernier relevé …</p>${g[3].html}
+    <p class="texte-2 grise">… grammages et marques (lot 2), au dernier relevé …</p>${g[4].html}
+    <p class="texte-2 grise">… la carte et la confiance dans le conseil (lot 3), au dernier relevé …</p>`;
+  return { html, monter: () => g.forEach(x => x.monter()) };
+}
+
+/* ---------- 3 · Dix relevés, 30 jours ---------- */
+function ecranCourt(l) {
+  const g = [
+    groupe('Comptes', ['utilisateurs','actifs','chevaux'], l, 30, { connus:10, annotPremier:true }, true),
+    groupe('Notifications', ['activees','envoyees'], l, 30, { connus:10 }),
+  ];
+  const html = `${entete()}${choix(30, AIDES_COURT, l === 'pc')}
+    <h2 class="bloc-titre">Audience et conversion</h2>${g[0].html}${g[1].html}
+    <p class="texte-2 grise">… la Monétisation, selon la même règle …</p>`;
+  return { html, monter: () => g.forEach(x => x.monter()) };
+}
+
+function etat(parent, titre, contenu, explication = '') {
+  parent.insertAdjacentHTML('beforeend', `<div class="etat"><p class="sur-titre">${titre}</p>${contenu.html}${explication ? `<p class="explication">${explication}</p>` : ''}</div>`);
+  contenu.monter();
+}
+const avecChoix = (p, aides, c) => ({ html: choix(p, aides) + '<div style="margin-top:16px">' + c.html + '</div>', monter: c.monter });
+
+/* ---------- Graphique de ligne à part (option écartée) ---------- */
+function ligne(conteneur, cle, tel) {
+  const v = S[cle].slice(60), W = tel ? 300 : 480, H = 200, gx = 36, gb = 24;
+  const min = Math.floor(Math.min(...v) / 10) * 10, max = Math.ceil(Math.max(...v) / 10) * 10;
+  const X = i => gx + i * (W - gx - 8) / 29, Y = x => 8 + (H - gb - 8) * (1 - (x - min) / (max - min));
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}` }, conteneur);
+  for (let g = min; g <= max; g += 10) { el('line', { x1:gx, x2:W, y1:Y(g), y2:Y(g), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(g) + 4, g, 'axe', 'end'); }
+  [0, 15, 29].forEach(i => txt(s, X(i), H - 6, nomJour(jour(60 + i)), 'axe', i === 0 ? 'start' : i === 29 ? 'end' : 'middle'));
+  el('path', { d: v.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(x).toFixed(1)}`).join(' '), fill:'none', style:'stroke:var(--serie-1)', 'stroke-width':2, 'stroke-linejoin':'round' }, s);
+}
+
+/* ---------- Montage ---------- */
+['pc','tel'].forEach(l => cadre(document.getElementById('ecran-periode'), l, ecranPeriode));
+
+const trois = document.getElementById('trois-choix');
+etat(trois, '7 jours', avecChoix(7, AIDES, carte('utilisateurs', 7)));
+etat(trois, '30 jours · défaut', avecChoix(30, AIDES, carte('utilisateurs', 30)));
+etat(trois, '90 jours', avecChoix(90, AIDES, carte('utilisateurs', 90)));
+
+const ana = document.getElementById('anatomie');
+etat(ana, 'Un compte', carte('utilisateurs', 30, { annot:'Chiffre · Card' }), 'La variation en nombre ; le tracé monte avec les inscriptions.');
+etat(ana, 'Approché', carte('actifs', 30), 'Le mot « approché » suit le libellé, comme au lot 1 ; rien d’autre ne change.');
+etat(ana, 'Une part', carte('activees', 30), 'Une part varie en points, jamais en pourcentage de pourcentage.');
+etat(ana, 'Une baisse', carte('manqueJour', 30), 'Un chiffre qui suit la météo : le tracé ondule, la baisse s’écrit avec le signe moins, sans couleur.');
+etat(ana, 'Survol du tracé', carte('utilisateurs', 30, { survol:20, annot:'ChartTooltip' }), 'Curseur vertical 1 brume, point de 8 cerné de 2 ; l’infobulle du design system.');
+
+const og = document.getElementById('option-graphique');
+['pc','tel'].forEach(l => {
+  const pc = l === 'pc';
+  og.insertAdjacentHTML('beforeend', `<div class="cadre cadre-${l}"><p class="sur-titre">${pc ? 'PC · 1 120 px' : 'Téléphone · 360 px'}</p><div class="ecran">
+    <p class="sur-titre groupe-titre premier">Comptes</p>
+    <div class="grille ${pc ? 'g2' : 'g1'}"><div class="graphique${pc ? ' annot' : ''}" ${pc ? 'data-composant="ChartContainer · LineChart"' : ''}>
+      <h3>Utilisateurs</h3><p class="texte-2">Du 16 nov. au 15 déc. · comptes créés</p><div data-ligne="${l}"></div></div></div></div></div>`);
+  ligne(document.querySelector(`[data-ligne="${l}"]`), 'utilisateurs', !pc);
+});
+
+['pc','tel'].forEach(l => cadre(document.getElementById('ecran-court'), l, ecranCourt));
+
+const voisins = document.getElementById('cas-voisins');
+etat(voisins, 'Un seul relevé', avecChoix(30, { 7:'l’historique commence le <b>15 déc.</b>', 30:'l’historique commence le <b>15 déc.</b>', 90:'l’historique commence le <b>15 déc.</b>' }, carte('utilisateurs', 30, { connus:1 })),
+  'Un seul disque, à droite ; la note dit quand l’évolution commence. Jamais « +0 ».');
+etat(voisins, 'Un jour sans relevé', carte('utilisateurs', 30, { trou:18 }),
+  'Le 4 déc. n’a pas de relevé : le tracé s’interrompt au lieu de relier les deux jours voisins.');
+etat(voisins, 'Option : tracé étiré', carte('utilisateurs', 30, { connus:10, etire:true }),
+  'Les dix jours connus occupent toute la largeur. Plus lisible, mais 7, 30 et 90 jours donnent alors le même dessin.');
+</script>
+</body>
+</html>

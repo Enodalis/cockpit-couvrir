@@ -316,6 +316,24 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
     note dit ce qui manque (« La Play Console n'est pas encore reliée au relevé. ») ;
   - **source en échec** : la dernière valeur reste lisible ; la note dit sa date et depuis quand la source manque
     (« Valeur du 13 déc. à **06:00** · en échec depuis le 14 déc. »).
+- **Évolution** (lot 4) : la carte montre l'évolution du chiffre sur la période choisie (voir « L'écran du
+  cockpit »), sans changer de taille.
+  - **Le tracé**, à droite de la valeur, aligné sur son bas, 12 entre les deux : **136 × 40**, sans graduation ni
+    axe, trait 2 `brume`, le dernier relevé en disque de rayon 3 `foin` (c'est la valeur affichée). L'axe
+    horizontal est **la période** : un jour par relevé, le dernier au bord droit.
+  - **Échelle ajustée** à la série, mais sur une amplitude d'**au moins 10 % de la dernière valeur**, centrée sur
+    la série : un écart de 1 sur 131 reste un trait presque plat. Une série constante est un trait plat.
+  - **Un jour sans relevé coupe le tracé** : les deux jours voisins ne sont pas reliés.
+  - **Historique plus court que la période** : l'échelle reste celle de la période ; les jours connus sont à
+    droite, la gauche reste vide. Un seul relevé : le disque seul, au bord droit.
+  - **Survol** (toucher sur le téléphone) : curseur vertical 1 `brume`, point de 8 cerné de 2 de surface, et
+    l'infobulle des graphiques (le jour, puis le nom du chiffre et sa valeur). Le tracé est masqué au lecteur
+    d'écran : la variation écrite le dit.
+  - **La variation** occupe la **note** : le dernier relevé moins le premier de la période, le nombre en `foin`,
+    la suite en `brume` : « **+16** en 30 jours », « **−8** en 30 jours » (signe moins typographique), en points pour
+    une part (« **+2 points** en 30 jours »). Historique plus court : « **+4** depuis le 6 déc. ». Écart nul :
+    « Inchangé en 30 jours ». Un seul relevé : « Évolution dès le prochain relevé », jamais « +0 ».
+  - Une note d'incident (non branché, source en échec) prend la place de la variation.
 - **Ne jamais** : une couleur de l'échelle ou d'une série, une flèche de tendance colorée, un chiffre sans libellé.
 
 ### `PisteHoraire`
@@ -362,6 +380,13 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 - **En-tête** : un `SurTitre` (le nom du produit), le titre de l'écran (Archivo 700, 27), et à droite — dessous sur
   le téléphone — **la date du dernier relevé** (Inter 14, `brume`, l'heure en `foin`) : « Dernier relevé le 15 déc. à
   **06:00** ». Elle vaut pour tous les chiffres de l'écran.
+- **Choix de période** (lot 4) : un `ChoixVisible` sous l'en-tête, 24 au-dessus, une colonne de large sur PC.
+  Libellé du groupe « Période des évolutions » (Inter 500, 14, `foin`) ; options « 7 jours », « 30 jours » (le
+  défaut), « 90 jours », chacune avec ses dates en aide (« du 16 nov. au 15 déc. »). Quand l'historique commence
+  après le début d'une période, l'aide de cette option le dit à la place des dates : « l'historique commence le
+  **6 déc.** ». La période règle **le tracé et la variation** des cartes `Chiffre`, jamais leur valeur ni la
+  fenêtre d'un chiffre « sur 30 jours » ; les graphiques de répartition et la carte restent au dernier relevé. Elle
+  se garde dans l'adresse (`?periode=30`).
 - **Blocs** dans un ordre fixe, chacun sous son titre (Archivo 600, 18, 32 au-dessus, 12 dessous), ses chiffres
   regroupés par thème (voir « Grille »).
 - **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois.
