@@ -1,0 +1,61 @@
+// Couche service : l'historique fictif, pour la démonstration et la vérification visuelle de l'évolution (lot 4). Un
+// relevé par jour à 06:00, calculé par les mêmes règles que le relevé, sur le monde fictif tel qu'il était ce
+// jour-là ; le dernier au moment présent. Il ne s'écrit que dans une base vide : jamais de doublon, jamais un mélange
+// avec des relevés réels.
+
+import type { DepotReleves } from "@/data/depot-releves";
+import type { SourceApp } from "@/data/sources/app";
+import { calculerAudience } from "./audience";
+import { calculerMonetisation } from "./monetisation";
+
+/** Une source qui sait dire le monde tel qu'il était à un moment passé (le jeu fictif). */
+export type SourceDatee = { aLaDate(moment: string): SourceApp };
+
+export type DependancesDeLHistorique = {
+  depot: DepotReleves;
+  source: SourceDatee;
+  /** Le moment présent, au format AAAA-MM-JJTHH:MM:SS, à l'heure de Paris. */
+  maintenant: () => string;
+  /** Le nombre de jours d'historique, aujourd'hui compris. */
+  jours: number;
+};
+
+export type ReponseDeLHistorique = { jours: number; du: string; au: string };
+
+export type ServiceHistoriqueFictif = { remplir(): Promise<ReponseDeLHistorique> };
+
+/** L'heure des relevés passés de l'historique fictif. */
+const HEURE_DU_RELEVE = "06:00:00";
+
+function decaler(jour: string, decalage: number): string {
+  return new Date(Date.parse(`${jour}T00:00:00Z`) + decalage * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function creerServiceHistoriqueFictif({
+  depot,
+  source,
+  maintenant,
+  jours,
+}: DependancesDeLHistorique): ServiceHistoriqueFictif {
+  return {
+    async remplir() {
+      if (await depot.dernier()) {
+        throw new Error("La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.");
+      }
+      const present = maintenant();
+      const aujourdhui = present.slice(0, 10);
+      const moments = Array.from({ length: jours }, (_, i) => {
+        const decalage = i - (jours - 1);
+        return decalage === 0 ? present : `${decaler(aujourdhui, decalage)}T${HEURE_DU_RELEVE}`;
+      });
+      for (const moment of moments) {
+        const lignes = await source.aLaDate(moment).lire();
+        await depot.enregistrer(moment, {
+          audience: calculerAudience(lignes, moment),
+          monetisation: calculerMonetisation(lignes, moment),
+        });
+      }
+      return { jours, du: moments[0].slice(0, 10), au: aujourdhui };
+    },
+  };
+}

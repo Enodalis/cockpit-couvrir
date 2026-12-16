@@ -106,6 +106,58 @@ describe("la source fictive de l'app", () => {
     expect(centres.size).toBeLessThan(lignes.lieux.length);
   });
 
+  it("sans historique demandé, rend le même jeu qu'avec un historique nul", async () => {
+    const a = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
+    const b = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT, historique: 0 }).lire();
+    expect(a).toEqual(b);
+  });
+
+  it("avec un historique de 90 jours, étale l'activité sur toute la période, jamais avant la création du compte", async () => {
+    const lignes = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT, historique: 90 }).lire();
+    const ilYA = (date: string) => (Date.parse(MAINTENANT) - Date.parse(date)) / 86_400_000;
+    expect(lignes.evaluations.some((e) => ilYA(e.reponduLe) > 80)).toBe(true);
+    expect(lignes.envois.some((e) => ilYA(e.passeLe) > 80)).toBe(true);
+    expect(lignes.conseils.some((c) => ilYA(`${c.jourVise}T06:00:00`) > 100)).toBe(true);
+    const creation = new Map(lignes.comptes.map((c) => [c.id, Date.parse(c.creeLe)]));
+    for (const e of lignes.evaluations) expect(Date.parse(e.reponduLe)).toBeGreaterThanOrEqual(creation.get(e.userId) ?? 0);
+    for (const e of lignes.envois) expect(Date.parse(e.passeLe)).toBeGreaterThanOrEqual(creation.get(e.userId) ?? 0);
+  });
+
+  it("à la date du relevé, rend le jeu entier", async () => {
+    const source = creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT, historique: 90 });
+    expect(await source.aLaDate(MAINTENANT).lire()).toEqual(await source.lire());
+  });
+
+  it("à une date passée, ne garde que ce qui existait ce jour-là", async () => {
+    const source = creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT, historique: 90 });
+    const moment = "2026-10-01T06:00:00";
+    const avant = await source.aLaDate(moment).lire();
+    const tout = await source.lire();
+    const limite = Date.parse(moment);
+    const passe = (date: string) => Date.parse(date) <= limite;
+
+    expect(avant.comptes.length).toBeGreaterThan(0);
+    expect(avant.comptes.length).toBeLessThan(tout.comptes.length);
+    expect(avant.comptes.every((c) => passe(c.creeLe))).toBe(true);
+    const comptes = new Set(avant.comptes.map((c) => c.id));
+    for (const l of [...avant.chevaux, ...avant.jetons, ...avant.lieux, ...avant.couvertures, ...avant.conseils]) {
+      expect(comptes.has(l.userId)).toBe(true);
+    }
+    expect(avant.envois.every((e) => passe(e.passeLe))).toBe(true);
+    expect(avant.evaluations.every((e) => passe(e.reponduLe))).toBe(true);
+    expect(avant.ecarts.every((e) => passe(e.reponduLe))).toBe(true);
+    expect(avant.changementsPorte.every((p) => passe(p.porteLe))).toBe(true);
+    expect(avant.couvertures.every((c) => passe(c.creeLe))).toBe(true);
+    expect(avant.couvertures.every((c) => c.retireeLe === null || passe(c.retireeLe))).toBe(true);
+    expect(avant.liners.every((l) => l.retireeLe === null || passe(l.retireeLe))).toBe(true);
+    const couvertures = new Set(avant.couvertures.map((c) => c.id));
+    expect(avant.liners.every((l) => couvertures.has(l.couvertureId))).toBe(true);
+    expect(avant.conseils.every((c) => passe(c.calculeeLe))).toBe(true);
+    // Une couverture retirée plus tard était encore dans le stock ce jour-là.
+    const retireesPlusTard = tout.couvertures.filter((c) => passe(c.creeLe) && c.retireeLe && !passe(c.retireeLe));
+    for (const c of retireesPlusTard) expect(avant.couvertures.find((k) => k.id === c.id)?.retireeLe).toBeNull();
+  });
+
   it("donne un motif à chaque écart et un niveau de confort à chaque évaluation", async () => {
     const lignes = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
     expect(new Set(lignes.ecarts.map((e) => e.motif))).toEqual(new Set(["trop_chaud", "trop_froid", "autre"]));
