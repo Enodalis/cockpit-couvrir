@@ -94,7 +94,7 @@ export const VUE_SANTE: VueSante = {
   taches: {
     liste: [
       {
-        nom: "meteo-receptions",
+        nom: "reception-meteo",
         rythme: { type: "par_jour", fois: 8 },
         appelleUneFonction: true,
         enEchec: false,
@@ -103,7 +103,7 @@ export const VUE_SANTE: VueSante = {
         echecs: 0,
       },
       {
-        nom: "meteo-purge",
+        nom: "purge-cache",
         rythme: { type: "par_heure" },
         appelleUneFonction: false,
         enEchec: false,
@@ -112,7 +112,7 @@ export const VUE_SANTE: VueSante = {
         echecs: 2,
       },
       {
-        nom: "notifications-purge",
+        nom: "purge-envois",
         rythme: { type: "par_jour", fois: 1 },
         appelleUneFonction: false,
         enEchec: true,

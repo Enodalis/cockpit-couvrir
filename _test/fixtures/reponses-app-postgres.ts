@@ -66,8 +66,8 @@ export const REPONSES: Record<string, Record<string, unknown>[]> = {
   ],
   lieux: [{ id: "lieu-1", user_id: "compte-a", code_insee: "60141", nom: "Chantilly", latitude: 49.194, longitude: 2.471 }],
   erreurs: [{ recu_le: instant("2026-12-14T12:00:00.000Z"), version_app: "1.3.1+production", plateforme: "ios", origine: "requete" }],
-  taches: [{ jobname: "meteo-receptions", schedule: "0 3,4,9,10,15,16,21,22 * * *", command: "select 1" }],
-  passages: [{ jobname: "meteo-receptions", status: "failed", start_time: instant("2026-12-14T03:00:00.000Z") }],
+  taches: [{ jobname: "reception-meteo", schedule: "12 2,5,8,11,14,17,20,23 * * *", appelle_une_fonction: false }],
+  passages: [{ jobname: "reception-meteo", status: "failed", start_time: instant("2026-12-14T03:00:00.000Z") }],
   receptionsMeteo: [{ statut: "delai", origine: "planifiee", demandee_le: instant("2026-12-14T04:00:00.000Z") }],
   taille: [{ octets: "148897792" }],
 };

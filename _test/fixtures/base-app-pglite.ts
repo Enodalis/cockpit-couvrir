@@ -5,26 +5,36 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Connexion, Requeteur } from "@/data/sources/connexion-postgres";
 import type { LignesApp } from "@/data/sources/app";
 
-/** Le schéma `cockpit`, colonne par colonne, aux types de la base de l'app. */
+/**
+ * Le schéma `cockpit`, colonne par colonne, aux types de la base de l'app. Les colonnes sans `not null` peuvent être
+ * vides dans la base de l'app : le lecteur les lit comme absentes, ou les écarte.
+ */
 const SCHEMA = `
 create schema cockpit;
-create table cockpit.users (id text, created_at timestamptz);
-create table cockpit.chevaux (id text, user_id text, mode_de_vie text, coupe text);
-create table cockpit.jetons_notifications (user_id text, actives boolean);
-create table cockpit.envois_notifications (id text, user_id text, groupe text, reel boolean, passe_le timestamptz);
-create table cockpit.evaluations (id text, user_id text, confort text, repondu_le timestamptz);
-create table cockpit.ecarts_au_conseil (id text, user_id text, motif text, repondu_le timestamptz);
-create table cockpit.etat_porte (id text, user_id text, origine text, porte_le timestamptz);
-create table cockpit.couvertures (id text, user_id text, grammage smallint, polaire boolean, type text,
-  impermeable boolean, usee boolean, retiree_le timestamptz, marque text, cree_le timestamptz);
-create table cockpit.liners (id text, user_id text, couverture_id text, grammage smallint, retiree_le timestamptz);
-create table cockpit.recommandations (id text, user_id text, cheval_id text, jour_vise date, calculee_le timestamptz,
-  ce_que_l_app_dit jsonb);
-create table cockpit.lieux (id text, user_id text, code_insee text, nom text, latitude double precision,
+create table cockpit.users (id text not null, created_at timestamptz);
+create table cockpit.chevaux (id text not null, user_id text not null, mode_de_vie text not null, coupe text);
+create table cockpit.jetons_notifications (user_id text not null, actives boolean);
+create table cockpit.envois_notifications (id text not null, user_id text not null, groupe text not null, reel boolean,
+  passe_le timestamptz not null);
+create table cockpit.evaluations (id text not null, user_id text not null, confort text not null,
+  repondu_le timestamptz not null);
+create table cockpit.ecarts_au_conseil (id text not null, user_id text not null, motif text not null,
+  repondu_le timestamptz not null);
+create table cockpit.etat_porte (id text not null, user_id text not null, origine text not null,
+  porte_le timestamptz not null);
+create table cockpit.couvertures (id text not null, user_id text not null, grammage smallint, polaire boolean,
+  type text not null, impermeable boolean, usee boolean, retiree_le timestamptz, marque text, cree_le timestamptz not null);
+create table cockpit.liners (id text not null, user_id text not null, couverture_id text not null, grammage smallint not null,
+  retiree_le timestamptz);
+create table cockpit.recommandations (id text not null, user_id text not null, cheval_id text not null,
+  jour_vise date not null, calculee_le timestamptz not null, ce_que_l_app_dit jsonb);
+create table cockpit.lieux (id text not null, user_id text not null, code_insee text, nom text, latitude double precision,
   longitude double precision);
-create table cockpit.erreurs_app (recu_le timestamptz, version_app text, plateforme text, origine text);
-create table cockpit.meteo_receptions (statut text, origine text, demandee_le timestamptz);
-create table cockpit.job (jobid bigint, jobname text, schedule text, active boolean, command text);
+create table cockpit.erreurs_app (recu_le timestamptz not null, version_app text, plateforme text not null,
+  origine text not null);
+create table cockpit.meteo_receptions (statut text not null, origine text not null, demandee_le timestamptz not null);
+create table cockpit.job (jobid bigint not null, jobname text, schedule text not null, active boolean not null,
+  command text not null);
 create table cockpit.job_run_details (jobid bigint, status text, start_time timestamptz, end_time timestamptz);
 `;
 
@@ -40,7 +50,10 @@ async function remplir(db: PGlite, table: string, colonnes: string, lignes: obje
  * Une base de l'app en mémoire, remplie de ces lignes. `taches` : chaque tâche est active, sauf celles nommées dans
  * `inactives`. Le conseil porte ses mentions comme l'app les écrit, dans `ce_que_l_app_dit.mentions`.
  */
-export async function baseAppFictive(lignes: LignesApp, { inactives = [] as string[] } = {}): Promise<PGlite> {
+export async function baseAppFictive(
+  lignes: LignesApp,
+  { inactives = [] as string[], valeursVides = false } = {},
+): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SCHEMA);
   await remplir(db, "users", "id text, created_at timestamptz", lignes.comptes.map((c) => ({ id: c.id, created_at: c.creeLe })));
@@ -141,7 +154,7 @@ export async function baseAppFictive(lignes: LignesApp, { inactives = [] as stri
       jobname: t.nom,
       schedule: t.planification,
       active: !inactives.includes(t.nom),
-      command: t.commande,
+      command: t.appelleUneFonction ? "select net.http_post(url := 'https://exemple.invalid/x', body := '{}'::jsonb)" : "select 1",
     })),
   );
   await remplir(
@@ -150,7 +163,26 @@ export async function baseAppFictive(lignes: LignesApp, { inactives = [] as stri
     "jobid bigint, status text, start_time timestamptz, end_time timestamptz",
     sante.passages.map((p) => ({ jobid: jobids.get(p.nom), status: p.statut, start_time: p.debutLe, end_time: p.debutLe })),
   );
+  if (valeursVides) await ajouterValeursVides(db, lignes.comptes[0]?.id ?? "compte-fictif");
   return db;
+}
+
+/**
+ * Des lignes aux colonnes facultatives vides, comme la base de l'app peut en rendre : un cheval sans coupe, un lieu sans
+ * commune et un sans centre, une erreur sans version, une tâche sans nom et un passage sans état.
+ */
+async function ajouterValeursVides(db: PGlite, compte: string) {
+  await db.query("insert into cockpit.chevaux values ('cheval-sans-coupe', $1, 'pre', null)", [compte]);
+  await db.query(
+    "insert into cockpit.lieux values ('lieu-sans-commune', $1, null, null, null, null), ('lieu-sans-centre', $1, '75056', 'Paris', null, null)",
+    [compte],
+  );
+  await db.exec(`
+    insert into cockpit.erreurs_app values ('2026-12-14T10:00:00Z', null, 'ios', 'requete');
+    insert into cockpit.job values (99, null, '0 6 * * *', true, 'select 1');
+    insert into cockpit.job_run_details values (99, null, '2026-12-14T09:00:00Z', null),
+      (99, 'succeeded', '2026-12-14T10:00:00Z', '2026-12-14T10:00:01Z');
+  `);
 }
 
 /** Les transactions ouvertes, dans l'ordre, avec leur mode : ce que les tests vérifient. */

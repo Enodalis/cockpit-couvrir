@@ -1,7 +1,9 @@
 // Couche service : les vérifications du lot 6, que la propriétaire lance sur la vraie base.
 //  - `verifierReleve` (critère 2) compare le dernier relevé à des comptes faits à la main, arrêtés à l'instant du
 //    relevé ; seul « égal » ou « différent » sort, jamais une valeur ;
-//  - `verifierRole` (critère 1) dit chaque essai du rôle conforme quand son issue est celle attendue.
+//  - `verifierRole` (critère 1) dit chaque essai du rôle conforme quand son issue est celle attendue : un refus ne
+//    compte que s'il a le code attendu (42501, droits insuffisants), tout autre code laisse l'essai « indéterminé » ;
+//    aucune vue du schéma `cockpit` ne doit avoir de colonne d'e-mail.
 
 import type { BornesDuControle, ComptesALaMain, ControleDesComptes } from "@/data/controle-des-comptes";
 import type { ControleDuRole, IssueDEssai } from "@/data/controle-du-role";
@@ -16,9 +18,21 @@ export type VerificationDuReleve =
   | { etat: "non_branchee" }
   | { etat: "verifie"; faitLe: string; chiffres: ChiffreVerifie[] };
 
+/** Ce qu'un essai, ou le rôle entier, prouve. */
+export type Verdict = "conforme" | "non_conforme" | "indetermine";
+
+export type EssaiVerifie = Omit<IssueDEssai, "refusConformes"> & { verdict: Verdict };
+
 export type VerificationDuRole =
   | { etat: "non_branchee" }
-  | { etat: "verifie"; conforme: boolean; essais: (IssueDEssai & { conforme: boolean })[] };
+  | { etat: "verifie"; verdict: Verdict; essais: EssaiVerifie[]; aucuneColonneDEmail: boolean | null };
+
+/** Le verdict d'un essai : son issue attendue, et pour un refus attendu, un code qui le prouve. */
+export function verdictDeLEssai({ attendu, issue, code, refusConformes }: IssueDEssai): Verdict {
+  if (issue !== attendu) return "non_conforme";
+  if (issue === "acceptée") return "conforme";
+  return code !== null && refusConformes.includes(code) ? "conforme" : "indetermine";
+}
 
 const JOUR = 86_400_000;
 
@@ -76,8 +90,18 @@ export function creerServiceVerification({
     },
     async verifierRole() {
       if (!controleDuRole) return { etat: "non_branchee" };
-      const essais = (await controleDuRole.essayer()).map((e) => ({ ...e, conforme: e.issue === e.attendu }));
-      return { etat: "verifie", conforme: essais.every((e) => e.conforme), essais };
+      const { essais: issues, aucuneColonneDEmail } = await controleDuRole.essayer();
+      const essais = issues.map(({ refusConformes, ...e }) => ({
+        ...e,
+        verdict: verdictDeLEssai({ ...e, refusConformes }),
+      }));
+      const verdicts = [...essais.map((e) => e.verdict), aucuneColonneDEmail === null ? "indetermine" : aucuneColonneDEmail ? "conforme" : "non_conforme"];
+      const verdict: Verdict = verdicts.includes("non_conforme")
+        ? "non_conforme"
+        : verdicts.includes("indetermine")
+          ? "indetermine"
+          : "conforme";
+      return { etat: "verifie", verdict, essais, aucuneColonneDEmail };
     },
   };
 }

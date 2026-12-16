@@ -37,15 +37,15 @@ export const MOTIFS_D_ECHEC_METEO: readonly MotifDEchecMeteo[] = ["delai", "erre
 
 /** L'ordre fixe des tâches connues ; une tâche inconnue vient après, par nom. */
 const ORDRE_DES_TACHES = [
-  "meteo-receptions",
-  "recommandations-passes",
-  "notifications-passes",
-  "alerte-controle",
-  "meteo-purge",
-  "notifications-purge",
-  "erreurs-purge",
-  "alerte-purge-journal",
-  "auth-audit-purge",
+  "reception-meteo",
+  "calcul-conseils",
+  "envoi-rappels",
+  "veille-reception",
+  "purge-cache",
+  "purge-envois",
+  "purge-erreurs",
+  "nettoyage-journal",
+  "rotation-journaux",
 ];
 
 const enParis = (options: Intl.DateTimeFormatOptions) =>
@@ -116,9 +116,10 @@ export function calculerSante(l: LignesSante, faitLe: string): SanteEnregistree 
   };
 
   const joursDErreurs = new Set(joursAvant(aujourdhui, ERREURS_RECOPIEES_JOURS));
+  // Une erreur sans version n'a pas d'environnement connu : elle n'est pas comptée.
   const erreurs = l.erreurs
     .map((e) => {
-      const [version, environnement] = e.versionApp.split("+");
+      const [version, environnement] = (e.versionApp ?? "").split("+");
       return { jour: jourDeParis(e.recuLe), version, environnement, plateforme: e.plateforme, origine: e.origine };
     })
     .filter((e) => e.environnement === ENVIRONNEMENT_COMPTE && joursDErreurs.has(e.jour));
@@ -150,7 +151,7 @@ export function calculerSante(l: LignesSante, faitLe: string): SanteEnregistree 
     return {
       nom: t.nom,
       planification: t.planification,
-      appelleUneFonction: /\bnet\.http_post\b/.test(t.commande),
+      appelleUneFonction: t.appelleUneFonction,
       passages: passages.length,
       echecs: echecs.length,
       dernierPassage: dernier ? momentDeParis(dernier.debutLe) : null,

@@ -9,3 +9,15 @@ export function maintenantAParis(): string {
   // Le format suédois écrit les dates en AAAA-MM-JJ HH:MM:SS.
   return new Date().toLocaleString("sv-SE", { timeZone: "Europe/Paris" }).replace(" ", "T");
 }
+
+/**
+ * Un minuteur réel : `echeance` se résout au bout de `ms` millisecondes, `arreter` l'annule. Les services le reçoivent
+ * de container.ts, comme l'heure.
+ */
+export function minuteur(ms: number): { echeance: Promise<void>; arreter(): void } {
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  const echeance = new Promise<void>((resoudre) => {
+    minuterie = setTimeout(resoudre, ms);
+  });
+  return { echeance, arreter: () => clearTimeout(minuterie) };
+}

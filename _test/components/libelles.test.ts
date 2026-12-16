@@ -6,6 +6,7 @@ import {
   COULEURS_DES_SORTES,
   couleurDeGrammage,
   nomDeGrammage,
+  nomDeTache,
   titreDeLOnglet,
 } from "@/components/libelles";
 
@@ -62,5 +63,18 @@ describe("le nom d'un grammage, sur l'axe des graphiques de grammages", () => {
       expect(nomDeGrammage(g)).not.toMatch(/ /);
     }
     expect(nomDeGrammage("polaire")).toBe("Polaire");
+  });
+});
+
+describe("le nom d'une tâche planifiée", () => {
+  it("nomme en clair les tâches connues", () => {
+    expect(nomDeTache("reception-meteo")).toBe("Réception de la météo");
+    expect(nomDeTache("purge-envois")).toBe("Purge des envois");
+  });
+
+  it("rend lisible le nom technique d'une tâche inconnue : tirets et soulignés en espaces, une majuscule", () => {
+    expect(nomDeTache("tache-inconnue")).toBe("Tache inconnue");
+    expect(nomDeTache("ma_tache-du__soir")).toBe("Ma tache du soir");
+    expect(nomDeTache("tache-99")).toBe("Tache 99");
   });
 });

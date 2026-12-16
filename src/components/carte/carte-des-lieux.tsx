@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { HAUTEUR, LARGEUR } from "./projection";
 
 /** Un point déjà placé : `x` et `y` en pourcentage de la carte. */
-export type PointPlace = { nom: string; lieux: number; x: number; y: number };
+/** Un point de la carte : `codeInsee` le distingue d'une commune homonyme. */
+export type PointPlace = { codeInsee: string; nom: string; lieux: number; x: number; y: number };
 
 type Vue = { echelle: number; tx: number; ty: number };
 
@@ -119,7 +120,7 @@ export function CarteDesLieux({ contour, points }: { contour: string; points: Po
           </svg>
           {points.map((p) => (
             <span
-              key={p.nom}
+              key={p.codeInsee}
               role="img"
               aria-label={libelle(p)}
               className="absolute cursor-pointer rounded-full border-2 border-nuit-carte bg-serie-1"
