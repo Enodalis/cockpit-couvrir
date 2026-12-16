@@ -44,22 +44,30 @@ describe("pnpm releve, de bout en bout", () => {
   // Sous Windows, le fichier de base reste verrouillé un instant après sa fermeture : la suppression réessaie.
   afterAll(() => rmSync(dossier, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
 
-  it("ouvre la base de COCKPIT_DB_URL, la met à jour et répond", async () => {
+  it("relève le jeu fictif dans la base de COCKPIT_DB_URL et répond", async () => {
     const fichier = path.join(dossier, "cockpit.db");
     const url = pathToFileURL(fichier).href;
     const tsx = path.join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
     const { stdout } = await promisify(execFile)(process.execPath, [tsx, "src/cli/releve.ts"], {
       env: { ...process.env, COCKPIT_DB_URL: url },
     });
-    expect(JSON.parse(stdout)).toEqual({ sources: [] });
+    const reponse = JSON.parse(stdout);
+    expect(reponse.sources).toEqual([{ nom: "app", etat: "relevée" }]);
+    expect(reponse.faitLe).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
 
     // La base est relue dans un processus à part : sous Windows, un client libsql ouvert ici garderait le fichier
     // verrouillé jusqu'à la fin des tests, et le dossier temporaire ne pourrait pas être supprimé.
     const lecture = `import("@libsql/client").then(async ({ createClient }) => {
-      const r = await createClient({ url: ${JSON.stringify(url)} }).execute("SELECT version FROM schema_version");
-      process.stdout.write(String(r.rows[0].version));
+      const base = createClient({ url: ${JSON.stringify(url)} });
+      const version = await base.execute("SELECT version FROM schema_version");
+      const audience = await base.execute("SELECT utilisateurs FROM audience");
+      process.stdout.write(JSON.stringify({ version: version.rows[0].version, audience: audience.rows.length,
+        utilisateurs: audience.rows[0].utilisateurs }));
     })`;
-    const { stdout: version } = await promisify(execFile)(process.execPath, ["-e", lecture]);
-    expect(Number(version)).toBe(MIGRATIONS.length);
+    const { stdout: lu } = await promisify(execFile)(process.execPath, ["-e", lecture]);
+    const etat = JSON.parse(lu);
+    expect(etat.version).toBe(MIGRATIONS.length);
+    expect(etat.audience).toBe(1);
+    expect(etat.utilisateurs).toBeGreaterThan(100);
   }, 30_000);
 });

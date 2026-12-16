@@ -26,4 +26,18 @@ describe("les migrations de la base du cockpit", () => {
     const colonnes = await base.execute("SELECT name FROM pragma_table_info('releves')");
     expect(colonnes.rows.map((r) => r.name)).toEqual(["id", "fait_le"]);
   });
+
+  it("créent la table de l'audience, rattachée à son relevé, sans colonne qui désigne un utilisateur", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = await base.execute("SELECT name FROM pragma_table_info('audience')");
+    expect(colonnes.rows.map((r) => r.name)).toEqual([
+      "releve_id",
+      "utilisateurs",
+      "utilisateurs_actifs",
+      "chevaux",
+      "utilisateurs_notifs_actives",
+      "notifications_envoyees",
+    ]);
+  });
 });
