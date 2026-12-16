@@ -3,7 +3,11 @@
 // types (sauf container.ts), ni React ni Next ; la couche données n'importe aucune couche au-dessus.
 import path from "node:path";
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Le premier passage d'ESLint charge toute sa configuration (règles Next, TypeScript) : plusieurs secondes, davantage
+// quand d'autres tests lourds tournent en parallèle. Le délai par défaut de 5 s le faisait échouer par intermittence.
+vi.setConfig({ testTimeout: 60_000 });
 
 const eslint = new ESLint({ cwd: process.cwd() });
 
