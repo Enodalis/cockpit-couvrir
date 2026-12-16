@@ -1,7 +1,7 @@
 // Présentation : la mise en forme de l'évolution (lot 4). La variation s'écrit toujours en chiffre, avec la précision
 // utile : un entier pour un compte, une décimale pour une part (en points) et pour un rapport.
 import { describe, expect, it } from "vitest";
-import { ecrireVariation, jourCourt, periodeEnClair } from "@/components/format";
+import { ecrireVariation, jourCourt } from "@/components/format";
 
 /** Espaces insécables ramenés à des espaces ordinaires. */
 const net = (s: string | null) => (s ?? "").replace(/[\u00a0\u202f]/g, " ");
@@ -48,10 +48,5 @@ describe("les jours de l'évolution", () => {
   it("s'écrivent en français", () => {
     expect(jourCourt("2026-12-06")).toBe("6 déc.");
     expect(jourCourt("2026-09-17")).toBe("17 sept.");
-  });
-
-  it("disent la période d'une option du choix", () => {
-    expect(periodeEnClair("2026-12-09", "2026-12-15")).toBe("du 9 au 15 déc.");
-    expect(periodeEnClair("2026-11-16", "2026-12-15")).toBe("du 16 nov. au 15 déc.");
   });
 });

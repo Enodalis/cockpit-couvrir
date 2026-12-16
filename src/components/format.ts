@@ -27,12 +27,6 @@ export function jourCourt(jour: string): string {
   return `${Number(quantieme)} ${MOIS[Number(mois) - 1]}`;
 }
 
-/** La période d'une option du choix : « du 9 au 15 déc. », « du 16 nov. au 15 déc. ». */
-export function periodeEnClair(du: string, au: string): string {
-  const memeMois = du.slice(0, 7) === au.slice(0, 7);
-  return `du ${memeMois ? Number(du.slice(8, 10)) : jourCourt(du)} au ${jourCourt(au)}`;
-}
-
 /** Ce que mesure un chiffre, pour écrire sa variation (voir le service d'évolution). */
 type NatureDuChiffre = "compte" | "part" | "rapport";
 

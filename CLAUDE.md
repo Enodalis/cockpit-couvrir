@@ -14,7 +14,7 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1 à 5 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
+État : socle, lots 1 à 5 et 10 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
 `container.ts`, jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
@@ -22,8 +22,9 @@ relevé, le bloc Audience et le bloc Monétisation (dont la carte des lieux et l
 « aucun relevé ». La carte (`src/components/carte/`) projette le contour IGN de la métropole côté serveur et pose les
 points en HTML par-dessus ; elle se zoome (boutons, pincement, glisser) sans grossir les points. Les graphiques (`graphique-barres.tsx`,
 Recharts) sont immobiles et portent leurs valeurs en texte pour le lecteur d'écran ; les tests lisent ce texte, car
-Recharts ne dessine rien sous jsdom. L'évolution (lot 4) : un choix de période (7, 30 ou 90 jours, `?periode=30` dans
-l'adresse) règle le tracé et la variation de chaque carte `Chiffre`, jamais sa valeur ; `src/services/evolution.ts`
+Recharts ne dessine rien sous jsdom. L'évolution (lot 4) : un sélecteur de période aligné à droite (segments 7, 30 ou
+90 jours, shadcn `ToggleGroup`, `?periode=30` dans l'adresse ; une ligne dit quand l'historique commence après le début
+de la période) règle le tracé et la variation de chaque carte `Chiffre`, jamais sa valeur ; `src/services/evolution.ts`
 garde un point par jour (son dernier relevé, jour à l'heure de Paris : `src/lib/horloge.ts`), l'historique commence au
 tout premier relevé. `pnpm releve:historique` écrit 90 jours de relevés tirés du jeu fictif dans une base vide. La santé technique (lot 5) :
 le relevé isole ses sources (`src/services/releve.ts` : la base de l'app, et la sauvegarde, non branchée jusqu'au lot
@@ -36,11 +37,23 @@ dernières valeurs, et chaque carte, graphique ou tableau qui en vient porte sa 
 variation. Le SQL de la santé vit dans `src/data/depot-sante.ts`, le jeu fictif de la santé dans
 `src/data/fictif/sante-fictive.ts` (tiré jour par jour : deux relevés voient le même passé).
 
+**Deux modes** (lot 10), choisis par `COCKPIT_MODE` (lu dans `src/data/configuration.ts`) : la **démonstration** par
+défaut, la **version personnelle** seulement avec exactement `COCKPIT_MODE=personnel`. `src/services/mode.ts` dit ce que
+le mode change : en démonstration, le relevé ne branche que le jeu fictif (la vraie source n'est jamais construite),
+l'en-tête porte « Couvrir or not · démonstration » et la mention « Données fictives : les chiffres sont générés. »,
+l'état « aucun relevé » dit que la base de démonstration n'est pas remplie, et la base est **fixe** : 90 jours remplis une
+fois par `pnpm releve:historique`, jamais relevés ensuite, donc jamais d'état « relevé en retard » (`baseFixe` dans
+`src/services/etat-des-sources.ts`). Le jeu fictif montre une app en lancement : sortie 105 jours avant le relevé,
+quelques testeurs la première semaine, puis des inscriptions qui s'accélèrent jusqu'à 248 comptes ; rien n'est daté
+avant la création de son compte. La démonstration tourne sur Vercel avec une base Turso : `src/data/base.ts` ouvre une
+adresse distante (`libsql://`, `https://`, `wss://`) avec `@libsql/client/web`, sans module natif, et un fichier avec
+le client natif, chargé à la demande.
+
 ## Commandes
 
 ```bash
 pnpm install
-pnpm dev            # http://127.0.0.1:3000, sur la machine seulement
+pnpm dev            # http://127.0.0.1:3000, sur la machine seulement (démonstration, sauf COCKPIT_MODE=personnel)
 pnpm build
 pnpm lint           # ESLint 10 : règles Next + les règles d'import des trois couches
 pnpm test           # Vitest, passage unique
@@ -66,8 +79,8 @@ Trois couches ; les dépendances vont de la présentation vers les données, et 
 
 - `src/services/container.ts` est le seul point de branchement : il ouvre la base, choisit les sources et passe
   l'horloge (`src/lib/horloge.ts`) aux services.
-- Un seul client `@libsql/client` pour les deux bases : un fichier SQLite ou une adresse Turso, selon
-  `COCKPIT_DB_URL`. Les migrations sont numérotées dans `src/data/schema.ts` (version dans la table
+- Un seul pilote libsql pour les deux bases : un fichier SQLite (client natif) ou une adresse Turso (client web),
+  selon `COCKPIT_DB_URL`. Les migrations sont numérotées dans `src/data/schema.ts` (version dans la table
   `schema_version`) : on en ajoute une, on ne modifie jamais une migration livrée.
 - Le thème : `src/app/globals.css`, jetons du design system dans `:root` et utilitaires dans `@theme inline`
   (Tailwind 4, sans `tailwind.config.js`). `_test/app/theme.test.ts` vérifie que chaque jeton décrit dans le design

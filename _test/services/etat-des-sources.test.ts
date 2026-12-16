@@ -117,9 +117,38 @@ describe("l'état de l'écran", () => {
       }),
     ).toEqual({ etat: "en_retard", dernierReleve: "2026-12-14T06:00:00" });
   });
+
+  it("en démonstration, base fixe, n'est jamais en retard : la date reste celle du relevé figé", () => {
+    const fige = { dernierReleve: "2026-12-15T06:00:00", sources: aJour, ...REGLAGES, baseFixe: true };
+    expect(etatDeLEcran({ ...fige, maintenant: "2026-12-16T09:00:00" })).toEqual({ etat: "a_jour" });
+    expect(etatDeLEcran({ ...fige, maintenant: "2027-06-01T09:00:00" })).toEqual({ etat: "a_jour" });
+    // Sans relevé, la base de démonstration n'est pas remplie : l'écran le dit toujours.
+    expect(etatDeLEcran({ ...fige, dernierReleve: null, maintenant: "2026-12-16T09:00:00" })).toEqual({ etat: "aucun_releve" });
+  });
+
+  it("en démonstration, dit encore une source en échec dans le relevé figé", () => {
+    const sources = { app: { etat: "en_echec" as const, depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00" } };
+    expect(
+      etatDeLEcran({ dernierReleve: "2026-12-15T06:00:00", sources, maintenant: "2027-01-10T09:00:00", ...REGLAGES, baseFixe: true }),
+    ).toEqual({ etat: "source_en_echec", source: "app", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00", autresAJour: false });
+  });
 });
 
 describe("la vue de l'écran", () => {
+  it("en démonstration, base fixe, ne dit pas le relevé en retard des semaines plus tard", async () => {
+    const depot = creerDepotEnMemoire();
+    await depot.enregistrer("2026-12-15T06:00:00", {
+      ...avecAudience(AUDIENCE),
+      etats: [
+        { source: "app", etat: "relevee", message: null },
+        { source: "sauvegarde", etat: "non_branchee", message: null },
+      ],
+    });
+    const reglages = { maintenant: () => "2027-01-20T09:00:00", ...REGLAGES };
+    expect((await creerServiceEcran(depot, { ...reglages, baseFixe: true }).lire()).etat).toEqual({ etat: "a_jour" });
+    expect((await creerServiceEcran(depot, reglages).lire()).etat).toEqual({ etat: "en_retard", dernierReleve: "2026-12-15T06:00:00" });
+  });
+
   it("étant donné une source qui a échoué pendant le relevé, dit laquelle, depuis quand, et la date de ses chiffres", async () => {
     const depot = creerDepotEnMemoire();
     await depot.enregistrer("2026-12-14T06:00:00", {
