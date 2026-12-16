@@ -163,6 +163,7 @@ tolérance qu'on lui accorde.
 | `Checkbox` | Case déclarative, dans un formulaire |
 | `Radio` | Jamais employé nu : base de `ChoixVisible` |
 | `Switch` | Jamais employé nu : base de l'`Interrupteur` |
+| `ToggleGroup` | Jamais employé nu : base du sélecteur de période (voir « L'écran du cockpit ») |
 | `Modal` | Feuille de bas d'écran |
 | `List` | Liste |
 
@@ -254,8 +255,9 @@ tolérance qu'on lui accorde.
   sans l'annoncer comme la référence.
 - **Accessibilité** : chaque option est un radio (libellé, aide en description, état coché) ; le groupe est un
   `radiogroup` annoncé avec son libellé.
-- **Ne jamais** : un segment horizontal, une feuille pour 2 ou 3 valeurs, un groupe sans valeur cochée, un
-  libellé tronqué, une couleur de l'échelle sur le disque.
+- **Ne jamais** : un segment horizontal (une seule exception, le sélecteur de période de l'écran du cockpit), une
+  feuille pour 2 ou 3 valeurs, un groupe sans valeur cochée, un libellé tronqué, une couleur de l'échelle sur le
+  disque.
 
 ### `Interrupteur`
 
@@ -387,17 +389,31 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 - **En-tête** : un `SurTitre` (le nom du produit), le titre de l'écran (Archivo 700, 27), et à droite — dessous sur
   le téléphone — **la date du dernier relevé** (Inter 14, `brume`, l'heure en `foin`) : « Dernier relevé le 15 déc. à
   **06:00** ». Elle vaut pour tous les chiffres de l'écran.
-- **Choix de période** (lot 4) : un `ChoixVisible` sous l'en-tête, 24 au-dessus, une colonne de large sur PC.
-  Libellé du groupe « Période des évolutions » (Inter 500, 14, `foin`) ; options « 7 jours », « 30 jours » (le
-  défaut), « 90 jours », chacune avec ses dates en aide (« du 16 nov. au 15 déc. »). Quand l'historique commence
-  après le début d'une période, l'aide de cette option le dit à la place des dates : « l'historique commence le
-  **6 déc.** ». La période règle **le tracé et la variation** des cartes `Chiffre`, jamais leur valeur ni la
-  fenêtre d'un chiffre « sur 30 jours » ; les graphiques de répartition et la carte restent au dernier relevé. Elle
-  se garde dans l'adresse (`?periode=30`).
+- **En démonstration** (lot 10) : le `SurTitre` nomme la version, « Couvrir or not · démonstration », et 8 sous le
+  titre vient **la mention** : « **Données fictives** : les chiffres sont générés. » (Inter 400, 14, `brume`, le
+  fragment « Données fictives » en `foin`). Elle vaut pour tous les chiffres, comme la date du dernier relevé : sur
+  PC, la date est sur sa ligne, à droite ; sur le téléphone, dessous. Puis, 4 dessous, un `LienTexte` « Voir le
+  code » vers le dépôt public. La mention n'est pas un état de l'écran : ni bloc, ni couleur, ni icône, jamais sur
+  une carte. Le titre de l'onglet suit : « Cockpit · démonstration · Couvrir or not ». La démonstration n'a pas de
+  « Relever maintenant ».
+- **Sélecteur de période** (lot 4, revu au lot 10) : sous l'en-tête, 24 au-dessus, une colonne de large sur PC, toute
+  la largeur sur le téléphone. Libellé du groupe « Période des évolutions » (Inter 500, 14, `foin`), 8 dessous ;
+  puis **trois segments côte à côte**, « 7 jours », « 30 jours » (le défaut), « 90 jours » : un cadre de 1
+  `nuit-trait`, arrondi 8, segments de largeur égale séparés d'un filet 1 `nuit-trait`, 44 de haut au moins,
+  libellés en Archivo 600, 16, `foin` ; le segment actif est plein, fond `foin`, libellé `nuit`. Pressé 0,7 ; focus
+  contour 3 `brume` décalé de 2 ; annoncé comme un groupe de radios, avec son libellé. **Exception au
+  `ChoixVisible`**, qui interdit le segment horizontal : elle vaut pour ce sélecteur seul. Les options ne portent
+  pas de dates. Quand l'historique commence après le début de la période choisie, une ligne le dit une fois, 8 sous
+  les segments (Inter 14, `brume`, la date en `foin`) : « L'historique commence le **6 déc.** » ; sinon, aucune
+  ligne. La période règle **le tracé et la variation** des cartes `Chiffre`, jamais leur valeur ni la fenêtre d'un
+  chiffre « sur 30 jours » ; les graphiques de répartition et la carte restent au dernier relevé. Elle se garde dans
+  l'adresse (`?periode=30`).
 - **Blocs** dans un ordre fixe, chacun sous son titre (Archivo 600, 18, 32 au-dessus, 12 dessous), ses chiffres
   regroupés par thème (voir « Grille »).
 - **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois.
-  - **Aucun relevé** : « Aucun relevé pour l'instant. » · « Lancez **pnpm releve** pour faire le premier. »
+  - **Aucun relevé** : « Aucun relevé pour l'instant. » · « Lancez **pnpm releve** pour faire le premier. » En
+    démonstration, sans recours : « Aucun relevé pour l'instant. » · « La base de démonstration n'a pas encore été
+    remplie. »
   - **Relevé en retard** : « Le relevé du jour n'a pas tourné. » · « Dernier relevé le 14 déc. à **06:00**. »,
     puis le geste qui le relance, en `Button` calme, quand il existe.
   - **Source en échec** : « L'App Store n'a pas répondu. » · « Ses chiffres datent du 13 déc. à **06:00** ; les

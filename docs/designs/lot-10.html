@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 10 · Publier la démonstration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md) — aucun jeton ajouté ; deux ajouts validés : la mention de démonstration et le sélecteur de période */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --foin:#EDE4D2; --brume:#96A3AF;
+    --serie-1:#4A7FB8; --serie-2:#E6C85A; --serie-3:#D9614A; --serie-4:#9CC8E6;
+    --froid:#4A7FB8; --tiede:#9CC8E6; --adapte:#E4DAC6; --bien-chaud:#E6C85A; --trop-chaud:#D9614A;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .statut { display:inline-block; margin-left:8px; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); font-weight:500; }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:960px; }
+  .composants code, ul.notes code { color:var(--foin); font-size:13px; }
+  ul.notes { margin:8px 0 0 18px; color:var(--brume); font-size:14px; max-width:960px; }
+  ul.notes li { margin-bottom:4px; }
+
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .cadre .explication { font-size:14px; color:var(--brume); padding:12px 16px 16px; border-top:1px dashed var(--nuit-trait); }
+
+  /* En-tête de l'écran, avec la mention de démonstration */
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .ligne-mention { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 16px; margin-top:8px; }
+  .mention, .date-releve { font-size:14px; color:var(--brume); position:relative; }
+  .mention b, .date-releve b, .historique b, .note b, .sous b { color:var(--foin); font-weight:400; }
+  .lien-texte { display:inline-flex; align-items:center; min-height:44px; padding:0 8px; margin-left:-8px; font-size:16px; font-weight:500; color:var(--foin); text-decoration:underline; text-underline-offset:3px; position:relative; }
+
+  /* Sélecteur de période — shadcn ToggleGroup, segments côte à côte */
+  .periode { margin-top:24px; position:relative; }
+  .cadre-pc .periode { width:calc((100% - 32px) / 3); }
+  .periode .libelle-groupe { font-size:14px; font-weight:500; color:var(--foin); margin-bottom:8px; }
+  .segments { display:grid; grid-template-columns:repeat(3, 1fr); border:1px solid var(--nuit-trait); border-radius:8px; overflow:hidden; }
+  .segment { min-height:44px; display:grid; place-items:center; font-family:Archivo; font-weight:600; font-size:16px; letter-spacing:-0.02em; color:var(--foin); background:transparent; border:0; border-left:1px solid var(--nuit-trait); font-variant-numeric:tabular-nums; }
+  .segment:first-child { border-left:0; }
+  .segment.actif { background:var(--foin); color:var(--nuit); }
+  .historique { font-size:14px; color:var(--brume); margin-top:8px; }
+
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g2 { grid-template-columns:repeat(2, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+  .espace { margin-top:16px; }
+
+  /* Chiffre — shadcn Card, avec son tracé (lot 4) */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; position:relative; }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .ligne-valeur { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:8px; }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+  .chiffre .absent { font-size:16px; font-weight:500; color:var(--brume); margin-top:12px; }
+  .chiffre .note { font-size:14px; line-height:1.35; color:var(--brume); margin-top:auto; padding-top:8px; }
+  .trace { display:block; flex:none; width:136px; height:40px; overflow:visible; }
+
+  /* Graphiques — shadcn ChartContainer + Recharts */
+  .graphique { background:var(--nuit-carte); border-radius:10px; padding:16px; position:relative; }
+  .graphique h3 { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+  .graphique svg { display:block; width:100%; height:auto; overflow:visible; margin-top:12px; }
+  .legende { display:flex; gap:16px; flex-wrap:wrap; font-size:14px; color:var(--brume); margin-top:8px; }
+  .legende span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .axe { font-family:Archivo; font-size:12px; fill:var(--brume); font-variant-numeric:tabular-nums; }
+  .etiq { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+
+  /* Tableaux — shadcn Table, repliés en lignes sur le téléphone */
+  .tableau { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  .tableau th { text-align:left; font-weight:500; color:var(--brume); padding:0 12px 8px 0; }
+  .tableau td { padding:8px 12px 8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); vertical-align:top; }
+  .tableau tr:first-child td { border-top:0; }
+  .tableau thead + tbody tr:first-child td { border-top:1px solid var(--nuit-trait); }
+  .tableau .nom { color:var(--foin); }
+  .tableau b { color:var(--foin); font-weight:400; }
+  .tableau .n { text-align:right; font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; padding-right:0; }
+  .tableau th.n { font-family:Inter; font-weight:500; color:var(--brume); }
+  .tableau .part { text-align:right; font-variant-numeric:tabular-nums; width:56px; padding-right:0; }
+  .tableau.marques td { padding:6px 0; }
+  .tableau.marques td.n { width:56px; }
+  .lignes { margin-top:12px; font-size:14px; }
+  .lignes > div { padding:8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); }
+  .lignes > div:first-child { border-top:0; }
+  .lignes .nom { color:var(--foin); }
+  .lignes b { color:var(--foin); font-weight:400; }
+  .avertissement { font-size:14px; color:var(--brume); margin-top:12px; }
+
+  /* La carte des lieux (lot 3) */
+  .fenetre-carte { position:relative; overflow:hidden; margin-top:12px; aspect-ratio:620/610; border-radius:8px; }
+  .fenetre-carte svg { margin-top:0 !important; position:absolute; inset:0; width:100%; height:100%; }
+  .point { position:absolute; border-radius:999px; background:var(--serie-1); border:2px solid var(--nuit-carte); transform:translate(-50%,-50%); }
+  .zoom { display:flex; justify-content:flex-end; gap:12px; margin-top:12px; }
+  .bouton-calme { height:44px; width:44px; display:grid; place-items:center; border:1px solid var(--nuit-trait); border-radius:8px; color:var(--foin); font:600 20px Archivo; }
+
+  /* EtatDegrade — shadcn Alert */
+  .etat-degrade { background:var(--nuit-haute); border-radius:10px; padding:12px 16px; margin-top:32px; position:relative; }
+  .etat-degrade .p1 { font-size:16px; color:var(--foin); }
+  .etat-degrade .p2 { font-size:14px; color:var(--brume); margin-top:4px; }
+  .etat-degrade .p2 b { color:var(--foin); font-weight:400; }
+
+  .etats { display:flex; flex-wrap:wrap; gap:32px; margin-top:24px; align-items:flex-start; }
+
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; }
+  .annot::before { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; white-space:nowrap; z-index:1; text-transform:none; letter-spacing:normal; font-weight:400; font-family:Inter; }
+  .annot.dessous::before { top:auto; bottom:-22px; }
+  .annot.a-gauche::before { right:auto; left:6px; }
+  .annot.a-droite::before { right:auto; left:calc(100% + 12px); top:50%; transform:translateY(-50%); }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 10 · maquette validée</p>
+  <h1 class="planche">Publier la démonstration</h1>
+  <p class="texte-2" style="max-width:900px;margin-top:8px">La démonstration en ligne montre <span class="fort">le même écran</span> que la version personnelle, rempli par le
+  <span class="fort">jeu fictif</span>, avec la <span class="fort">mention « données fictives »</span>. Le lot change aussi, pour les deux versions, le choix de période :
+  un <span class="fort">sélecteur horizontal</span>. Valeurs du jeu fictif ; dernier relevé le 15 déc. Les pointillés nomment le composant.</p>
+  <ul class="notes">
+    <li><b class="fort">La mention</b> : « <b class="fort">Données fictives</b> : les chiffres sont générés. », dans l'en-tête, sous le titre, en Inter 14 <code>brume</code>, le fragment
+      en <code>foin</code>. Elle vaut pour tous les chiffres, comme la date du dernier relevé : elle se dit une fois, au même endroit, jamais sur une carte.
+      Sur PC, la date est sur sa ligne, à droite ; sur le téléphone, dessous. Ni couleur, ni icône, ni bloc.</li>
+    <li><b class="fort">Le sur-titre</b> nomme la version : « Couvrir or not · démonstration » ; le titre de l'onglet : « Cockpit · démonstration · Couvrir or not ».
+      Sous la mention, un <code>LienTexte</code> « Voir le code » renvoie au dépôt public.</li>
+    <li><b class="fort">Le sélecteur de période</b> (exception au <code>ChoixVisible</code>, validée) : « 7 jours · 30 jours · 90 jours » sur une ligne, en segments de 44 de haut,
+      la période active pleine en <code>foin</code>. Les dates sous chaque option disparaissent. Quand l'historique commence après le début de la période choisie, une ligne
+      <code>brume</code> sous le sélecteur le dit, une fois : « L'historique commence le <b class="fort">6 déc.</b> » (section 2).</li>
+    <li><b class="fort">En démonstration</b> : pas de « Relever maintenant » (un visiteur n'écrit pas dans la base), et l'état « aucun relevé » dit
+      « La base de démonstration n'a pas encore été remplie. » (section 3). Le reste de l'écran est celui des lots 1 à 5, sans changement.</li>
+  </ul>
+  <p class="composants">Composants : la mention est un paragraphe de l'en-tête (texte seul) ; le lien en <code>LienTexte</code> ; sur-titres en <code>SurTitre</code> ;
+  le sélecteur en shadcn <code>ToggleGroup</code> (à ajouter, habillé aux jetons) ; chiffres en <code>Chiffre</code> (shadcn <code>Card</code>) avec leur tracé ; graphiques
+  shadcn <code>ChartContainer</code> + Recharts <code>BarChart</code> ; marques et tâches en shadcn <code>Table</code> ; zoom de la carte en <code>Button</code> calme ;
+  états en <code>EtatDegrade</code> (shadcn <code>Alert</code>).</p>
+
+  <h2 class="section">1 · L'écran de la démonstration</h2>
+  <p class="texte-2" style="max-width:900px">L'écran entier, 30 jours choisis, les trois blocs tels qu'ils sont livrés.</p>
+  <div class="cadres" id="ecran-demo"></div>
+
+  <h2 class="section">2 · Le sélecteur de période <span class="statut">exception validée</span></h2>
+  <p class="texte-2" style="max-width:900px">Au téléphone, avec la première carte du bloc Audience : la période règle son tracé et sa variation, jamais sa valeur.
+  À droite, dix relevés seulement (du 6 au 15 déc.) et 30 jours choisis : la ligne sous le sélecteur le dit une fois, chaque variation part du premier jour connu.</p>
+  <div class="etats" id="selecteur"></div>
+
+  <h2 class="section">3 · La mention avec les états de l'écran</h2>
+  <p class="texte-2" style="max-width:900px">Au téléphone, où la place manque le plus. La mention reste dans l'en-tête quel que soit l'état ; l'<code>EtatDegrade</code> vient dessous, seul.</p>
+  <div class="etats" id="etats-ecran"></div>
+
+  <h2 class="section">4 · Options écartées</h2>
+  <p class="texte-2" style="max-width:900px">Pour mémoire, au téléphone.</p>
+  <div class="etats" id="ecartees"></div>
+</div>
+
+<script>
+const CONTOUR = "M504.3,231.8L503.5,232.3L501.7,232.4L500.0,231.8L498.5,232.5L499.0,234.8L497.9,235.1L496.7,235.9L496.6,237.5L495.8,237.5L495.5,238.6L494.5,239.3L494.2,240.2L495.8,240.4L498.8,239.9L499.5,239.4L501.0,240.1L501.5,241.0L500.9,242.0L499.7,242.8L498.8,243.9L496.8,244.3L497.3,246.8L496.7,247.6L494.4,249.3L493.4,251.5L491.1,253.5L489.6,254.1L488.7,254.7L488.7,255.7L487.8,255.8L486.7,257.1L487.6,258.2L487.1,258.7L485.5,259.4L484.4,261.1L482.8,261.5L481.8,262.1L479.8,262.7L479.0,262.5L477.0,264.8L476.4,265.1L477.7,267.4L477.5,269.6L476.8,270.7L476.5,272.5L477.4,273.3L476.1,275.2L474.9,275.6L474.8,276.2L472.9,277.7L470.5,278.9L468.2,281.4L466.1,283.4L464.2,284.8L463.6,285.6L464.6,286.7L465.4,287.4L463.6,289.4L463.0,291.1L462.1,292.1L462.6,293.4L461.7,294.9L463.1,295.3L465.9,297.7L464.0,300.8L463.9,301.9L463.2,302.5L464.1,304.4L463.2,305.2L462.7,304.7L460.5,305.2L459.2,306.2L458.3,306.4L457.7,307.6L458.8,308.2L457.4,311.3L458.5,310.7L461.0,310.9L461.2,310.2L462.8,310.2L464.2,310.9L466.1,309.8L466.6,308.7L468.6,307.0L470.2,306.5L471.5,304.9L471.4,304.2L469.8,304.6L468.6,302.9L469.0,301.5L470.2,298.8L471.3,297.8L472.9,297.5L473.4,298.5L474.7,299.3L475.6,298.2L477.8,297.4L478.4,296.3L479.6,295.5L480.9,296.1L482.6,295.7L484.5,295.5L488.0,295.4L490.7,296.2L491.3,296.9L489.9,298.4L490.5,299.7L491.9,300.8L492.3,301.6L493.6,302.6L493.2,304.3L492.7,304.6L491.2,307.1L491.5,308.4L490.8,309.6L490.9,311.0L491.7,311.5L495.0,311.9L494.4,313.4L494.7,314.1L494.0,316.0L494.6,316.5L496.0,315.2L497.1,316.1L498.4,318.6L499.3,319.0L500.0,320.1L499.8,321.3L500.5,321.6L500.8,323.4L499.9,323.9L499.2,324.9L499.3,325.7L498.7,326.6L497.1,327.1L496.6,327.9L494.9,328.1L494.0,328.0L491.8,328.5L491.2,329.7L491.6,330.1L491.2,331.9L491.4,334.9L493.0,337.0L495.3,337.9L495.2,338.5L496.4,339.5L497.7,339.1L499.1,339.9L498.6,340.8L498.2,342.8L498.9,343.6L498.7,346.2L499.3,347.0L499.1,347.7L500.8,348.2L500.9,349.3L503.0,349.8L503.6,351.8L505.1,352.5L506.4,353.4L505.7,354.8L505.5,356.0L504.6,356.7L504.4,357.8L503.6,357.9L503.9,359.8L504.5,360.7L504.6,362.1L503.3,363.1L501.7,364.8L501.1,363.9L499.9,364.5L497.7,364.9L497.2,366.6L496.3,367.1L494.9,367.2L494.4,367.9L494.8,369.0L493.0,369.6L491.6,368.4L489.8,367.7L488.6,369.1L487.5,368.6L486.3,368.9L486.0,369.8L484.3,370.7L484.2,371.1L485.6,372.8L485.4,374.0L486.0,375.8L488.1,375.8L488.8,376.1L489.1,377.1L488.6,377.5L489.6,378.7L489.2,380.3L489.1,382.5L489.9,382.6L491.3,384.2L493.6,385.7L495.6,386.0L496.4,385.0L498.0,385.9L499.3,386.3L499.8,387.9L499.0,389.2L500.0,390.8L500.0,392.0L500.8,393.3L501.7,393.6L502.1,395.5L501.4,395.6L500.0,394.9L498.5,395.1L497.4,396.2L497.0,397.0L497.6,398.7L497.0,399.2L496.4,400.6L496.3,401.8L495.6,402.6L494.1,403.1L493.2,404.3L493.7,406.3L494.3,407.3L495.3,407.9L495.5,408.8L496.5,409.5L496.5,410.1L494.8,410.6L494.9,413.3L494.6,414.1L496.0,414.7L496.1,415.6L497.5,417.0L497.3,417.8L498.8,418.7L498.9,420.4L499.4,421.3L500.6,422.0L501.9,421.5L503.5,422.4L504.7,423.3L505.4,423.0L507.2,424.3L507.8,425.2L508.5,424.9L509.0,425.8L510.2,426.8L512.6,426.6L513.4,428.1L514.6,427.8L516.1,428.2L516.2,427.6L517.4,427.7L519.2,426.7L521.3,426.5L522.1,426.1L523.6,426.3L524.8,424.7L526.4,424.9L525.8,426.1L525.7,427.3L526.0,428.2L527.6,430.2L527.6,431.2L527.0,432.6L525.6,433.2L525.8,435.1L525.1,436.5L523.4,437.6L522.9,437.5L521.9,438.6L521.4,440.0L521.4,441.0L519.5,441.8L518.8,443.0L519.8,446.4L520.2,447.3L518.6,448.5L518.1,449.5L517.4,448.9L515.5,450.4L515.6,451.0L514.0,451.4L513.5,451.1L512.5,451.7L512.1,452.6L510.9,453.2L510.4,452.7L508.8,453.0L508.1,454.6L507.3,455.6L506.8,454.8L505.4,455.1L504.6,456.1L504.0,458.9L503.9,460.5L503.1,459.9L501.8,460.4L501.3,461.2L499.6,461.1L498.0,461.3L497.1,462.0L496.6,463.0L497.3,463.7L496.9,464.9L496.4,465.2L496.0,466.8L495.3,467.2L494.7,468.1L493.3,468.0L493.4,468.9L492.1,468.8L490.4,469.3L489.7,468.4L488.4,469.5L488.4,470.4L487.7,471.7L487.5,473.0L486.3,473.3L485.7,474.5L482.4,476.9L482.5,477.7L483.9,477.7L484.7,477.1L485.6,477.6L486.2,476.8L487.0,477.5L486.7,478.2L485.6,479.2L485.9,481.1L484.8,482.3L483.9,483.7L482.8,482.2L481.3,482.1L478.9,484.2L477.5,484.0L475.3,484.4L473.9,485.1L473.5,486.0L473.7,487.8L472.4,487.7L471.8,486.8L470.1,486.0L468.8,486.4L467.4,486.2L466.3,486.8L465.5,487.8L465.1,489.4L465.4,491.4L463.8,490.7L464.4,490.2L464.2,488.5L462.2,488.0L460.4,488.5L460.1,487.5L459.4,487.0L456.8,486.8L456.0,485.8L455.1,486.4L455.8,488.0L454.0,489.1L453.4,490.3L452.3,490.1L451.3,488.5L451.7,486.8L450.1,486.2L450.4,485.4L448.2,485.1L447.9,484.5L447.0,484.7L446.0,482.6L445.3,482.1L444.1,482.2L443.2,483.6L441.9,482.8L440.4,480.7L439.6,481.5L437.3,480.8L434.8,480.7L433.7,481.0L432.8,480.6L433.1,479.7L434.1,478.8L433.8,477.4L433.0,476.6L433.8,474.9L432.1,472.3L431.0,472.1L429.4,473.4L428.0,474.0L426.3,473.7L425.9,474.0L420.7,473.9L420.0,473.1L420.2,472.4L418.2,469.7L417.9,468.3L416.5,467.9L415.5,468.7L413.8,469.4L413.2,471.3L414.2,472.1L413.4,473.7L412.5,473.9L410.6,472.9L407.9,472.7L405.7,472.9L402.7,472.1L401.8,471.4L401.5,470.5L402.7,469.8L402.5,468.0L401.7,467.3L399.9,466.6L397.9,466.5L395.3,467.1L394.5,466.8L388.5,466.3L385.9,465.6L384.4,464.6L384.0,463.5L384.8,462.1L383.3,460.8L381.5,460.7L379.7,461.0L378.0,461.7L375.6,463.0L373.3,464.8L371.2,467.4L368.3,468.9L368.3,469.7L367.0,470.2L365.8,470.2L363.4,472.4L361.6,474.5L359.7,477.2L358.0,476.9L356.5,476.2L354.8,476.5L353.1,477.3L349.9,479.7L349.0,480.7L346.4,483.4L345.0,485.5L343.1,489.0L342.3,490.8L341.1,495.3L341.0,497.1L341.8,497.8L341.1,502.4L340.9,504.6L340.9,508.6L340.8,511.7L340.8,514.7L341.2,516.5L341.3,519.1L341.6,519.8L342.8,520.6L343.6,520.5L344.9,521.1L344.3,521.7L344.7,523.1L345.5,523.3L345.6,524.4L346.3,525.7L344.2,525.6L342.8,526.3L341.3,524.6L341.0,523.6L339.9,523.9L338.9,523.5L338.1,524.0L337.2,523.1L336.3,524.4L333.9,524.1L333.0,524.4L332.0,525.5L331.3,526.7L330.3,527.1L329.5,526.3L328.0,526.6L326.3,527.5L325.6,528.5L326.3,531.2L323.8,530.9L322.5,530.2L321.6,530.5L321.0,531.6L319.4,531.1L318.7,531.3L318.1,530.2L316.7,529.1L316.8,528.4L313.4,527.4L311.7,526.1L311.1,526.5L309.7,525.6L309.3,526.1L307.5,526.9L305.7,526.4L304.6,527.1L304.0,528.8L303.0,529.3L302.8,530.0L300.4,530.4L298.9,530.0L297.9,528.3L297.8,526.4L297.1,526.1L296.9,524.7L296.1,525.1L294.9,524.9L294.7,524.3L293.4,523.9L293.2,523.3L291.6,522.6L290.0,522.8L288.7,522.4L288.5,521.0L288.9,519.1L289.6,518.2L290.9,517.7L290.4,517.3L288.5,516.8L289.0,515.5L286.8,514.8L285.9,515.1L284.9,514.4L283.7,514.6L282.9,514.3L282.0,513.1L281.4,513.0L279.5,513.6L278.7,513.2L278.3,514.5L278.6,515.3L277.7,516.1L277.1,516.0L276.3,514.7L276.0,513.0L275.0,512.1L275.1,511.3L273.7,510.4L273.8,509.5L272.5,509.0L270.6,509.6L269.6,509.5L268.6,508.8L268.2,509.2L266.0,509.8L264.8,508.7L264.6,507.2L263.8,506.2L262.3,505.6L258.8,505.4L257.9,504.3L256.5,505.2L253.9,503.1L251.6,502.3L251.0,502.5L249.0,501.8L247.9,501.0L245.9,502.4L246.3,503.2L246.4,504.3L245.3,505.6L245.5,506.7L246.8,509.9L246.4,511.0L243.8,510.5L243.0,510.7L240.7,510.2L240.3,510.9L238.7,510.4L237.0,511.0L235.6,510.6L235.3,509.6L233.9,509.0L232.6,510.1L232.4,511.4L231.3,511.9L230.2,510.6L230.0,509.5L228.6,509.4L227.8,508.7L226.6,508.3L226.0,509.0L225.0,509.1L224.0,509.8L223.2,509.4L221.4,510.6L220.6,510.3L219.2,511.3L217.2,510.8L216.8,509.4L215.5,509.1L213.2,504.8L212.5,505.4L210.1,504.1L208.5,502.5L207.1,501.7L206.8,502.4L205.7,502.5L204.9,503.8L203.9,504.6L203.2,504.2L201.8,504.8L199.2,503.1L198.6,503.9L198.7,504.7L197.9,505.0L197.6,505.9L196.8,505.6L196.9,504.2L195.9,504.4L195.5,502.7L193.7,501.4L192.5,499.7L191.7,500.0L190.6,499.3L190.2,498.1L190.6,497.5L189.6,494.9L188.1,495.1L187.2,495.8L185.0,495.9L183.7,495.2L181.8,495.7L179.6,494.3L179.4,493.6L176.3,492.9L175.1,491.7L174.3,492.4L173.0,490.9L172.4,491.1L170.5,489.8L169.8,490.5L169.1,490.4L168.3,489.4L167.3,489.0L167.7,487.6L168.5,486.1L166.8,486.5L165.8,487.7L166.0,488.4L165.5,491.3L162.0,490.3L160.8,488.3L160.9,487.7L163.1,485.6L163.1,484.3L163.6,483.7L163.6,482.7L164.3,481.9L164.4,478.3L163.2,477.1L162.1,477.5L159.9,476.6L159.5,476.0L157.1,476.3L157.4,476.9L156.6,478.5L155.4,478.4L154.5,476.5L154.8,475.6L153.0,474.8L151.9,474.9L150.5,475.9L149.4,473.0L148.2,472.6L148.2,471.3L149.2,471.2L154.1,469.3L155.6,467.9L157.2,464.9L157.8,464.2L158.7,462.3L160.0,459.8L161.3,457.0L162.0,454.5L162.2,451.8L163.3,446.4L164.7,440.1L166.2,431.9L167.0,427.5L168.6,416.5L169.5,407.9L169.6,405.1L169.3,403.3L170.6,401.6L171.5,398.9L171.5,397.9L172.0,396.7L173.2,396.5L174.0,397.5L176.4,397.8L177.0,397.5L179.0,397.3L178.7,395.8L177.4,393.9L175.4,391.9L175.0,391.8L173.0,390.0L172.5,391.0L172.7,391.8L170.9,393.9L170.2,395.5L169.8,397.8L169.2,398.3L169.6,393.7L170.7,385.5L171.5,377.6L172.1,370.8L173.2,359.7L173.3,356.3L173.3,353.2L173.6,351.4L173.4,349.7L174.2,347.4L175.7,345.6L176.0,344.4L177.2,344.5L178.1,345.9L178.1,347.3L179.5,348.4L180.7,350.1L182.3,351.3L183.8,353.0L186.1,355.1L187.5,356.8L188.9,360.2L189.6,362.6L190.0,366.0L192.3,372.4L193.5,374.1L195.3,376.1L196.0,374.6L194.2,372.7L193.5,370.8L192.9,369.7L192.8,367.2L192.1,364.3L191.5,360.5L190.9,358.0L190.3,355.6L189.4,353.4L187.6,350.3L185.7,348.1L182.4,345.2L181.1,344.7L179.9,343.5L179.9,342.3L179.3,341.5L177.7,341.0L176.5,339.9L175.0,339.5L173.4,338.0L171.3,336.6L170.2,336.1L170.0,331.7L171.3,330.8L172.0,331.2L174.4,330.3L173.4,328.1L173.5,327.0L174.7,327.3L175.6,326.4L176.7,324.0L176.6,322.7L177.1,321.9L175.7,319.6L177.1,319.3L177.6,318.4L177.0,316.1L176.1,315.9L175.6,313.6L175.1,313.1L174.5,311.6L172.8,310.9L172.5,310.1L171.4,310.5L170.7,309.4L171.7,307.7L171.7,306.6L172.8,306.0L174.0,304.8L174.1,304.3L175.2,303.8L174.5,301.0L173.0,300.5L171.6,300.7L171.9,301.6L171.4,302.2L171.4,303.5L168.4,301.0L165.9,299.2L165.0,298.8L163.7,299.3L162.6,298.9L161.1,299.1L160.2,296.9L159.6,296.0L158.3,295.3L157.7,295.5L155.3,295.0L151.4,292.8L149.5,291.5L148.6,290.4L147.2,290.3L146.9,288.6L145.5,283.7L144.1,282.2L142.1,278.9L141.1,278.9L140.4,277.2L136.9,273.6L134.1,271.6L133.5,267.4L134.9,267.3L135.6,265.6L137.4,263.8L138.6,260.5L140.5,259.3L139.5,257.4L138.4,256.7L137.6,255.5L135.2,254.6L133.5,254.5L132.6,253.9L131.2,253.8L130.7,253.4L130.7,252.2L133.1,251.4L133.4,248.9L132.5,247.5L132.9,247.1L132.9,245.4L132.3,244.7L129.9,246.2L129.0,247.1L127.7,247.3L126.2,246.2L125.0,244.9L123.8,244.7L122.1,245.9L121.5,245.4L119.2,244.5L119.7,241.9L118.9,240.2L117.4,239.3L118.4,238.8L120.4,237.1L121.7,236.3L121.4,235.0L120.6,235.3L119.8,234.5L120.2,233.5L119.7,232.6L122.1,232.2L121.1,231.3L119.1,230.5L118.0,230.7L117.7,231.3L115.6,231.1L115.6,230.2L113.7,229.7L113.7,230.3L112.5,232.2L111.2,231.7L108.4,232.3L108.0,232.8L105.8,232.1L105.9,231.3L104.8,230.0L103.3,229.5L103.4,228.5L104.5,228.4L105.3,229.6L107.0,229.3L107.6,228.8L109.3,229.9L110.4,229.0L111.2,227.6L111.2,226.6L109.5,225.5L109.6,224.1L108.0,225.1L106.5,225.4L105.8,225.1L104.3,226.0L104.0,227.2L102.3,226.4L101.8,227.4L99.6,228.1L98.8,227.1L96.0,228.2L94.9,228.0L94.5,230.1L95.1,232.2L96.0,233.0L94.6,233.5L93.8,231.8L93.7,230.4L94.4,229.2L94.2,227.4L93.5,225.8L92.1,224.9L91.4,223.8L91.5,222.5L92.2,221.4L93.2,221.5L94.7,220.1L94.8,219.0L93.4,218.2L92.8,218.4L92.9,220.3L91.1,222.3L91.2,223.6L89.0,221.6L88.3,220.3L86.2,219.9L85.9,218.7L84.4,220.3L82.6,220.2L81.7,220.7L79.9,218.7L79.0,217.1L78.7,215.6L79.2,214.3L78.4,213.6L78.3,212.5L78.9,211.7L78.3,212.5L78.1,213.4L78.9,214.5L78.3,216.8L77.3,216.4L75.2,216.4L73.2,215.7L72.6,215.9L70.4,214.3L69.4,215.1L67.8,215.3L67.0,214.8L65.8,214.8L63.8,212.4L62.5,209.8L60.7,208.5L60.3,209.9L60.8,211.5L58.2,212.0L57.0,210.9L54.9,210.9L53.4,211.7L52.9,210.2L52.0,211.1L52.7,212.3L53.5,212.8L52.6,214.6L51.2,215.0L49.1,215.1L48.0,214.6L45.4,214.8L44.7,213.3L45.9,212.8L45.9,211.3L45.2,209.1L44.4,207.3L43.0,205.2L41.8,204.1L39.5,202.7L38.3,202.3L37.3,203.0L35.2,202.0L34.6,201.3L33.8,201.7L32.0,201.4L31.3,199.4L33.0,199.5L33.3,198.9L35.1,199.0L36.7,198.2L37.8,198.5L38.6,197.9L40.4,198.0L41.3,197.2L42.7,197.2L44.9,196.6L47.6,197.8L48.5,196.9L48.6,195.6L49.0,195.3L49.0,194.1L48.1,193.6L48.2,192.8L47.8,191.7L46.6,191.0L45.2,191.1L44.9,190.4L41.4,189.2L39.9,189.6L39.1,191.9L37.8,193.3L37.8,190.9L37.4,189.5L38.1,189.0L37.7,188.0L36.6,188.4L35.7,187.9L37.3,186.4L36.7,184.5L37.8,183.4L38.1,184.2L37.8,185.9L38.5,186.5L39.2,185.9L39.8,186.7L41.7,186.0L43.0,186.1L43.4,186.9L44.5,187.0L46.4,186.4L47.6,185.8L49.0,185.8L49.4,186.8L51.0,185.8L48.7,184.8L46.8,184.7L47.3,183.5L45.2,183.1L44.9,184.1L42.2,184.0L42.2,182.8L43.8,180.4L42.9,179.9L42.5,180.8L41.6,180.6L39.6,181.2L38.4,182.3L37.9,182.0L35.6,183.4L34.8,183.4L32.8,182.4L32.1,182.5L31.6,183.7L29.1,183.9L29.1,182.0L29.5,181.4L29.0,180.4L29.0,179.5L28.2,179.0L28.8,176.9L29.6,175.7L28.9,173.8L29.6,172.8L29.4,172.2L30.7,170.7L31.8,170.0L32.7,170.1L34.8,169.4L35.5,169.6L36.3,168.5L37.4,168.3L37.6,166.8L39.1,166.2L39.9,167.0L42.6,166.2L43.2,165.0L44.0,165.0L45.9,163.8L47.2,164.0L49.0,165.3L51.0,165.4L51.5,164.1L52.4,163.2L55.5,162.7L57.6,163.0L57.8,162.2L58.6,161.7L59.9,161.7L60.5,160.9L61.2,161.3L60.9,162.2L61.1,163.8L61.9,165.1L63.7,164.5L64.3,165.8L66.1,166.6L65.6,165.4L66.0,164.6L65.7,163.2L67.0,162.3L68.4,162.3L69.2,161.9L70.5,162.0L71.8,163.0L73.5,162.7L74.1,164.0L73.5,164.8L74.4,164.1L76.6,164.1L76.5,161.4L77.6,160.8L77.8,159.6L76.5,158.3L76.7,157.3L78.5,156.4L78.2,155.3L78.9,154.9L81.1,155.2L82.6,156.8L83.9,156.6L84.5,155.7L85.6,155.5L86.9,154.4L89.3,154.5L90.0,153.3L91.0,152.7L91.7,154.6L93.1,153.5L94.8,152.8L96.0,152.7L96.5,155.0L97.7,155.7L99.3,155.3L99.6,156.6L98.0,157.3L99.4,158.5L101.8,158.7L102.6,159.3L102.0,161.2L102.8,162.0L104.2,162.5L104.6,163.9L105.5,163.9L106.7,165.3L107.2,167.6L107.0,168.6L108.6,169.1L108.9,169.9L111.0,170.8L111.0,172.1L111.9,173.7L112.8,173.4L112.5,172.2L114.6,172.5L114.5,171.8L115.6,171.0L117.4,169.0L120.0,167.7L120.9,166.9L121.1,165.3L122.3,165.2L123.3,165.8L125.3,165.0L127.2,163.9L128.0,164.7L127.2,166.3L126.3,167.1L127.3,167.5L127.8,166.8L129.2,165.7L131.5,169.4L132.7,169.6L133.5,168.9L133.1,168.0L134.8,167.9L134.1,166.4L135.3,165.9L136.8,165.9L137.5,166.6L138.5,166.9L138.4,167.7L139.2,168.9L139.5,170.2L140.8,172.0L141.8,171.7L141.3,171.1L140.1,168.5L139.4,167.8L138.7,166.2L138.7,165.2L139.9,164.7L140.9,163.2L142.2,162.7L143.5,163.0L144.1,162.5L145.8,162.7L146.3,163.5L145.2,164.3L144.9,165.5L145.9,167.3L148.8,168.0L153.3,167.6L156.9,166.7L158.0,166.4L159.1,167.1L160.6,167.1L161.9,166.6L164.0,165.3L160.3,163.2L159.4,162.9L158.4,160.6L157.3,160.3L156.7,159.4L156.9,156.4L156.7,155.3L155.5,154.4L156.2,153.9L156.6,152.8L156.9,150.9L157.6,150.3L158.0,149.0L157.2,148.4L157.3,144.9L156.0,143.7L155.3,140.4L155.4,138.6L155.9,137.3L155.4,133.6L156.1,131.5L155.0,131.6L154.4,132.6L153.5,131.0L153.1,129.6L151.3,126.1L150.7,126.0L149.1,123.9L147.4,123.4L146.8,121.7L146.7,118.7L145.9,117.7L145.6,115.4L144.4,114.9L144.3,113.7L145.4,113.0L146.1,111.8L145.9,109.1L145.3,107.3L143.9,106.4L141.9,105.9L142.3,104.8L141.8,104.1L142.0,102.9L143.1,103.0L144.4,104.1L145.4,103.5L146.1,103.7L146.8,105.0L148.7,105.5L151.0,105.6L152.2,106.0L152.8,106.9L154.4,106.7L154.7,107.5L158.9,106.9L160.3,106.2L160.9,104.6L161.5,104.9L162.8,104.2L164.9,104.0L167.7,104.8L169.0,104.7L168.8,105.6L170.1,107.2L170.5,109.7L169.5,109.5L169.0,110.6L167.8,111.2L167.3,112.9L167.4,113.7L169.6,117.1L172.0,119.9L173.0,121.3L173.2,122.3L172.5,123.0L173.1,123.7L174.9,124.4L176.5,122.5L178.5,122.4L180.1,122.0L182.1,122.1L184.6,123.6L186.6,124.3L190.7,124.9L193.7,124.9L195.7,125.3L197.5,124.9L199.0,125.0L201.5,125.5L203.0,125.5L205.2,126.3L207.5,127.7L210.6,128.7L212.8,128.4L215.8,127.7L219.6,126.1L222.5,123.8L224.0,122.1L224.8,121.6L226.6,121.1L228.4,120.2L231.5,120.1L233.1,119.4L233.1,118.9L230.5,118.7L229.8,119.1L228.3,118.7L227.3,118.8L224.4,118.1L223.2,117.0L223.1,115.9L222.4,115.6L222.6,113.9L223.8,111.2L225.0,109.1L225.8,107.4L226.1,105.2L227.2,104.0L229.6,103.1L230.9,102.3L232.4,102.0L233.8,101.2L234.2,100.6L236.9,99.3L240.5,97.2L242.5,95.7L245.2,94.9L247.8,94.4L248.2,94.6L251.2,94.2L252.8,93.4L254.5,93.1L256.7,92.4L258.0,91.6L260.3,91.9L263.7,90.7L267.7,88.5L269.3,87.3L272.8,84.3L274.7,83.2L277.6,80.6L278.8,77.0L280.0,75.3L281.4,74.5L283.3,76.2L284.6,76.0L286.4,76.9L286.8,76.4L286.0,74.6L284.4,74.5L283.2,72.8L283.2,72.1L281.4,71.9L281.0,70.6L281.5,66.7L282.3,66.2L284.0,66.1L285.1,66.6L284.5,65.4L282.6,65.0L281.7,63.9L282.3,61.2L282.6,57.0L282.9,55.8L284.2,56.0L282.7,54.4L282.5,53.8L282.5,49.7L281.9,46.4L283.2,44.4L283.6,42.8L283.7,41.0L282.6,37.5L282.8,36.4L285.1,36.0L286.2,35.2L287.2,33.9L288.6,32.6L290.7,31.6L292.7,31.1L294.3,30.5L295.0,30.6L296.1,29.9L301.2,29.1L302.1,28.6L303.8,28.7L305.0,27.8L307.0,28.0L307.1,27.0L308.2,27.1L309.8,26.5L313.1,25.7L315.2,26.1L316.4,25.8L321.2,23.9L321.9,25.3L322.4,28.2L322.4,28.8L323.7,29.7L324.7,32.1L323.0,33.7L323.7,34.1L323.8,37.0L324.8,39.9L328.1,39.8L328.9,41.6L330.7,43.4L330.8,44.4L331.9,45.4L333.3,45.1L334.2,46.2L335.3,46.7L336.3,46.2L336.9,44.0L338.1,43.5L340.2,42.2L341.8,41.7L342.9,42.1L343.8,40.9L345.4,41.6L347.3,44.4L347.8,45.6L349.1,45.6L349.7,46.4L349.8,47.6L349.0,48.8L349.5,50.9L350.2,51.6L350.6,53.5L350.4,54.6L350.8,56.4L353.8,57.8L354.4,58.5L356.6,57.6L358.3,56.1L360.1,56.7L359.2,58.1L360.2,58.3L362.0,57.9L362.7,58.5L363.6,58.2L365.1,60.1L365.9,60.7L366.3,64.4L365.6,65.5L366.3,67.6L367.7,69.4L368.6,68.9L368.8,67.1L369.2,66.6L373.4,66.6L374.9,67.9L375.7,67.9L378.0,66.7L379.0,66.8L380.4,66.3L380.8,67.1L384.2,69.7L384.2,71.1L387.6,71.2L388.1,72.1L386.8,73.3L385.7,75.3L385.2,76.9L385.4,77.6L384.4,79.2L387.2,79.2L387.2,80.7L388.4,82.4L388.0,83.5L386.2,84.4L385.8,84.2L384.7,85.8L385.6,87.7L384.9,88.2L386.2,88.3L387.2,88.9L387.1,89.6L388.6,89.5L391.6,88.8L393.2,89.8L394.4,89.7L397.1,90.6L398.5,90.0L399.7,90.1L400.9,88.9L402.2,88.1L406.2,87.2L407.2,83.9L406.5,83.0L407.3,81.5L409.3,80.5L409.7,79.1L412.2,77.7L412.5,78.1L414.4,78.2L415.0,79.2L414.0,79.8L414.0,81.3L413.3,81.1L412.4,84.2L412.8,84.8L411.9,86.1L412.0,87.3L410.8,88.7L410.9,89.4L413.2,90.1L413.5,90.9L414.8,92.2L413.3,95.1L413.9,96.3L413.9,97.8L413.4,99.0L416.5,99.4L417.5,98.5L419.2,98.6L419.6,99.6L421.7,100.8L422.8,100.6L423.8,102.0L424.2,103.6L425.8,104.0L425.8,104.8L427.5,104.7L428.9,105.2L429.9,104.6L432.5,107.0L431.5,108.1L431.7,109.4L432.9,108.6L434.9,109.2L436.4,110.6L436.9,113.1L437.8,113.7L437.1,115.0L438.0,116.2L440.8,115.1L441.4,114.3L442.9,114.7L443.8,114.4L444.6,113.4L445.7,112.9L447.2,113.7L448.5,113.4L450.1,112.3L450.9,113.0L452.6,113.5L452.6,114.8L453.9,116.1L454.9,116.2L456.7,115.9L458.0,116.5L458.4,118.8L460.2,118.6L461.4,118.0L462.2,118.1L464.1,117.5L465.3,115.8L469.4,115.4L470.3,115.8L471.0,117.2L471.6,117.1L473.7,118.3L475.4,117.9L475.9,117.5L477.9,118.2L481.3,120.7L480.7,121.7L481.6,122.5L482.6,122.7L481.8,125.0L482.9,125.8L482.6,126.3L483.8,127.5L484.6,127.9L485.5,129.9L486.5,130.9L486.9,132.5L487.9,132.2L488.3,133.0L487.5,134.1L488.6,135.5L490.5,135.3L492.5,136.2L493.5,134.6L493.1,133.4L492.5,132.7L493.4,132.1L494.5,132.8L496.5,132.1L497.4,133.2L498.0,132.8L499.0,133.7L500.4,134.0L500.2,135.1L500.9,137.0L501.2,138.5L503.2,136.9L505.3,138.0L506.4,137.4L507.3,137.8L508.9,137.5L510.3,138.2L511.0,138.2L512.2,136.6L513.5,136.6L513.7,135.0L516.8,134.3L517.2,135.4L518.8,135.2L518.7,136.8L519.6,138.0L520.2,139.4L521.8,140.4L523.0,140.2L524.3,140.9L524.4,141.9L526.0,142.4L527.3,141.9L528.3,142.4L529.8,142.2L530.8,141.2L533.7,143.0L534.7,142.2L535.7,142.6L536.4,141.6L537.5,142.5L538.2,143.5L538.9,143.4L540.9,144.2L542.6,145.6L544.6,146.2L547.9,146.4L548.3,146.9L546.8,147.5L544.5,151.2L544.0,152.5L542.8,156.0L541.3,157.2L540.1,157.4L539.9,158.4L539.2,159.0L537.8,159.2L537.5,161.2L534.6,164.5L532.6,165.8L532.1,167.2L531.2,168.6L531.0,169.4L531.3,172.8L530.8,173.9L529.7,174.6L529.6,176.5L528.4,179.6L528.3,181.2L528.8,183.5L528.3,184.6L527.1,185.1L525.7,190.0L524.8,190.9L524.1,192.4L523.1,193.8L522.9,195.3L522.1,196.0L522.2,196.9L521.8,198.3L521.9,201.2L523.2,202.8L523.9,204.6L522.3,207.0L522.4,208.7L521.3,210.0L521.6,211.6L520.3,215.4L520.3,216.4L520.9,218.1L520.8,219.1L519.6,220.2L519.9,222.6L521.7,224.3L522.7,226.5L522.4,227.5L519.3,229.4L520.0,230.8L519.3,231.1L519.3,232.3L518.5,233.1L516.4,232.1L515.9,232.9L517.0,233.4L515.8,235.2L514.3,236.0L512.5,235.4L510.3,235.8L508.9,236.5L508.4,235.5L507.3,235.8L505.9,235.2L506.5,232.5L505.4,232.5L504.3,231.8ZM297.8,523.7L297.8,524.7L298.7,525.0L299.9,525.0L298.9,523.4L297.8,523.7ZM419.8,460.8L419.8,462.3L419.2,464.1L419.4,465.7L420.7,465.7L421.3,466.1L422.0,469.8L423.6,469.6L424.7,469.8L425.6,469.2L426.8,467.8L428.2,466.8L428.1,465.0L427.3,464.5L425.0,466.4L423.3,462.5L421.8,462.4L421.1,462.7L420.5,461.4L419.8,460.8ZM127.6,277.9L126.3,279.1L125.1,278.7L124.1,277.7L123.8,276.9L124.9,276.5L127.0,277.3L127.6,277.9ZM131.8,263.8L130.8,263.0L129.2,263.3L127.7,261.6L128.1,260.3L128.7,259.3L129.7,259.4L131.0,260.5L130.7,262.4L133.5,263.9L133.8,264.8L133.8,266.0L133.0,266.3L132.7,265.1L131.8,263.8ZM15.9,177.7L15.8,175.6L17.3,175.1L18.4,176.0L17.4,177.0L15.9,177.7ZM83.0,225.0L82.2,224.6L81.4,225.0L79.5,223.8L80.0,223.1L82.7,223.7L83.0,225.0ZM92.1,239.8L93.6,240.1L94.2,241.9L96.1,242.7L97.5,242.9L96.8,244.3L96.0,244.6L93.4,244.0L93.1,243.5L92.0,244.0L91.0,243.9L89.9,242.7L90.2,242.3L89.4,240.5L89.4,239.4L91.0,239.0L92.1,239.8ZM160.5,306.8L161.6,305.7L162.7,305.6L162.5,307.1L163.5,307.2L165.1,307.0L166.8,308.1L168.0,308.2L168.7,309.7L168.6,310.5L167.5,310.7L165.5,310.0L164.0,308.7L161.2,307.3L159.5,307.7L158.4,307.3L157.2,305.2L159.2,304.0L160.1,304.3L160.7,305.5L159.2,306.1L160.5,306.8ZM169.7,327.9L169.0,326.1L167.9,324.8L165.6,323.3L164.1,321.5L163.9,320.3L164.2,319.2L163.2,316.3L164.8,316.7L164.8,317.1L167.4,319.5L169.8,319.6L170.2,320.1L170.0,321.5L170.5,322.2L170.3,323.2L170.7,324.0L172.1,325.6L171.4,327.7L171.9,328.9L170.4,330.5L169.9,329.4L169.7,327.9ZM476.5,492.1L477.3,491.4L477.9,490.4L478.7,490.5L477.9,492.1L476.5,492.1ZM475.0,493.4L474.4,492.3L475.9,492.2L475.0,493.4ZM468.9,491.8L469.1,493.0L467.5,494.0L465.7,492.9L466.2,492.5L467.2,493.0L468.9,491.8ZM595.0,559.2L595.1,561.3L594.6,562.7L595.2,564.6L594.9,568.8L593.8,569.6L594.3,570.7L593.7,572.1L593.1,571.8L592.4,573.0L590.4,573.7L590.7,575.2L591.6,573.9L592.6,574.5L593.5,574.4L592.5,576.6L591.0,577.4L590.2,578.8L589.9,580.2L590.3,581.1L589.1,582.6L587.8,583.3L587.9,584.8L588.9,585.3L587.6,587.6L586.1,587.7L585.6,586.6L584.9,586.7L583.8,585.9L582.6,585.9L583.1,584.3L582.8,583.3L581.9,583.3L580.5,581.8L579.8,582.1L578.6,580.8L577.3,580.5L575.8,580.4L575.5,579.6L574.3,579.7L574.0,578.6L573.0,578.1L572.5,577.3L571.7,577.3L570.9,575.8L570.0,574.7L570.5,573.9L570.7,572.5L571.8,572.5L572.9,571.5L573.7,571.5L574.2,570.3L575.5,569.5L575.5,569.0L572.6,568.5L571.4,567.6L569.9,567.7L570.3,566.4L569.8,566.0L567.8,567.0L566.4,565.6L567.5,564.9L568.1,563.9L567.3,562.6L568.5,562.6L569.8,562.0L570.3,560.8L570.5,558.7L570.1,557.8L571.0,557.4L570.1,555.4L568.5,555.6L567.6,556.4L565.8,556.5L564.6,556.2L563.5,556.7L563.8,555.3L562.8,553.7L563.5,552.7L564.8,552.8L565.6,552.2L565.2,550.5L566.5,549.4L567.0,549.5L568.6,548.6L568.5,547.4L567.7,547.3L567.3,545.4L566.3,544.8L565.3,544.8L564.8,544.0L563.9,543.9L562.0,541.9L562.5,541.5L562.1,540.1L562.2,539.1L561.4,537.3L563.6,536.3L566.5,535.7L566.5,534.9L565.3,533.5L564.4,533.5L563.9,532.9L564.1,531.4L563.5,530.7L562.6,530.6L561.4,531.7L561.0,530.9L561.9,528.9L563.3,528.6L563.3,526.8L563.9,526.6L565.1,526.9L565.9,523.4L565.5,522.4L565.6,521.2L566.8,520.5L567.3,520.6L567.7,518.8L569.2,517.9L569.3,518.6L570.4,518.6L571.1,517.9L571.3,516.3L573.9,515.4L574.2,514.5L575.0,514.6L575.6,514.1L576.6,514.2L579.3,513.9L581.4,512.4L581.1,511.6L582.3,509.6L583.9,508.6L585.6,508.3L586.8,509.0L587.7,508.3L590.6,511.9L591.8,510.5L591.8,509.4L592.7,508.3L592.4,506.6L592.5,504.6L591.3,502.9L592.2,500.5L591.8,498.8L592.8,498.0L593.2,496.2L592.5,493.3L593.2,492.6L595.4,492.6L597.4,493.8L596.9,495.1L597.5,496.4L597.6,498.5L598.2,500.9L598.5,504.9L597.8,506.3L596.7,511.9L597.9,514.8L599.5,517.1L600.0,518.2L600.3,520.7L600.1,522.6L600.5,524.6L600.6,526.1L600.2,528.7L600.4,531.1L601.3,534.7L601.0,537.4L601.2,539.6L601.1,542.8L600.9,545.0L600.1,546.0L597.5,550.3L596.5,551.6L595.4,553.6L595.5,555.2L594.8,558.3L595.0,559.2Z";
+
+/* ---------- Jeu fictif : 90 relevés quotidiens, du 17 sept. au 15 déc. (lots 2 à 5) ---------- */
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const FIN = new Date(2026, 11, 15);
+const jour = i => { const d = new Date(FIN); d.setDate(d.getDate() - (89 - i)); return d; };
+const nomJour = d => `${d.getDate()} ${MOIS[d.getMonth()]}`;
+function hasard(graine) { let a = graine; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function serie(fin, pente, pas, graine, dec = 0, onde = 0) {
+  const h = hasard(graine), f = 10 ** dec, v = new Array(90);
+  let marche = 0;
+  for (let i = 89; i >= 0; i--) { v[i] = fin - pente * (89 - i) + marche + onde * (Math.sin(i / 3.2) - Math.sin(89 / 3.2)); marche += (h() - .5) * 2 * pas; }
+  return v.map(x => Math.round(x * f) / f);
+}
+const S = {
+  utilisateurs: serie(248, .5, .5, 1), actifs: serie(131, .2, 1.2, 2), chevaux: serie(391, .7, .6, 3),
+  activees: serie(72, .1, .2, 4, 1), envoyees: serie(3.4, .006, .03, 5, 2),
+  manque: serie(87, .2, 1, 6), manqueJour: serie(31, -.7, 2, 7, 0, 6),
+  usees: serie(27, .05, .4, 8), ajoutees: serie(42, .25, .5, 9, 1),
+  pre: serie(64, -.06, .25, 10, 1), tondus: serie(23, .03, .2, 11, 1),
+};
+const CHIFFRES = {
+  utilisateurs: { libelle:'Utilisateurs', fmt:v=>v, complement:'comptes créés' },
+  actifs: { libelle:'Utilisateurs actifs · approché', fmt:v=>v, complement:'sur 30 jours' },
+  chevaux: { libelle:'Chevaux', fmt:v=>v, complement:'1,6 par utilisateur' },
+  activees: { libelle:'Activées', fmt:v=>Math.round(v)+' %', complement:'179 utilisateurs sur 248', part:true },
+  envoyees: { libelle:'Envoyées', fmt:v=>v.toFixed(1).replace('.',','), complement:'par utilisateur, sur 30 jours', dec:1 },
+  manque: { libelle:'Chevaux avec un manque', fmt:v=>v, complement:'sur 30 jours, sur 385 chevaux' },
+  manqueJour: { libelle:'Avec un manque aujourd’hui', fmt:v=>v, complement:'au dernier relevé' },
+  usees: { libelle:'Usées sans remplaçante', fmt:v=>v, complement:'sur 74 couvertures usées' },
+  ajoutees: { libelle:'Couvertures ajoutées · approche du rythme d’achat', fmt:v=>Math.round(v), complement:'sur 30 jours · comptes de plus de 7 jours' },
+  pre: { libelle:'Au pré', fmt:v=>Math.round(v)+' %', complement:'246 chevaux sur 385 · 139 au box', part:true },
+  tondus: { libelle:'Tondus', fmt:v=>Math.round(v)+' %', complement:'89 chevaux sur 385', part:true },
+};
+// Monétisation (lots 2 et 3)
+const SORTES = [['Grammage',64],['Liner',18],['Imperméable',23],['Couvre-cou',11]];
+const PAR_GRAMMAGE = [['50 g',5],['100 g',14],['150 g',21],['200 g',13],['250 g',6],['300 g',5]];
+const POSSEDES = [['Polaire',38],['0 g',92],['50 g',41],['100 g',128],['150 g',96],['200 g',112],['250 g',33],['300 g',71],['350 g',12],['400 g',8]];
+const MARQUES = [['Horseware',96,'15 %'],['Weatherbeeta',81,'13 %'],['Bucas',54,'9 %'],['Horze',49,'8 %'],['Fouganza',41,'7 %'],['Kentucky',33,'5 %'],['Équithème',27,'4 %'],['HKM',22,'4 %'],['Autres marques',152,'24 %'],['Non renseignée',58,'9 %']];
+const COMMUNES = [
+  ['Chantilly',49.194,2.471,4],['Saumur',47.260,-0.077,3],['Deauville',49.357,0.071,2],['Fontainebleau',48.404,2.701,3],
+  ['Vichy',46.128,3.426,1],['Compiègne',49.418,2.826,2],['Lisieux',49.146,0.226,1],['Chartres',48.446,1.489,2],['Rambouillet',48.644,1.830,3],
+  ['Caen',49.183,-0.371,2],['Rouen',49.443,1.100,1],['Rennes',48.117,-1.678,2],['Vannes',47.658,-2.760,1],['Quimper',47.996,-4.103,1],
+  ['Nantes',47.218,-1.554,2],['Angers',47.478,-0.563,2],['Tours',47.394,0.685,1],['Orléans',47.903,1.909,1],['Le Mans',48.007,0.199,2],
+  ['Poitiers',46.581,0.340,1],['Niort',46.323,-0.464,1],['La Rochelle',46.160,-1.151,1],['Bordeaux',44.838,-0.579,3],['Pau',43.296,-0.370,4],
+  ['Tarbes',43.233,0.078,1],['Toulouse',43.604,1.444,2],['Albi',43.929,2.148,1],['Montpellier',43.611,3.877,2],['Nîmes',43.837,4.360,1],
+  ['Avignon',43.949,4.806,2],['Aix-en-Provence',43.529,5.447,2],['Valence',44.933,4.892,1],['Lyon',45.764,4.836,3],['Grenoble',45.188,5.724,1],
+  ['Annecy',45.899,6.129,2],['Chambéry',45.564,5.918,1],['Clermont-Ferrand',45.778,3.087,1],['Limoges',45.833,1.262,1],['Dijon',47.322,5.041,1],
+  ['Besançon',47.238,6.024,1],['Strasbourg',48.573,7.752,2],['Colmar',48.079,7.358,1],['Nancy',48.693,6.184,1],['Metz',49.120,6.176,1],
+  ['Reims',49.258,4.032,1],['Troyes',48.297,4.074,1],['Amiens',49.894,2.296,1],['Lille',50.629,3.057,2],['Bourges',47.081,2.399,1],
+  ['Perpignan',42.699,2.895,1],['Ajaccio',41.919,8.738,1],['Bastia',42.697,9.450,1],
+];
+const ECARTS = [['Trop chaud',24,'--trop-chaud'],['Trop froid',17,'--froid'],['Autre',9,'--brume']];
+const CONFORT = [['Trop chaud',6,'--trop-chaud'],['Bien chaud',14,'--bien-chaud'],['Adapté',41,'--adapte'],['Tiède',11,'--tiede'],['Froid',4,'--froid']];
+// Santé technique (lot 5) : 30 jours, du 15 nov. au 14 déc.
+const JOURS_SANTE = []; for (let i = 0; i < 30; i++) { const j = 15 + i; JOURS_SANTE.push(j <= 30 ? `${j} nov.` : `${j-30} déc.`); }
+const IOS     = [1,0,2,1,0,3,1,0,1,2,0,1,4,2,1,0,1,0,2,1,3,1,0,1,2,1,0,2,1,2];
+const ANDROID = [0,1,0,0,1,1,0,0,2,0,1,0,1,0,0,1,0,2,0,0,1,0,1,0,0,1,0,0,1,1];
+const VERSIONS = [['1.2.0',5],['1.3.0',19],['1.3.1',27]];
+const ORIGINES = [['Rendu',7],['Requête',24],['Mutation',11],['Promesse',5],['Exception',4]];
+const METEO_JOUR = Array(30).fill(0); METEO_JOUR[8]=1; METEO_JOUR[17]=2; METEO_JOUR[24]=1; METEO_JOUR[27]=2;
+const METEO_MOTIFS = [['Délai',3],['Erreur',2],['Abandon',1],['Quota',0],['Clé refusée',0]];
+const TACHES = [
+  ['Réception de la météo','meteo-receptions','8 fois par jour','15 déc. à 05:00',null,0,false],
+  ['Recalcul des conseils','recommandations-passes','8 fois par jour','15 déc. à 05:15',null,0,false],
+  ['Envoi des notifications','notifications-passes','8 fois par jour','15 déc. à 05:30',null,0,false],
+  ['Contrôle de la réception','alerte-controle','toutes les heures','15 déc. à 05:05',null,0,false],
+  ['Purge du cache météo','meteo-purge','toutes les heures','15 déc. à 05:17','9 déc. à 13:17',2,false],
+  ['Purge des notifications','notifications-purge','chaque jour','15 déc. à 03:21','15 déc. à 03:21',1,true],
+  ['Purge des erreurs','erreurs-purge','chaque jour','15 déc. à 03:37',null,0,false],
+  ['Purge du journal des tâches','alerte-purge-journal','chaque jour','15 déc. à 02:43',null,0,false],
+  ['Purge du journal de connexion','auth-audit-purge','toutes les heures','15 déc. à 05:51',null,0,false],
+];
+
+/* ---------- Dessin ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const n = document.createElementNS(SVGNS, t); for (const k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; };
+const txt = (p, x, y, s, c, an = 'start') => { const t = el('text', { x, y, class:c, 'text-anchor':an }, p); t.textContent = s; return t; };
+const barre = (x, base, w, h) => h <= 0 ? '' : (h < 4 ? `M${x} ${base} h${w} v${-h} h${-w} Z` : `M${x} ${base} v${-(h-4)} a4 4 0 0 1 4 -4 h${w-8} a4 4 0 0 1 4 4 v${h-4} Z`);
+const signe = x => x > 0 ? '+' : x < 0 ? '−' : '';
+const montages = [];
+let compteur = 0;
+const nouvelId = () => 'm' + (compteur++);
+
+/** La variation, toujours en chiffre ; « depuis le … » quand l'historique est plus court que la période (lot 4). */
+function variation(c, valeurs, periode, connus) {
+  const v = valeurs.filter(x => x !== null), dec = c.part || c.dec ? 1 : 0;
+  if (v.length < 2) return 'Évolution dès le prochain relevé';
+  const d = Math.round((v[v.length - 1] - v[0]) * 10 ** dec) / 10 ** dec || 0;
+  const n = Math.abs(d).toFixed(dec).replace('.', ',');
+  const depuis = connus < periode ? `depuis le ${nomJour(jour(90 - connus))}` : `en ${periode} jours`;
+  return `<b>${signe(d)}${n}${c.part ? (Math.abs(d) >= 2 ? ' points' : ' point') : ''}</b> ${depuis}`;
+}
+
+/** Le tracé : sans graduation, trait 2 brume, le dernier relevé en disque foin ; l'axe est la période (lot 4). */
+function trace(conteneur, valeurs, periode) {
+  const W = 136, H = 40, decal = periode - valeurs.length;
+  const bas = Math.min(...valeurs), haut = Math.max(...valeurs);
+  const ampli = Math.max(haut - bas, Math.abs(valeurs[valeurs.length - 1]) * .1) || 1, min = (bas + haut) / 2 - ampli / 2;
+  const X = i => periode === 1 ? W : (i + decal) * W / (periode - 1), Y = v => 4 + (H - 8) * (1 - (v - min) / ampli);
+  const s = el('svg', { class:'trace', viewBox:`0 0 ${W} ${H}`, 'aria-hidden':'true' }, conteneur);
+  el('path', { d: valeurs.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' '), fill:'none', style:'stroke:var(--brume)', 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }, s);
+  el('circle', { cx:X(valeurs.length - 1), cy:Y(valeurs[valeurs.length - 1]), r:3, style:'fill:var(--foin)' }, s);
+}
+
+/** Une carte de chiffre avec son évolution. */
+function carte(cle, { periode = 30, connus = 90, annot = '' } = {}) {
+  const c = CHIFFRES[cle], k = Math.min(periode, connus), valeurs = S[cle].slice(90 - k), id = nouvelId();
+  montages.push(() => trace(document.querySelector(`#${id} [data-trace]`), valeurs, periode));
+  return `<div class="chiffre${annot ? ' annot' : ''}" ${annot ? `data-composant="${annot}"` : ''} id="${id}"><div class="libelle">${c.libelle}</div>
+    <div class="ligne-valeur"><div class="valeur">${c.fmt(S[cle][89])}</div><div data-trace></div></div>
+    <div class="complement">${c.complement}</div><div class="note">${variation(c, valeurs, periode, connus)}</div></div>`;
+}
+/** Une carte de chiffre sans évolution (santé technique, lot 5). */
+const chiffreSimple = (libelle, valeur, complement) => `<div class="chiffre"><div class="libelle">${libelle}</div>
+  <div class="ligne-valeur"><div class="valeur">${valeur}</div></div><div class="complement">${complement}</div></div>`;
+const nonBranche = (libelle, note) => `<div class="chiffre"><div class="libelle">${libelle}</div><div class="absent">Non branché</div><div class="note">${note}</div></div>`;
+
+/** Un graphique dans sa carte ; dessiner(conteneur, largeur) le trace une fois la carte posée. */
+function graphique(titre, sous, dessiner, { legende = '', annot = '' } = {}) {
+  const id = nouvelId();
+  montages.push(() => { const z = document.getElementById(id); dessiner(z, z.clientWidth < 400 ? 300 : z.clientWidth > 700 ? 1000 : 480); });
+  return `<div class="graphique${annot ? ' annot' : ''}" ${annot ? `data-composant="${annot}"` : ''}><h3>${titre}</h3><p class="texte-2 sous">${sous}</p>${legende}<div id="${id}"></div></div>`;
+}
+
+/** Barres verticales à valeurs écrites, sans axe ni infobulle (peu de barres). */
+const valeursEcrites = donnees => (conteneur, W) => {
+  const H = 190, gb = 28, n = donnees.length, pas = W / n, bw = Math.min(48, pas * 0.6), max = Math.max(...donnees.map(d => d[1])) * 1.2;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}` }, conteneur);
+  el('line', { x1:0, x2:W, y1:H-gb, y2:H-gb, style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s);
+  donnees.forEach(([nom, v, col], i) => {
+    const x = i * pas + (pas - bw) / 2, h = (H - gb - 16) * v / max;
+    if (v) el('path', { d:barre(x, H-gb, bw, h), style:`fill:var(${col || '--serie-1'})` }, s);
+    txt(s, x + bw/2, H - gb - h - 6, v, 'val', 'middle');
+    const mots = nom.split(' ');
+    if (W < 340 && n > 3 && mots.length > 1) { txt(s, x + bw/2, H - 14, mots[0], 'etiq', 'middle'); txt(s, x + bw/2, H, mots.slice(1).join(' '), 'etiq', 'middle'); }
+    else if (W < 340 && nom.includes('-')) { const i2 = nom.indexOf('-') + 1; txt(s, x + bw/2, H - 14, nom.slice(0, i2), 'etiq', 'middle'); txt(s, x + bw/2, H, nom.slice(i2), 'etiq', 'middle'); }
+    else txt(s, x + bw/2, H - 8, nom, 'etiq', 'middle');
+  });
+};
+
+/** Barres verticales avec axe (les grammages possédés : trop de barres pour écrire les valeurs ; infobulle au survol). */
+const avecAxe = donnees => (conteneur, W) => {
+  const H = 200, gx = 32, gb = 24, n = donnees.length, pas = (W - gx) / n, bw = Math.min(40, pas * 0.6), max = Math.max(...donnees.map(d => d[1])) * 1.15;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}` }, conteneur);
+  const Y = v => (H - gb) - (H - gb - 16) * v / max;
+  for (let v = 0; v <= max; v += 50) { el('line', { x1:gx, x2:W, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  donnees.forEach(([nom, v], i) => {
+    const x = gx + i * pas + (pas - bw) / 2;
+    el('path', { d:barre(x, Y(0), bw, Y(0) - Y(v)), style:'fill:var(--serie-1)' }, s);
+    txt(s, x + bw/2, H - 6, W < 400 ? nom.replace(' g', '').replace('Polaire', 'Pol.') : nom, 'axe', 'middle');
+  });
+};
+
+/** Barres par jour, empilées, avec axe (lot 5). */
+const parJour = (series, pasAxe, max) => (conteneur, W) => {
+  const H = 190, gx = 24, gb = 24, n = JOURS_SANTE.length, pas = (W - gx) / n, bw = Math.max(4, Math.min(20, pas * 0.6));
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}` }, conteneur);
+  const Y = v => (H - gb) - (H - gb - 8) * v / max;
+  for (let v = 0; v <= max; v += pasAxe) { el('line', { x1:gx, x2:W, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  JOURS_SANTE.forEach((j, i) => {
+    const x = gx + i * pas + (pas - bw) / 2; let base = 0;
+    const tot = series.reduce((a, [, d]) => a + d[i], 0);
+    series.forEach(([, d, col]) => {
+      const v = d[i]; if (!v) return;
+      const y0 = Y(base) - (base > 0 ? 2 : 0), y1 = Y(base + v), h = y0 - y1;
+      if (base + v === tot) el('path', { d:barre(x, y0, bw, h), style:`fill:var(${col})` }, s);
+      else el('rect', { x, y:y1, width:bw, height:h, style:`fill:var(${col})` }, s);
+      base += v;
+    });
+    const tous = W < 400 ? 14 : 7;
+    if ((i % tous === 0 && i < n - 4) || i === n - 1) txt(s, x + bw/2, H - 6, j, 'axe', i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle'));
+  });
+};
+
+/** La carte des lieux : le contour IGN, un point par commune, à son centre (lot 3). */
+const K = 58, C = Math.cos(46.5 * Math.PI / 180);
+const projeter = (lon, lat) => [(lon + 5.5) * C * K, (51.5 - lat) * K];
+const carteDesLieux = (conteneur) => {
+  conteneur.insertAdjacentHTML('beforeend', `<div class="fenetre-carte"></div><div class="zoom"><span class="bouton-calme">−</span><span class="bouton-calme">+</span></div>`);
+  const fenetre = conteneur.querySelector('.fenetre-carte');
+  const s = el('svg', { viewBox:'0 0 620 610', role:'img', 'aria-label':'Carte de France des lieux' }, fenetre);
+  el('path', { d:CONTOUR, style:'fill:var(--nuit);stroke:var(--nuit-trait)', 'stroke-width':1.5, 'stroke-linejoin':'round', 'vector-effect':'non-scaling-stroke' }, s);
+  [...COMMUNES].sort((a, b) => b[3] - a[3]).forEach(([, lat, lon, n]) => {
+    const [x, y] = projeter(lon, lat), d = 10 + 5 * Math.sqrt(n - 1);
+    fenetre.insertAdjacentHTML('beforeend', `<span class="point" style="left:${x/620*100}%;top:${y/610*100}%;width:${d}px;height:${d}px"></span>`);
+  });
+};
+
+/* ---------- Composants de la maquette ---------- */
+const annot = (nom, classes = '') => nom ? ` annot ${classes}" data-composant="${nom}` : '';
+const MENTION = '<b>Données fictives</b> : les chiffres sont générés.';
+
+/** L'en-tête de la démonstration : sur-titre, titre, mention et date, lien vers le dépôt. */
+function entete({ date = '15 déc.', annoter = false } = {}) {
+  return `<div class="entete"><p class="sur-titre${annot(annoter ? 'SurTitre' : '', 'a-gauche')}" style="position:relative;display:inline-block">Couvrir or not · démonstration</p><h1>Cockpit</h1></div>
+    <div class="ligne-mention"><p class="mention${annot(annoter ? 'mention de démonstration' : '', 'a-droite')}">${MENTION}</p>
+      ${date ? `<p class="date-releve">Dernier relevé le ${date} à <b>06:00</b></p>` : ''}</div>
+    <a class="lien-texte${annot(annoter ? 'LienTexte' : '', 'a-droite')}" style="margin-top:4px">Voir le code</a>`;
+}
+
+/** Le sélecteur de période : trois segments sur une ligne, la ligne de l'historique s'il commence après le début de la période. */
+function selecteur(active = 30, { historique = '', annoter = false } = {}) {
+  return `<div class="periode${annot(annoter ? 'ToggleGroup · sélecteur de période' : '')}" role="radiogroup" aria-label="Période des évolutions">
+    <p class="libelle-groupe">Période des évolutions</p>
+    <div class="segments">${[7, 30, 90].map(p => `<span class="segment${p === active ? ' actif' : ''}" role="radio" aria-checked="${p === active}">${p} jours</span>`).join('')}</div>
+    ${historique ? `<p class="historique">L’historique commence le <b>${historique}</b></p>` : ''}</div>`;
+}
+
+const groupe = (titre, cartes, l, premier = false) => `<p class="sur-titre groupe-titre${premier ? ' premier' : ''}">${titre}</p>
+  <div class="grille ${l === 'pc' ? 'g3' : 'g1'}">${cartes.join('')}</div>`;
+const rangee = (l, colonnes, contenu) => `<div class="grille ${l === 'pc' ? (colonnes === 2 ? 'g2' : 'g1') : 'g1'} espace">${contenu}</div>`;
+
+const legendePlateformes = `<div class="legende"><span style="--c:var(--serie-1)">iOS</span><span style="--c:var(--serie-2)">Android</span></div>`;
+
+function marques(annoter) {
+  return `<div class="graphique${annot(annoter ? 'Table' : '')}"><h3>Marques présentes dans les stocks</h3><p class="texte-2">631 couvertures</p>
+    <table class="tableau marques">${MARQUES.map(([m, n, p]) => `<tr><td class="nom">${m}</td><td class="n">${n}</td><td class="part">${p}</td></tr>`).join('')}</table></div>`;
+}
+
+function taches(pc, annoter) {
+  const tete = `<h3>Les tâches du serveur</h3><p class="texte-2">Sur 30 jours · les travaux planifiés de la base de l’app</p>`;
+  const fin = `<p class="avertissement">Les quatre premières appellent une fonction du serveur : un passage réussi dit que l’appel est parti, pas que la fonction
+    a abouti. La réception de la météo se juge dans le groupe Météo.</p>`;
+  if (pc) return `<div class="graphique${annot(annoter ? 'Table · repliée en lignes sur téléphone' : '')}">${tete}<table class="tableau">
+    <thead><tr><th>Tâche</th><th>Rythme</th><th>Dernier passage</th><th>Dernier échec</th><th class="n">Échecs</th></tr></thead><tbody>
+    ${TACHES.map(([l, code, r, p, e, n, ko]) => `<tr><td><div class="nom">${l}</div><div>${ko ? '<b>En échec</b> · ' : ''}${code}</div></td><td>${r}</td><td>${p}</td><td>${e || 'aucun'}</td><td class="n">${n}</td></tr>`).join('')}
+  </tbody></table>${fin}</div>`;
+  return `<div class="graphique">${tete}<div class="lignes">
+    ${TACHES.map(([l, code, r, p, e, n, ko]) => `<div><div class="nom">${l}</div><div>${ko ? '<b>En échec</b> · ' : ''}${code}</div>
+      <div>Passée le ${p} · ${r}</div><div>${n ? `${n} échec${n > 1 ? 's' : ''} sur 30 jours, le dernier le ${e}` : 'Aucun échec sur 30 jours'}</div></div>`).join('')}
+  </div>${fin}</div>`;
+}
+
+/** L'écran complet de la démonstration, à jour, 30 jours. */
+function ecranComplet(l) {
+  const pc = l === 'pc', a = nom => pc ? nom : '';
+  const total = COMMUNES.reduce((s, c) => s + c[3], 0);
+  return `${entete({ annoter: pc })}${selecteur(30, { annoter: pc })}
+    <h2 class="bloc-titre">Audience et conversion</h2>
+    ${groupe('Comptes', [carte('utilisateurs', { annot: a('Chiffre · Card + tracé') }), carte('actifs'), carte('chevaux')], l, true)}
+    ${groupe('Notifications', [carte('activees'), carte('envoyees')], l)}
+
+    <h2 class="bloc-titre">Monétisation</h2>
+    ${groupe('Manques', [carte('manque'), carte('manqueJour')], l, true)}
+    ${rangee(l, 2, graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue', valeursEcrites(SORTES), { annot: a('ChartContainer · BarChart') })
+      + graphique('Manque de grammage, par grammage', 'Sur 30 jours · chevaux concernés', valeursEcrites(PAR_GRAMMAGE)))}
+    ${groupe('Stocks', [carte('usees'), carte('ajoutees')], l)}
+    ${rangee(l, 2, graphique('Grammages les plus possédés', 'Toutes marques confondues, liners compris · 631 couvertures', avecAxe(POSSEDES), { annot: a('ChartTooltip au survol') }) + marques(pc))}
+    ${groupe('Chevaux', [carte('pre'), carte('tondus')], l)}
+    <p class="sur-titre groupe-titre">Lieux</p>
+    ${rangee(l, 2, graphique('Où sont les utilisateurs', `${total} lieux dans ${COMMUNES.length} communes · un point au centre de chaque commune`, carteDesLieux, { annot: a('SVG serveur · Button calme') }))}
+    <p class="sur-titre groupe-titre">Confiance dans le conseil</p>
+    ${rangee(l, 2, graphique('Écarts au conseil', 'Sur 30 jours · 50 réponses, par motif', valeursEcrites(ECARTS))
+      + graphique('Évaluations de confort', 'Sur 30 jours · 76 évaluations, par niveau', valeursEcrites(CONFORT)))}
+
+    <h2 class="bloc-titre">Santé technique</h2>
+    ${groupe('Erreurs de l’app', [chiffreSimple('Erreurs remontées', '51', 'sur 30 jours'), chiffreSimple('Erreurs hier', '3', 'reçues le 14 déc.')], l, true)}
+    ${rangee(l, 1, graphique('Erreurs par jour', 'Sur 30 jours · 51 erreurs, iOS 36 et Android 15', parJour([['iOS', IOS, '--serie-1'], ['Android', ANDROID, '--serie-2']], 2, 6), { legende: legendePlateformes }))}
+    ${rangee(l, 2, graphique('Par version', 'Sur 30 jours · production seulement', valeursEcrites(VERSIONS))
+      + graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', valeursEcrites(ORIGINES)))}
+    ${groupe('Tâches planifiées', [chiffreSimple('En échec', '1', 'sur 9 tâches, à leur dernier passage'), chiffreSimple('Échecs', '3', 'sur 30 jours, pour 2 970 passages')], l)}
+    ${rangee(l, 1, taches(pc, pc))}
+    ${groupe('Météo', [chiffreSimple('Réceptions en échec', '6', 'sur 30 jours, sur 2 014 tentatives'), chiffreSimple('Dernier échec', '12 déc.', 'à 17:00 · délai dépassé')], l)}
+    ${rangee(l, 2, graphique('Échecs de réception par jour', 'Sur 30 jours · planifiées et à la demande', parJour([['Échecs', METEO_JOUR, '--serie-1']], 1, 2))
+      + graphique('Par motif', 'Sur 30 jours', valeursEcrites(METEO_MOTIFS)))}
+    ${groupe('Base et sauvegarde', [chiffreSimple('Taille de la base', '142 Mo', '28 % des 500 Mo de l’offre gratuite'),
+      nonBranche('Dernière sauvegarde sur le NAS', 'Le reçu de la sauvegarde ne se lit que sur le VPS.')], l)}`;
+}
+
+const cadre = (l, contenu, explication = '') => `<div class="cadre cadre-${l}"><p class="sur-titre">${l === 'pc' ? 'PC · 1 120 px' : 'Téléphone · 360 px'}</p>
+  <div class="ecran">${contenu}</div>${explication ? `<p class="explication">${explication}</p>` : ''}</div>`;
+const titreCadre = (t, contenu, explication) => `<div><p class="sur-titre" style="margin-bottom:8px">${t}</p>${cadre('tel', contenu, explication)}</div>`;
+
+/* ---------- 1 · L'écran complet ---------- */
+['pc', 'tel'].forEach(l => document.getElementById('ecran-demo').insertAdjacentHTML('beforeend', cadre(l, ecranComplet(l))));
+
+/* ---------- 2 · Le sélecteur ---------- */
+const sel = document.getElementById('selecteur');
+[[7, '7 jours'], [30, '30 jours · défaut'], [90, '90 jours']].forEach(([p, t]) =>
+  sel.insertAdjacentHTML('beforeend', titreCadre(t, `${selecteur(p)}<div class="espace">${carte('utilisateurs', { periode: p })}</div>`)));
+sel.insertAdjacentHTML('beforeend', titreCadre('Historique plus court que la période',
+  `${selecteur(30, { historique: '6 déc.' })}<div class="espace">${carte('utilisateurs', { periode: 30, connus: 10 })}</div>`,
+  'La ligne remplace les dates de l’ancien choix empilé ; elle n’apparaît que si la période choisie commence avant le premier relevé (ici 30 et 90 jours, pas 7). Le tracé garde l’échelle des 30 jours, les jours connus à droite.'));
+
+/* ---------- 3 · Avec les états de l'écran ---------- */
+const etats = document.getElementById('etats-ecran');
+etats.insertAdjacentHTML('beforeend', titreCadre('À jour',
+  `${entete()}${selecteur(30)}<h2 class="bloc-titre">Audience et conversion</h2>${groupe('Comptes', [carte('utilisateurs')], 'tel', true)}`,
+  'L’état ordinaire : la mention et la date, le lien, puis le sélecteur.'));
+etats.insertAdjacentHTML('beforeend', titreCadre('Relevé en retard',
+  `${entete({ date:'14 déc.' })}
+   <div class="etat-degrade${annot('EtatDegrade · Alert, sans bouton')}"><div class="p1">Le relevé du jour n’a pas tourné.</div><div class="p2">Dernier relevé le 14 déc. à <b>06:00</b>.</div></div>
+   ${selecteur(30)}<h2 class="bloc-titre">Audience et conversion</h2>${groupe('Comptes', [carte('utilisateurs')], 'tel', true)}`,
+  'Le relevé planifié de la démonstration a manqué. Pas de « Relever maintenant » en démonstration.'));
+etats.insertAdjacentHTML('beforeend', titreCadre('Aucun relevé',
+  `${entete({ date:'' })}
+   <div class="etat-degrade${annot('EtatDegrade · texte de démonstration')}"><div class="p1">Aucun relevé pour l’instant.</div><div class="p2">La base de démonstration n’a pas encore été remplie.</div></div>`,
+  'La base Turso est vide. La version personnelle garde « Lancez <b class="fort">pnpm releve</b> pour faire le premier. » ; un visiteur ne le peut pas. Ni date, ni sélecteur, ni chiffre.'));
+
+/* ---------- 4 · Options écartées ---------- */
+const ecartees = document.getElementById('ecartees');
+const enteteSimple = sur => `<div class="entete"><p class="sur-titre">${sur}</p><h1>Cockpit</h1></div>
+  <div class="ligne-mention"><p class="date-releve">Dernier relevé le 15 déc. à <b>06:00</b></p></div>`;
+ecartees.insertAdjacentHTML('beforeend', titreCadre('A · Un EtatDegrade permanent',
+  `${enteteSimple('Couvrir or not')}
+   <div class="etat-degrade"><div class="p1">Données fictives.</div><div class="p2">Les chiffres sont générés.</div></div>
+   <div class="etat-degrade"><div class="p1">Le relevé du jour n’a pas tourné.</div><div class="p2">Dernier relevé le 14 déc. à <b>06:00</b>.</div></div>
+   ${selecteur(30)}`,
+  'L’EtatDegrade dit ce qui manque et n’est jamais qu’un à la fois : ici deux blocs s’empilent, et un bloc toujours présent apprend à ne plus le lire.'));
+ecartees.insertAdjacentHTML('beforeend', titreCadre('B · Le sur-titre seul',
+  `${enteteSimple('Couvrir or not · données fictives')}${selecteur(30)}`,
+  'Il ne dit pas que les chiffres sont générés ; en capitales de 12 px, il se lit comme le nom du produit.'));
+ecartees.insertAdjacentHTML('beforeend', titreCadre('C · Une note en pied d’écran',
+  `${enteteSimple('Couvrir or not')}${selecteur(30)}<h2 class="bloc-titre">Audience et conversion</h2>${groupe('Comptes', [carte('utilisateurs')], 'tel', true)}
+   <p class="mention" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--nuit-trait)">${MENTION}</p>`,
+  'Au téléphone, l’écran fait plusieurs milliers de pixels : la note n’est lue qu’après les chiffres, alors qu’elle dit comment les lire.'));
+
+montages.forEach(m => m());
+</script>
+</body>
+</html>
