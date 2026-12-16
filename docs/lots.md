@@ -1,0 +1,143 @@
+# Découpage du Cockpit en lots
+
+Chaque lot est une chose que je fais de bout en bout, de l'écran à la base. [`INTENT.md`](INTENT.md) fait foi
+pour le périmètre ; les lots se livrent dans l'ordre. Chaque lot commence par **le design de ses écrans**, dérivé
+du design system et validé avant le plan (process : `.claude/skills/lot/SKILL.md`).
+
+Les lots 1 à 5 se construisent sur le **jeu fictif** : le rôle en lecture seule sur la base de l'app n'existe pas
+encore, et aucune donnée réelle n'entre dans le dépôt. Les lots 6 à 8 branchent les vraies sources.
+
+## Avant les lots · Socle
+
+Mise en place, sans fonctionnalité visible (commit `chore:`) : le projet Next.js en trois couches, la règle
+d'import qui interdit à la présentation de toucher la couche données, les règles par couche dans
+`.claude/rules/`, la base SQLite du cockpit et ses migrations, la commande du relevé, le `CLAUDE.md` du projet.
+Les composants d'interface viennent de **shadcn**, comme dans `pipeline` (dans `src/components/ui/`), habillés
+par les jetons du design system ; ses graphiques (shadcn charts) servent de base aux diagrammes.
+
+**Le design system du cockpit** (`docs/design-system.md`) : la direction « Avant le jour » de Couvrir or not
+(dépôt `app-couvertures`), reprise pour un écran web de lecture, comme l'a fait le site. Le cockpit est un écran
+de données : il lui faut ce que l'app n'a pas, une palette des graphiques (séries, répartitions, carte) et les
+états d'un chiffre (approché, source non branchée, relevé en retard). Ces ajouts sont proposés sur une planche
+et validés par moi avant d'entrer dans le design system.
+
+- [ ] Étant donné le dépôt, quand je lance `pnpm test` et `pnpm lint`, alors ils passent, et un import de la couche données depuis la présentation est refusé par le lint.
+- [ ] Étant donné la planche du design system, quand je la valide, alors ses jetons sont dans le thème du projet et `docs/design-system.md` les décrit.
+
+## Lot 1 · Relever et voir l'audience
+
+Je lance le relevé (sur le jeu fictif) ; il écrit dans la base du cockpit un relevé daté. J'ouvre l'écran : le
+bloc Audience montre le nombre d'utilisateurs, de chevaux, la part des utilisateurs qui ont activé les
+notifications, les notifications envoyées par utilisateur et l'approximation des actifs. Chaque chiffre dit de
+quel relevé il vient.
+
+Écrans à designer : l'écran et son bloc Audience ; l'écran sans aucun relevé ; un chiffre approché.
+
+- [ ] Étant donné une base du cockpit vide, quand j'ouvre l'écran, alors il me dit qu'aucun relevé n'a encore été fait et comment en lancer un.
+- [ ] Étant donné le jeu fictif, quand je lance le relevé puis ouvre l'écran, alors je vois les utilisateurs, les chevaux, la part des notifications activées et les notifications envoyées par utilisateur, avec la date du relevé.
+- [ ] Étant donné l'approximation des actifs, quand je la vois, alors elle porte la mention « approché ».
+- [ ] Étant donné un relevé fait, quand j'inspecte la base du cockpit, alors elle ne contient aucune donnée qui désigne un utilisateur.
+
+## Lot 2 · Voir la monétisation
+
+Le bloc Monétisation montre les manques, les couvertures usées sans remplaçante équivalente, le rythme d'ajout,
+le diagramme des grammages les plus possédés, les marques présentes dans les stocks, et les rapports pré / box
+et tondu / non tondu.
+
+Écrans à designer : le bloc Monétisation, ses diagrammes et ses rapports.
+
+- [ ] Étant donné des chevaux qui ont eu un manque de 150 g sur la période, quand j'ouvre le bloc, alors je vois le nombre de chevaux concernés, réparti par grammage, et à part ceux qui ont un manque au dernier relevé.
+- [ ] Étant donné les sortes de manques (grammage, liner, imperméable, couvre-cou), quand j'ouvre le bloc, alors chacune est comptée à part.
+- [ ] Étant donné une couverture 150 g normale imperméable usée, et une autre 150 g normale imperméable ni usée ni retirée dans le même stock, quand le relevé tourne, alors elle n'est pas comptée sans remplaçante ; sans cette seconde couverture, ou si elle n'est pas imperméable, elle l'est.
+- [ ] Étant donné une couverture ajoutée hier par un compte inscrit il y a 30 jours, et une autre ajoutée par un compte inscrit il y a 3 jours, quand le relevé tourne, alors seule la première compte dans le rythme d'ajout, qui porte la mention « approche du rythme d'achat ».
+- [ ] Étant donné le jeu fictif, quand j'ouvre le bloc, alors je vois les grammages les plus possédés toutes marques confondues, les marques présentes dans les stocks, et les rapports pré / box et tondu / non tondu.
+
+## Lot 3 · La carte de France et la confiance dans le conseil
+
+Une carte de France montre un point par lieu, placé au centre de sa commune. À côté, les écarts au conseil
+(trop chaud, trop froid, autre) et les évaluations de confort.
+
+Écrans à designer : la carte ; les écarts au conseil et le confort.
+
+- [ ] Étant donné des lieux dans plusieurs communes, quand j'ouvre la carte, alors chaque lieu est un point au centre de sa commune, jamais à ses propres coordonnées.
+- [ ] Étant donné plusieurs lieux dans la même commune, quand j'ouvre la carte, alors leur nombre se lit sur le point.
+- [ ] Étant donné des écarts et des évaluations sur la période, quand j'ouvre le bloc, alors je vois leur répartition par motif et par niveau de confort.
+
+## Lot 4 · Suivre l'évolution
+
+Le cockpit garde un relevé par jour. Je choisis une période (7, 30 ou 90 jours) et chaque chiffre montre son
+évolution sur cette période.
+
+Écrans à designer : le choix de période ; l'évolution d'un chiffre ; une période plus longue que l'historique.
+
+- [ ] Étant donné 30 relevés quotidiens, quand je choisis 30 jours, alors chaque chiffre montre son évolution sur 30 jours.
+- [ ] Étant donné 10 relevés seulement, quand je choisis 30 jours, alors l'évolution montre les 10 jours connus et dit que l'historique commence là.
+- [ ] Étant donné deux relevés le même jour, quand je regarde l'évolution, alors ce jour compte une seule fois, avec le dernier relevé.
+
+## Lot 5 · Voir la santé technique
+
+Le bloc Santé technique montre les erreurs de l'app (par jour, version, plateforme, origine), les tâches
+planifiées du serveur (derniers passages, échecs), les échecs de réception de la météo, la taille de la base
+rapportée à la limite de l'offre gratuite et la date de la dernière sauvegarde. Les erreurs gardent leur
+historique au-delà des 15 jours de l'app.
+
+Écrans à designer : le bloc Santé technique ; une source en échec ; un relevé en retard.
+
+- [ ] Étant donné des erreurs de deux versions sur les deux plateformes, quand j'ouvre le bloc, alors je les vois par jour, par version, par plateforme et par origine.
+- [ ] Étant donné 30 relevés quotidiens, quand l'app a effacé ses erreurs de plus de 15 jours, alors le cockpit montre toujours leur évolution sur 30 jours.
+- [ ] Étant donné une tâche planifiée en échec, quand j'ouvre le bloc, alors je vois son nom et la date de son dernier échec.
+- [ ] Étant donné une source qui a échoué pendant le relevé, quand j'ouvre l'écran, alors les autres sources sont à jour et l'écran dit quelle source manque, depuis quand.
+
+## Lot 6 · Brancher la base de l'app
+
+Prérequis : le rôle en lecture seule du cockpit est créé dans la base de l'app (story du dépôt
+`app-couvertures`). Le relevé lit la vraie base.
+Le bouton « Relever maintenant » relance le relevé des données de l'app.
+
+Écrans à designer : le bouton « Relever maintenant », pendant et après le relevé.
+
+- [ ] Étant donné le rôle du cockpit, quand il tente une écriture ou une lecture des e-mails, alors la base la refuse.
+- [ ] Étant donné la vraie base, quand le relevé tourne, alors l'écran montre les mêmes chiffres qu'une requête faite à la main avec les droits du projet.
+- [ ] Étant donné l'écran ouvert, quand je clique sur « Relever maintenant », alors les chiffres de l'app se mettent à jour et la date du relevé change.
+
+## Lot 7 · Brancher l'App Store
+
+Prérequis : une clé API App Store Connect, créée par moi. Le relevé lit les installations, la conversion de la
+fiche (vues, puis installations) et les plantages iOS. Le taux d'inscription s'affiche. Google Play apparaît
+« non branché ».
+
+Écrans à designer : installations et conversion par magasin ; un magasin non branché.
+
+- [ ] Étant donné les rapports d'App Store Connect, quand le relevé tourne, alors je vois les installations iOS, les vues de la fiche, la conversion et les plantages.
+- [ ] Étant donné Google Play non branché, quand j'ouvre l'écran, alors sa place dit « non branché » au lieu d'afficher zéro.
+- [ ] Étant donné les installations et les comptes, quand j'ouvre l'écran, alors je vois le taux d'inscription avec la mention « approché ».
+
+## Lot 8 · Brancher Google Play
+
+Prérequis : l'app est publique sur Google Play ; un compte de service Google Cloud relié à la Play Console, créé
+par moi. Le relevé lit les installations et la conversion de la fiche dans l'export de la Play Console, les
+plantages et les blocages dans son API de suivi de qualité.
+
+- [ ] Étant donné l'export de la Play Console, quand le relevé tourne, alors je vois les installations Android, les vues de la fiche et la conversion, à côté de celles de l'App Store.
+- [ ] Étant donné l'API de suivi de qualité, quand le relevé tourne, alors je vois les plantages et les blocages Android.
+
+## Lot 9 · La version personnelle sur le VPS
+
+Prérequis : le VPS et le S21 FE dans le réseau privé Tailscale. Le cockpit tourne sur le VPS, n'écoute que sur ce
+réseau, et le relevé y tourne chaque jour sans moi.
+
+- [ ] Étant donné le cockpit sur le VPS, quand je l'ouvre depuis volcano et depuis le S21 FE, alors il s'affiche ; depuis une adresse publique, il est injoignable.
+- [ ] Étant donné deux jours sans action de ma part, quand j'ouvre l'écran, alors il montre deux nouveaux relevés.
+- [ ] Étant donné un redémarrage du VPS, quand il revient, alors le cockpit et le relevé quotidien reprennent seuls.
+
+## Lot 10 · Publier la démonstration
+
+Le jeu fictif est généré dans une base Turso ; l'écran est déployé sur Vercel, sans aucune clé de production. Le
+dépôt est vérifié avant d'être rendu public.
+
+Écrans à designer : la mention « données fictives » de la démonstration.
+
+- [ ] Étant donné la démonstration en ligne, quand je l'ouvre, alors je vois le même écran, rempli par le jeu fictif, avec la mention « données fictives ».
+- [ ] Étant donné le déploiement Vercel, quand j'inspecte ses variables, alors aucune clé de production n'y figure.
+- [ ] Étant donné le dépôt, historique compris, quand je cherche les identifiants et références du projet Supabase, les adresses de comptes et toute donnée réelle, alors je n'en trouve aucune.
+- [ ] Étant donné la bascule de SQLite à Turso, quand je regarde le diff, alors seule la couche données a changé.

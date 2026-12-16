@@ -1,0 +1,453 @@
+# Design system · « Avant le jour »
+
+## Principe
+
+Sombre par défaut, monochrome. **La couleur est réservée à la donnée.**
+
+---
+
+## Jetons
+
+### Couleurs — thème sombre (par défaut)
+
+| Jeton | Valeur | Rôle |
+|---|---|---|
+| `nuit` | `#131922` | Le fond. Bleu nuit, jamais noir |
+| `nuit-haute` | `#1B242F` | Surface soulevée : feuilles, champs, blocs d'état |
+| `nuit-carte` | `#1B242F` | Fond d'une carte. Même valeur que `nuit-haute`, déclarée à part |
+| `nuit-trait` | `#2A3644` | Filets, bordures, séparateurs |
+| `foin` | `#EDE4D2` | Texte principal et action principale. Blanc chaud, jamais pur |
+| `brume` | `#96A3AF` | Texte secondaire |
+| `erreur` | `#F47C74` | Le message d'un champ manquant ou faux, et lui seul |
+
+### Couleurs — thème clair
+
+Le thème clair est un choix. Sans choix enregistré, le thème est sombre, quel que soit le réglage du système.
+
+| Jeton | Valeur | Rôle |
+|---|---|---|
+| `nuit` | `#F4EFE4` | Le fond. Blanc cassé de paille, jamais un blanc d'écran |
+| `nuit-haute` | `#FBF8F1` | Surface soulevée. Teintée, jamais un blanc pur |
+| `nuit-carte` | `#ECE5D6` | Fond d'une carte : un ton sous le fond |
+| `nuit-trait` | `#D9CFBC` | Filets |
+| `foin` | `#1F2630` | Texte principal |
+| `brume` | `#5F6B78` | Texte secondaire |
+| `erreur` | `#A6221B` | Le message d'un champ manquant ou faux |
+
+**Contrastes** (WCAG 2.x) : `foin`/`nuit` 13,98:1 · `brume`/`nuit` 6,85:1 · `erreur`/`nuit` 6,71:1 (sombre),
+6,39:1 (clair). Sur `nuit-carte` clair : `foin` 12,2:1 · `brume` 4,3:1.
+
+### L'échelle d'état — usage exclusif
+
+Cinq couleurs qui disent un **état de confort thermique**, et rien d'autre. **Sans état, aucune couleur.**
+
+| État | Jeton | Valeur | Lecture | Contraste sur `nuit` sombre | sur `nuit` clair |
+|---|---|---|---|---|---|
+| Froid | `froid` | `#4A7FB8` | à changer | 4,22 | 3,65 |
+| Tiède | `tiede` | `#9CC8E6` | à surveiller | 9,93 | 1,55 |
+| Adapté | `adapte` | `#E4DAC6` | rien | 12,73 | 1,21 |
+| Bien chaud | `bien-chaud` | `#E6C85A` | à surveiller | 10,74 | 1,43 |
+| Trop chaud | `trop-chaud` | `#D9614A` | à changer | 4,84 | 3,18 |
+
+- Se lit « foncé = à changer, pâle = à surveiller, le beige au milieu ».
+- **Une seule valeur pour les deux thèmes.** Sur le fond clair, une bande d'état porte un contour `brume` de 1 px.
+- Deux zones voisines se distinguent par la teinte et le filet, pas par la luminance : c'est le repère et le
+  texte qui disent l'état.
+- **Aucune zone ne porte de texte** : le texte est à côté, en `foin` ou `brume`.
+
+### Couleurs de donnée — teintes de couverture
+
+Réservées au dessin d'une couverture : jamais une encre, un fond ou un état. Une valeur pour les deux thèmes.
+
+| Couleur | Jeton | Valeur |
+|---|---|---|
+| Noire | `couv-noir` | `#23272E` |
+| Blanche | `couv-blanc` | `#FFFFEF` |
+| Bleu marine | `couv-bleu-marine` | `#161D40` |
+| Bleue | `couv-bleu` | `#0077C7` |
+| Grise | `couv-gris` | `#4D5054` |
+| Verte | `couv-vert` | `#0F3319` |
+| Rouge | `couv-rouge` | `#9C0000` |
+| Bordeaux | `couv-bordeaux` | `#551428` |
+| Marron | `couv-marron` | `#45301F` |
+| Violette | `couv-violet` | `#45006B` |
+
+La couleur « Autre » n'a pas de jeton : le dessin se trace en contour seul, en `brume`.
+
+### Typographie
+
+| Rôle | Face | Usage |
+|---|---|---|
+| Chiffres et titres | **Archivo** 600/700, `letter-spacing` −0,02 à −0,04em | Chiffres, titres, libellés de bouton. **Toujours `tabular-nums`** |
+| Texte et interface | **Inter** 400/500/600 | Tout le reste |
+
+- **Échelle** : 34 / 27 / 22 / 18 / 16 / 14 / 12 px.
+- Corps de texte **16 px minimum**.
+- Libellés en capitales : 12 px, `letter-spacing` 0,16em.
+- La taille de police du système est respectée.
+
+### Espacements, rayons, cibles
+
+- **Espacements** : multiples de 4, échelle `4 · 8 · 12 · 16 · 24 · 32 · 48`. Dans le doute, le plus grand.
+- **Rayons** : `8` boutons et champs · `10` cartes et blocs · `22` feuilles modales · `999` pastilles.
+- **Cibles** : 52 px de haut pour l'action principale, 44 px minimum pour le reste, 12 px minimum entre deux
+  cibles.
+- **Grille** : une seule colonne, téléphone d'abord. Largeur minimale 320 px. Marge latérale 16 px.
+
+### Emploi des jetons
+
+- Un composant se décrit **en jetons, jamais en valeurs** : les deux thèmes le suivent sans rien redéfinir.
+- Aucune variante de thème dans un composant : le jeton résout seul selon le thème.
+
+---
+
+## La bande d'état
+
+L'axe n'est **pas** une température : c'est un **ordre de cinq états**, et la largeur d'une zone est la
+tolérance qu'on lui accorde.
+
+| Zone | Largeur | Centre du repère |
+|---|---|---|
+| Froid | 15 % | 7,5 % |
+| Tiède | 19 % | 24,5 % |
+| Adapté | 25 % | 46,5 % |
+| Bien chaud | 25 % | 71,5 % |
+| Trop chaud | 16 % | 92 % |
+
+- La **zone sûre** (adapté + bien chaud, de 34 % à 84 %) est cerclée d'un filet couleur fond.
+- **Le repère est un triangle**, jamais un trait, et se pose **toujours au centre de sa zone**.
+- **La bande ne remplace jamais le texte** : l'état est toujours écrit à côté.
+
+**`BandeConfort`** : la bande pleine largeur, 60 px de haut, avec son repère.
+
+**`MiniBande`** : la même en petit.
+- Bande de 8 px, pleine largeur du contenu, les cinq zones aux largeurs ci-dessus, séparées d'un filet 1 `nuit`,
+  bouts arrondis, contour 1 `brume` dans les deux thèmes.
+- Au-dessus, un triangle 12 × 8 `foin` pointe vers le bas, au centre de la zone de l'état. Hauteur totale :
+  8 (triangle) + 10 (bande et contour).
+- Aucun texte sur la couleur ; masquée au lecteur d'écran (le texte dit l'état) ; immobile.
+- **Jamais sans état.**
+
+### Identité ≠ état
+
+- **Une bande horizontale colorée appartient à l'échelle d'état, et à elle seule.**
+- Les couleurs venues des données (la couleur d'une couverture) vivent **dans un dessin**, jamais en bande.
+- Dans une icône d'identité, le dessin porte les couleurs de donnée et le fond porte l'état, présent exactement
+  quand la `MiniBande` l'est.
+
+---
+
+## Composants
+
+### Base
+
+| Composant | Usage |
+|---|---|
+| `Button` | Actions. Variante pleine (`foin`) et variante calme (contour `nuit-trait`) |
+| `Input` | Saisie de texte et de nombre |
+| `Select` | Choix dans une liste fermée **longue** (quatre valeurs et plus). Jamais pour 2 ou 3 valeurs : `ChoixVisible` |
+| `Checkbox` | Case déclarative, dans un formulaire |
+| `Radio` | Jamais employé nu : base de `ChoixVisible` |
+| `Switch` | Jamais employé nu : base de l'`Interrupteur` |
+| `Modal` | Feuille de bas d'écran |
+| `List` | Liste |
+
+### Composants du système
+
+| Composant | Usage |
+|---|---|
+| `LienTexte` | Action légère en texte souligné |
+| `AideChamp` | La règle d'un champ, dite avant la faute |
+| `SaisieCode` | Un seul champ pour un code à six chiffres |
+| `ChoixVisible` | Un choix à 2 ou 3 valeurs, toutes visibles, le défaut coché |
+| `Interrupteur` | Un réglage qui s'allume et se coupe, appliqué sans bouton « Enregistrer » |
+| `EtatDegrade` | Bloc d'état : calcul en cours, donnée périmée, source indisponible, hors connexion |
+| `FeuilleDeConfirmation` | La feuille d'un geste destructeur |
+| `SurTitre` | Le fil de progression d'un parcours |
+| `PisteHoraire` | Une série horaire qui défile à l'horizontale |
+| `SettingsContainer`, `SettingsItem`, `SettingsParagraphe` | Un bloc de réglages, sa ligne, son texte long |
+
+### `Button` — en cours et désactivé
+
+- **En cours** (attente du serveur) : le bouton garde sa place, sa taille et son libellé, passe à l'opacité 0,4
+  et n'est plus pressable. **La raison s'écrit dessous** : Inter 400, 14 px, `brume`, à 8 (« Vérification en
+  cours »). Les champs sont gelés, leur valeur conservée. Rien ne bouge. Au-delà d'une dizaine de secondes, la
+  phrase change (« Toujours en cours. Le réseau est lent. »).
+- **Désactivé** : opacité 0,4, et **une seule raison visible** : la ligne sous le bouton, ou un `EtatDegrade`
+  déjà présent au-dessus. Jamais les deux. La réactivation est silencieuse.
+- **Ne jamais** : un compte à rebours, un libellé qui change pendant l'attente, un bouton gris sans phrase.
+
+### `Input` — champ en erreur
+
+- La bordure passe de 1 px `nuit-trait` à **2 px `foin`** ; la hauteur ne bouge pas (52 px).
+- Le message vient **sous le champ**, à 8, en `erreur`, Inter 500, 14 px. Il dit ce qui ne va pas et comment le
+  corriger. Aucune icône.
+- Ordre de lecture : **libellé → aide → champ → message**. Le champ est annoncé invalide, le message lui est lié
+  comme description. Au retour d'une erreur, le focus revient sur le champ.
+- **Quand** : après une soumission ou en quittant le champ, jamais à la première frappe. La valeur saisie reste.
+- Le rouge `erreur` n'apparaît que sur un formulaire, jamais sur une bande ni à côté d'un état. Le message
+  d'échec **sous un bouton** (aucun champ fautif) reste en `foin`.
+- **Ne jamais** : une couleur de l'échelle, un résumé d'erreurs en haut de page, un code serveur brut, un champ
+  vidé.
+
+### `LienTexte`
+
+- **Usage** : une action légère, jamais l'action principale d'un écran.
+- **Anatomie** : un texte souligné dans une zone pressable. Le soulignement est la marque de pressabilité.
+- **Jetons** : texte et soulignement `foin`.
+- **Tailles** : Inter 500, 16 px. Zone de touche de 44 px de haut minimum, texte + 8 px de chaque côté, 12 px
+  avec la cible voisine. Grandit avec la police, ne se tronque pas.
+- **États** : pressé opacité 0,7 · focus contour 3 px `brume` décalé de 2 px · **pas d'état désactivé** : un lien
+  indisponible ne s'affiche pas.
+- **Ne jamais** : un lien pour un geste qui engage (enregistrer, supprimer, envoyer), deux liens sur la même
+  ligne.
+
+### `AideChamp`
+
+- **Usage** : la règle d'un champ, dite **avant** la faute. L'erreur qui suit reprend la même phrase.
+- **Anatomie** : une ligne entre le libellé et le champ, déclarée comme description du champ.
+- **Jetons et tailles** : `brume`, Inter 400, 14 px. 4 sous le libellé, 8 au-dessus du champ.
+- L'aide reste quand l'erreur apparaît.
+- **Ne jamais** : une aide en placeholder, une aide qui répète le libellé, une aide de plus d'une ligne à 320 px.
+
+### `SaisieCode`
+
+- **Un seul champ, pas six cases.**
+- **Anatomie** : libellé au-dessus, chiffres centrés. Ni case, ni tiret, ni placeholder.
+- **Jetons** : surface `nuit-haute`, bordure 1 px `nuit-trait`, chiffres `foin`.
+- **Tailles** : Archivo 600, 27 px, `tabular-nums`, `letter-spacing` 0,4em. Hauteur 52 px minimum, pleine largeur.
+- **Saisie** : clavier numérique, six caractères au plus, focus à l'ouverture, remplissage automatique du code
+  reçu, coller accepté.
+- **États** : défaut · focus · en erreur · gelé pendant la vérification.
+- Le bouton de confirmation reste actif sous six chiffres : la validation dit qu'il en manque, sous le champ.
+- **Ne jamais** : envoyer à la sixième frappe, masquer les chiffres, vider le champ après une erreur.
+
+### `ChoixVisible`
+
+- **Usage** : un choix fermé à 2 ou 3 valeurs dont la bonne réponse n'est pas connue d'avance, avec un défaut
+  qui est la valeur de référence. Un seul composant, y compris pour deux valeurs.
+- **Anatomie** : le libellé du groupe au-dessus, puis les options **empilées**, une par ligne : un disque à
+  gauche, un libellé, une ligne d'aide dessous. Toute la ligne est la cible.
+- **Jetons** : disque 20 px, anneau 1 px `nuit-trait` ; sélectionné : anneau `foin` et point central 10 px
+  `foin`. Libellé `foin`, aide `brume`. Aucune surface.
+- **Tailles** : libellé Inter 500, 16 px ; aide Inter 400, 14 px, à 4. Option de 52 px de haut minimum, pleine
+  largeur, remplissage vertical 12, aucun espace entre deux options ; 8 entre le disque et le texte. Le texte
+  passe à la ligne, il ne se tronque pas.
+- **États** : non coché · sélectionné · pressé 0,7 · focus autour de la ligne entière · désactivé 0,4 sur tout
+  le groupe, avec sa raison sous le groupe. Pas d'état « en erreur » : un groupe a toujours une valeur.
+- **Le défaut est toujours coché**, à l'ouverture comme après une erreur. Son aide le décrit comme les autres,
+  sans l'annoncer comme la référence.
+- **Accessibilité** : chaque option est un radio (libellé, aide en description, état coché) ; le groupe est un
+  `radiogroup` annoncé avec son libellé.
+- **Ne jamais** : un segment horizontal, une feuille pour 2 ou 3 valeurs, un groupe sans valeur cochée, un
+  libellé tronqué, une couleur de l'échelle sur le disque.
+
+### `Interrupteur`
+
+- **Usage** : un réglage appliqué sans bouton « Enregistrer ». Jamais dans un formulaire, où le `Checkbox` reste.
+- **Anatomie** : 50 × 28, arrondi 999, pouce 22. **Coupé** : fond `nuit-trait`, contour 1 `brume`, pouce `brume`
+  à gauche. **Allumé** : fond `foin`, pouce `nuit-haute` à droite.
+- **Aucun glissement** : le pouce change de côté d'un coup.
+- **La cible est la ligne entière**, 52 de haut au moins.
+- **États** : coupé · allumé · désactivé 0,4 avec sa raison · focus autour de la ligne entière.
+- **Ne jamais** : le `Switch` nu, un pouce blanc pur, un pouce qui glisse, une couleur de l'échelle.
+
+**La ligne à interrupteur** : dans un `SettingsContainer`, le nom à gauche, l'`Interrupteur` à droite, un
+`SettingsParagraphe` 4 dessous. La ligne et sa phrase forment une seule cible, 52 de haut au moins, remplissage
+vertical 8. Tant que l'état n'est pas lu : le nom seul, ni interrupteur ni phrase, et la ligne ne se touche pas.
+Le toucher bascule le réglage sans confirmation. Accessibilité : rôle `switch`, le nom pour libellé, la phrase en
+description.
+
+### `EtatDegrade`
+
+- **Anatomie** : deux phrases dans un bloc arrondi 10, fond `nuit-haute` dans les deux thèmes, remplissage
+  16 × 12. La première en `foin`, Inter 16 px : ce qui manque. La seconde en `brume`, 14 px, à 4, qui peut porter
+  un fragment en `foin` (une heure, une date). 32 au-dessus du bloc.
+- **L'action est facultative** : un `Button` calme **hors du bloc**, 16 dessous. Un état sans recours n'en porte
+  aucun.
+- **Ne jamais** : une icône, du rouge, une couleur de l'échelle, un bouton de fermeture.
+
+### `FeuilleDeConfirmation`
+
+- **Usage** : un geste destructeur (retrait, suppression, déconnexion).
+- **Anatomie** : sur le `Modal`, surface `nuit-haute`, arrondi 22 en haut, poignée ; remplissage latéral 24, bas
+  32. Le **titre** en Archivo 700, 22, `foin`, 16 dessous. Le **texte** en Inter 400, 16, `brume` (une liste sans
+  puce, une ligne par élément, si besoin ; la phrase irréversible 8 au-dessus, 24 dessous). Le **bouton plein**
+  qui nomme le geste, puis le **bouton calme** « Annuler », 16 entre les deux.
+- Le bouton plein n'agit qu'**armé**, 300 ms après l'ouverture ; il ferme la feuille puis lance le geste.
+- Hauteur au contenu, bornée aux trois quarts de l'écran, puis le contenu défile.
+- **Aucune variante destructive** : ni rouge, ni icône. La gravité tient au titre, au texte et à « Cette action
+  ne s'annule pas. ».
+
+### `SurTitre`
+
+Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,16em, `brume`, 48 au-dessus et
+8 au-dessous. Il porte la marge haute de l'écran : le titre qui le suit n'en a pas. Il compte et nomme les
+étapes : « Étape 1 sur 4 · {nom de l'étape} ».
+
+### `PisteHoraire`
+
+- **Usage** : une série horaire qui défile à l'horizontale, une colonne par heure. Aucun métier : ce que les
+  chiffres mesurent, l'appelant le sait.
+- **Anatomie**, par colonne de **56 px** : l'étiquette (l'heure, 16), un glyphe d'état (22), une légende
+  facultative (16), le **grand chiffre** (Archivo 600, 18 px, `tabular-nums`, ligne de 24). Dessous, le
+  **tracé** de la série (40 px, échelle ajustée à la série, sans graduation) : un disque de rayon 2 par heure,
+  de rayon 3,5 au minimum et au maximum ; la ligne du zéro en pointillé `nuit-trait`, seulement si la série
+  traverse zéro. Puis des **rangées** de petits chiffres (Inter 12 px, `brume`) : 16 de haut pour une rangée
+  simple, 36 pour une rangée empilée (glyphe au-dessus de la valeur, à 4).
+- **Légendes** : collées au bord gauche, par-dessus la piste qui défile (Inter 12 px, `brume`).
+- **Encre du grand chiffre**, choisie par l'appelant : `extremes` (le minimum et le maximum en `foin`, le reste
+  en `brume`) ou `principale` (tout en `foin`, les extrêmes ressortent par leur disque).
+- Une rangée empilée dont aucune case n'a de glyphe se resserre sur 16. Une rangée sans donnée n'existe pas, ni
+  sa légende.
+- **Surface** : une carte, remplissage haut 12 et bas 8, piste et légendes en retrait de 12.
+- **Accessibilité** : un seul libellé, sur la piste, écrit par l'appelant ; colonnes non focalisables, glyphes
+  décoratifs. Chiffres bornés à 1,3 fois la taille de police.
+- **Ne jamais** : une couleur de l'échelle.
+
+### Bloc de réglages
+
+- **`SettingsContainer`** : titre facultatif au-dessus (16 dessus, 8 dessous), puis un bloc fond `nuit-haute`,
+  contour 1 `nuit-trait`.
+- **`SettingsItem`** : une ligne, remplissage 16 × 8. À gauche le nom ; à droite la valeur en `brume` et, si la
+  ligne se touche, une flèche `brume`. Pendant le geste qu'elle a lancé, la ligne dit ce qui se passe
+  (« Suppression en cours »), sans flèche ni appui.
+- **`SettingsParagraphe`** : un texte long pleine largeur, Inter 400, 14 px, `brume`, retrait latéral 16, qui
+  passe à la ligne. Rien n'est pressable. 12 entre deux paragraphes. Sous une ligne, il porte la raison d'un
+  geste retenu ou son échec, en `brume`, bas 8 ; la phrase d'échec s'efface à la tentative suivante.
+
+---
+
+## Patterns
+
+### Cartes
+
+- Arrondi 10, fond `nuit-carte`, **sans contour ni ombre**.
+- La même structure dans les deux thèmes : seul le jeton change de valeur (une surface soulevée en sombre, un ton
+  sous le fond en clair). Le texte garde ses jetons.
+
+### Formulaires
+
+- Un champ par ligne, libellé **au-dessus**, jamais en placeholder.
+- La règle d'un champ se dit avant la faute (`AideChamp`) ; l'erreur s'affiche sous le champ (`Input` en erreur).
+  Ordre de lecture fixe : **libellé → aide → champ → erreur**.
+- Une erreur d'authentification **ne désigne aucun champ** : « Adresse ou mot de passe incorrect. », sous le
+  champ mot de passe.
+- Une action légère est un `LienTexte` ; un geste qui engage est un `Button`.
+- Liste fermée longue : `Select`. Choix à 2 ou 3 valeurs : `ChoixVisible`, défaut coché. Jamais de saisie libre
+  là où une valeur connue est attendue.
+- Le bouton de validation nomme le geste : « Enregistrer », pas « Valider ».
+- **Squelette d'un écran de formulaire** : 48 du haut de l'écran au titre · 8 du titre au sous-titre · 32 du
+  sous-titre au premier libellé · 8 du libellé au champ · 24 entre deux champs. Aucune hauteur fixe : un texte
+  plus long pousse le formulaire vers le bas.
+- **Choix sans défaut** : quand aucune valeur ne doit être cochée d'avance, des lignes radio avec leur aide, rien
+  de coché ; envoyer sans choix affiche une phrase sous le bouton, jamais un bouton grisé.
+- **Feuille de question à un toucher** : une question courte dont chaque réponse agit, sans bouton d'envoi.
+  `Modal` à 85 % de la hauteur ; titre Archivo 700 22 `foin` ; un rappel de ce qui fonde la réponse ; le libellé
+  du groupe (Inter 500 14 `foin`) et son aide (Inter 14 `brume`, à 4) ; une ligne-bouton par valeur (disque,
+  libellé Inter 500 16 `foin`, description Inter 400 14 `brume`, 52 de haut au moins, remplissage 12, 12 du disque
+  au texte, aucun espace entre les lignes) ; enfin un `Button` calme « Fermer sans répondre », 24 sous le groupe.
+  Rien n'est coché à l'ouverture. Au toucher, le disque se remplit et l'envoi part : un seul envoi, les lignes
+  gelées (« Envoi en cours » sous le groupe). Un refus garde la feuille ouverte avec sa phrase. Glisser vers le
+  bas vaut fermer. Chaque ligne est un **bouton** pour le lecteur d'écran.
+- **Liste à ajouter / enlever dans une fiche** : la liste paraît sous la case qui l'ouvre, en retrait de 28.
+  Chaque élément est un bloc de champs dans la fiche : un sur-titre numéroté (capitales 12 `brume`, 22 au-dessus,
+  8 dessous), ses champs, puis un `LienTexte` « Enlever ». Le numéro se recalcule quand on en enlève un. Aucune
+  confirmation : rien ne s'écrit avant l'enregistrement de la fiche. Sous le dernier élément, un `Button` calme
+  « Ajouter » ; liste vide : une phrase Inter 400 14 `brume` au-dessus du bouton. Décocher la case cache la liste,
+  la recocher la rend telle qu'elle était.
+- **Cases en retrait avec un maximum** : sous une case cochée, en retrait de 28, une case par élément ; deux
+  éléments identiques s'affichent pareil. Décocher la case du dessus fait disparaître les siennes. Au maximum
+  atteint, les autres cases du groupe passent à 0,4, sans phrase.
+
+### Boutons et parcours
+
+- Deux boutons empilés sont à 16 l'un de l'autre.
+- **Une seule action pleine par état** ; elle change quand le contenu change, les autres sont calmes.
+- **Parcours à plusieurs écrans** : le fil est un `SurTitre`, jamais une barre. Le report est un `Button` calme
+  « Plus tard », le dernier de l'écran, sans confirmation ni écriture.
+- **Le rappel d'une étape manquante** réemploie `EtatDegrade`, le geste en bouton calme hors du bloc. Un seul
+  rappel à la fois, dans un ordre fixe. Il invite, il n'alerte pas : ni rouge, ni icône, ni encre de l'échelle,
+  ni bouton de fermeture.
+- **Une étiquette d'état non thermique dans une ligne de liste** est un mot en tête de la seconde ligne : ni
+  couleur, ni opacité, ni pastille.
+
+### États
+
+**Règle unique : jamais un chiffre sans sa fraîcheur.**
+
+| État | Ce que l'écran fait |
+|---|---|
+| **Chargement** | Un **squelette** : des blocs arrondis 8 aux places du contenu, qui pulsent de 0,4 à 0,8 d'opacité en 900 ms ; immobiles si le mouvement réduit est demandé. Jamais un rond qui tourne. À l'échelle d'une rangée de texte : une barre `nuit-haute` de 16 de haut, 60 % de la largeur |
+| **Donnée périmée** | La donnée reste lisible **et porte son heure** : « Calculé hier à 21:14 » |
+| **Source indisponible** | On dit ce qui manque et depuis quand, et on n'affirme rien à la place |
+| **Hors connexion** | Lecture du dernier état connu, et file d'attente en écriture : un changement noté sans réseau ne se perd jamais |
+| **Liste vide** | Invitation à agir, avec le bouton |
+| **Pressé** | Opacité 0,7, pas de déplacement |
+| **Focus clavier** | Contour 3 px `brume`, décalé de 2 px. Toujours visible. Jamais une encre de l'échelle |
+| **Désactivé** | Opacité 0,4, et la raison dite à côté |
+| **En cours (envoi)** | Voir `Button` |
+| **Champ en erreur** | Voir `Input` |
+
+Rien n'est affirmé tant que la donnée n'est pas lue : ni invitation, ni rappel, ni bouton.
+
+### Ce qui vient du système
+
+- Une permission du système n'est pas un état de donnée : elle se dit **sur la ligne qui la règle**, et nulle
+  part ailleurs.
+- Renvoyer vers les réglages du système seulement quand une phrase visible a dit quoi y faire. Au retour, l'état
+  se relit, sans message.
+- Une invite du système s'ouvre à l'arrivée sur un écran, ses lectures faites, jamais pendant une navigation ni
+  sur un écran de saisie. L'écran ne change pas après la réponse.
+- Un lien vers l'extérieur n'a pas d'icône de lien sortant.
+
+### Retours après action
+
+- Un changement enregistré s'affiche **en ligne, là où le geste a été fait**, jamais en toast. Le verbe est celui
+  du bouton.
+- Quand le geste fait disparaître l'écran (fin de session), la confirmation prend la place du sous-titre de
+  l'écran d'arrivée, en mémoire seulement.
+
+### Mouvement
+
+- **Un seul mouvement orchestré** : le repère de la bande d'état glisse vers sa nouvelle zone (900 ms).
+- Une attente volontaire **dit ce qu'elle apprend**, jamais une barre qui ne mesure rien.
+- Tout le reste est immobile. Le mouvement réduit est respecté partout.
+
+### Micro-copie
+
+- Indicatif, calme, à la deuxième personne. L'action nomme le geste.
+- Ni urgence, ni compte à rebours, ni point d'exclamation.
+- **Fragment mis en valeur** dans une phrase : la phrase en `brume`, le fragment en `foin`, même face, même
+  taille, même graisse. Jamais Archivo pour un mot, jamais une couleur de l'échelle, jamais un gras ajouté. Dans
+  une phrase en `foin`, rien ne ressort en `brume`.
+
+### Icônes d'interface
+
+- **Aucune icône d'interface tant qu'un écran n'en a pas besoin.** Une action se dit par son libellé, un lien par
+  son soulignement, un état par son mot. Le triangle de la bande est une forme, pas une icône.
+- Une icône admise : trait d'une seule couleur, fond transparent, **teintée** par le jeton (`foin` pour l'action
+  ou l'élément actif, `brume` sinon), jamais une encre de l'échelle. Un libellé pour le lecteur d'écran. Cible de
+  52 × 52, le dessin centré dedans. États : pressé 0,7 · focus contour 3 `brume` décalé de 2.
+- **Barre d'onglets** : icônes seules, chacune avec son libellé pour le lecteur d'écran. Hauteur 52 + l'encart
+  bas, fond `nuit`, filet haut `nuit-trait`. Onglet actif : la teinte `foin` et un trait de 2 en haut de
+  l'onglet, sur sa largeur ; les autres en `brume`.
+
+---
+
+## Do / Don't
+
+- ✅ Une seule action forte par écran, et elle dit le geste.
+- ✅ Le silence est un état lisible : il s'écrit, il ne se devine pas.
+- ✅ Chiffres en Archivo, tabulaires, alignés en colonne.
+- ✅ Tout état de l'échelle est **écrit** en plus d'être coloré.
+- ✅ Un besoin non couvert se signale comme manque du design system, avant d'être dessiné.
+
+- ❌ Aucune couleur de l'échelle hors d'un état. Pas de rouge « attention » : ici le rouge `trop-chaud` veut dire
+  trop chaud.
+- ❌ Aucune bande horizontale colorée hors de l'échelle.
+- ❌ Aucun blanc pur ni noir pur.
+- ❌ Aucun composant nouveau sans passer par ce document. On compose avec l'existant.
+- ❌ Aucune illustration de banque d'images.
+- ❌ Aucun placeholder en guise de libellé.
+- ❌ Aucune donnée affichée sans son heure.

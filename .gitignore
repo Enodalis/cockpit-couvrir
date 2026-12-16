@@ -1,0 +1,29 @@
+# Dépendances et builds
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets : seul le modèle sans valeurs est versionné
+.env*
+!.env.example
+
+# Bases locales : jamais versionnées
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+/data/
+
+# Réglages locaux de Claude Code
+.claude/settings.local.json
+
+# Système
+.DS_Store
+Thumbs.db
+npm-debug.log*
+pnpm-debug.log*
