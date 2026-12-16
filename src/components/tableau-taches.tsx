@@ -37,17 +37,20 @@ export function TableauTaches({ taches, note }: { taches: TacheVue[]; note?: Rea
         <Table>
           <TableHeader>
             <TableRow className="border-nuit-trait hover:bg-transparent">
-              <TableHead className="pl-0 text-sm font-medium text-brume">Tâche</TableHead>
+              <TableHead className="pl-2 text-sm font-medium text-brume">Tâche</TableHead>
               <TableHead className="text-sm font-medium text-brume">Rythme</TableHead>
               <TableHead className="text-sm font-medium text-brume">Dernier passage</TableHead>
               <TableHead className="text-sm font-medium text-brume">Dernier échec</TableHead>
-              <TableHead className="pr-0 text-right text-sm font-medium text-brume">Échecs</TableHead>
+              <TableHead className="pr-2 text-right text-sm font-medium text-brume">Échecs</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {taches.map((t) => (
-              <TableRow key={t.nom} className="border-nuit-trait align-top hover:bg-transparent">
-                <TableCell className="py-2 pl-0 text-sm whitespace-normal text-brume">
+              <TableRow
+                key={t.nom}
+                className="border-nuit-trait align-top transition-colors duration-120 hover:bg-nuit-survol motion-reduce:transition-none"
+              >
+                <TableCell className="py-2 pl-2 text-sm whitespace-normal text-brume">
                   <div className="text-foin">{nomDeTache(t.nom)}</div>
                   <div>
                     <SecondeLigne tache={t} />
@@ -60,7 +63,7 @@ export function TableauTaches({ taches, note }: { taches: TacheVue[]; note?: Rea
                 <TableCell className="py-2 text-sm text-brume">
                   {t.dernierEchec ? dateAHeure(t.dernierEchec) : "aucun"}
                 </TableCell>
-                <TableCell className="py-2 pr-0 text-right font-chiffre font-semibold text-foin tabular-nums">
+                <TableCell className="py-2 pr-2 text-right font-chiffre font-semibold text-foin tabular-nums">
                   {entier(t.echecs)}
                 </TableCell>
               </TableRow>

@@ -1,7 +1,7 @@
 // Couche service : les règles de l'audience (lot 1), sur des lignes écrites à la main, et la vue que lit l'écran.
 import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
-import { calculerAudience, creerServiceAudience } from "@/services/audience";
+import { calculerAudience, creerServiceAudience, inscriptionsParJour } from "@/services/audience";
 import { MAINTENANT, cheval, compte, ilYA, lignesVides } from "../fixtures/lignes-app";
 import { avecAudience } from "../fixtures/releve";
 
@@ -138,5 +138,24 @@ describe("la vue de l'audience pour l'écran", () => {
     expect(vue?.chevauxParUtilisateur).toBe(0);
     expect(vue?.notificationsActivees.part).toBe(0);
     expect(vue?.notificationsEnvoyeesParUtilisateur).toBe(0);
+  });
+});
+
+describe("les comptes créés par jour (lot 11)", () => {
+  it("compte les comptes créés chaque jour de Paris, sur les 90 jours qui finissent le jour du relevé, jours sans compte compris", () => {
+    const comptes = [
+      { id: "u1", creeLe: "2026-12-14T23:30:00Z" }, // le 15 déc. à Paris
+      { id: "u2", creeLe: "2026-12-15T04:00:00Z" },
+      { id: "u3", creeLe: "2026-12-01T10:00:00Z" },
+      { id: "u4", creeLe: "2026-09-16T10:00:00Z" }, // 90 jours avant le relevé : hors de la fenêtre
+      { id: "u5", creeLe: "2026-09-17T10:00:00Z" },
+    ];
+    const jours = inscriptionsParJour(comptes, MAINTENANT);
+    expect(jours).toHaveLength(90);
+    expect(jours[0]).toEqual({ jour: "2026-09-17", nombre: 1 });
+    expect(jours.at(-1)).toEqual({ jour: "2026-12-15", nombre: 2 });
+    expect(jours.find((j) => j.jour === "2026-12-01")?.nombre).toBe(1);
+    expect(jours.find((j) => j.jour === "2026-12-02")?.nombre).toBe(0);
+    expect(jours.reduce((s, j) => s + j.nombre, 0)).toBe(4);
   });
 });

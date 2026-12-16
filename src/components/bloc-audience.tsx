@@ -1,7 +1,9 @@
 import { Chiffre, evolutionDe } from "@/components/chiffre";
 import { entier, pourcentage, uneDecimale } from "@/components/format";
+import { GraphiqueCourbes } from "@/components/graphique-courbes";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
 import { type Incident, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
+import { SurTitre } from "@/components/sur-titre";
 import type { VueAudience } from "@/services/audience";
 import type { VueEvolution } from "@/services/evolution";
 
@@ -24,11 +26,31 @@ function AudiencePasEncoreRelevee({ depuis }: { depuis: string }) {
         {carte("Utilisateurs actifs")}
         {carte("Chevaux")}
       </GroupeDeChiffres>
+      <GroupeDeChiffres titre="Inscriptions">{carte("Nouveaux utilisateurs")}</GroupeDeChiffres>
       <GroupeDeChiffres titre="Notifications">
         {carte("Activées")}
         {carte("Envoyées")}
       </GroupeDeChiffres>
     </section>
+  );
+}
+
+/**
+ * La carte des nouveaux utilisateurs (lot 11, design system « Chiffre · valeur de la période ») : les comptes créés
+ * pendant la période choisie, sa période dans le complément, ni tracé ni variation. Tant que le dernier relevé ne les a
+ * pas comptés, « Dès le prochain relevé ».
+ */
+function NouveauxUtilisateurs({ evolution, note }: { evolution: VueEvolution; note?: ReturnType<typeof notesDe>["carte"] }) {
+  const { nouveauxUtilisateurs, periode } = evolution;
+  return nouveauxUtilisateurs === null ? (
+    <Chiffre libelle="Nouveaux utilisateurs" absent="Dès le prochain relevé" note={note} />
+  ) : (
+    <Chiffre
+      libelle="Nouveaux utilisateurs"
+      valeur={entier(nouveauxUtilisateurs)}
+      complement={`comptes créés en ${periode} jours`}
+      note={note}
+    />
   );
 }
 
@@ -51,12 +73,36 @@ export function BlocAudience({
 }) {
   if (!audience) return jamaisReleveeDepuis ? <AudiencePasEncoreRelevee depuis={jamaisReleveeDepuis} /> : null;
   const { utilisateurs, utilisateursActifs, chevaux, notificationsActivees } = audience;
-  const note = notesDe(incident).carte;
+  const { carte: note, graphique: noteGraphique } = notesDe(incident);
   return (
     <section aria-labelledby="bloc-audience">
       {TITRE}
-      <GroupeDeChiffres titre="Comptes" premier>
+      {evolution ? (
+        <>
+          <SurTitre className="mb-2">Comptes</SurTitre>
+          <GraphiqueCourbes
+            titre="Évolution des comptes"
+            sousTitre={`Sur ${evolution.periode} jours`}
+            note={noteGraphique}
+            periode={evolution.periode}
+            courbes={[
+              { cle: "utilisateurs", nom: "Utilisateurs", court: "Utilisateurs", couleur: "serie-1", points: evolution.chiffres.utilisateurs.points },
+              {
+                cle: "utilisateursActifs",
+                nom: "Utilisateurs actifs",
+                mention: "approché",
+                court: "Actifs",
+                couleur: "serie-2",
+                points: evolution.chiffres.utilisateursActifs.points,
+              },
+              { cle: "chevaux", nom: "Chevaux", court: "Chevaux", couleur: "serie-3", points: evolution.chiffres.chevaux.points },
+            ]}
+          />
+        </>
+      ) : null}
+      <GroupeDeChiffres titre="Comptes" premier sansTitre={Boolean(evolution)}>
         <Chiffre
+          sansTrace
           libelle="Utilisateurs"
           valeur={entier(utilisateurs.valeur)}
           complement="comptes créés"
@@ -65,6 +111,7 @@ export function BlocAudience({
           note={note}
         />
         <Chiffre
+          sansTrace
           libelle="Utilisateurs actifs"
           valeur={entier(utilisateursActifs.valeur)}
           complement="sur 30 jours"
@@ -73,6 +120,7 @@ export function BlocAudience({
           note={note}
         />
         <Chiffre
+          sansTrace
           libelle="Chevaux"
           valeur={entier(chevaux.valeur)}
           complement={`${uneDecimale(audience.chevauxParUtilisateur)} par utilisateur`}
@@ -81,6 +129,11 @@ export function BlocAudience({
           note={note}
         />
       </GroupeDeChiffres>
+      {evolution ? (
+        <GroupeDeChiffres titre="Inscriptions">
+          <NouveauxUtilisateurs evolution={evolution} note={note} />
+        </GroupeDeChiffres>
+      ) : null}
       <GroupeDeChiffres titre="Notifications">
         <Chiffre
           libelle="Activées"

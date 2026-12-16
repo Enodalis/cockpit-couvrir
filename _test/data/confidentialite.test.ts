@@ -34,6 +34,8 @@ describe("la base du cockpit après un relevé", () => {
       ...lignes.lieux.map((l) => l.id),
     ]);
 
+    // Les comptes créés par jour (lot 11) sont bien écrits : la revue ci-dessous les couvre.
+    expect((await base.execute("SELECT COUNT(*) AS n FROM inscriptions_par_jour")).rows[0].n).toBe(90);
     const tables = await base.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
     expect(tables.rows.length).toBeGreaterThan(0);
     for (const { name } of tables.rows) {

@@ -111,3 +111,60 @@ export function nomDuRythme(rythme: Rythme): string {
 export function titreDeLOnglet(demonstration: boolean): string {
   return demonstration ? "Cockpit · démonstration · Couvrir or not" : "Cockpit · Couvrir or not";
 }
+
+// Les couleurs des graphiques (lot 11, design system « Graphiques · Couleurs ») : un jeton par catégorie, choisi une
+// fois pour toutes. Une catégorie sans ordre prend une couleur de série fixe, dans l'ordre où les catégories sont
+// déclarées, jamais selon leur rang ou leur valeur ; au-delà de quatre, brume. Une grandeur ordonnée prend la rampe.
+
+/** Un jeton de couleur des graphiques : `var(--${jeton})` pour un tracé, `bg-${jeton}` pour un carré de légende. */
+export type JetonDeGraphique =
+  | "serie-1"
+  | "serie-2"
+  | "serie-3"
+  | "serie-4"
+  | "rampe-1"
+  | "rampe-2"
+  | "rampe-3"
+  | "rampe-4"
+  | "rampe-5"
+  | "brume";
+
+/** Les plateformes : la même couleur dans chaque graphique, qu'une autre plateforme ait des erreurs ou non. */
+export const COULEURS_DES_PLATEFORMES: Record<PlateformeDErreur, JetonDeGraphique> = {
+  ios: "serie-1",
+  android: "serie-2",
+  web: "serie-3",
+};
+
+/** Les sortes de manque, catégories sans ordre. */
+export const COULEURS_DES_SORTES: Record<SorteDeManque, JetonDeGraphique> = {
+  grammage: "serie-1",
+  liner: "serie-2",
+  impermeable: "serie-3",
+  couvre_cou: "serie-4",
+};
+
+/** Les motifs d'échec de la météo, catégories sans ordre : le cinquième en brume. */
+export const COULEURS_DES_MOTIFS_METEO: Record<MotifDEchecMeteo, JetonDeGraphique> = {
+  delai: "serie-1",
+  erreur: "serie-2",
+  abandonnee: "serie-3",
+  quota: "serie-4",
+  cle_refusee: "brume",
+};
+
+/**
+ * Le pas de la rampe d'un grammage, du plus léger (sombre) au plus lourd (clair) : 0–50 g, 100–150 g, 200–250 g,
+ * 300–350 g, 400 g et plus. La polaire n'a pas de grammage : hors de l'échelle, en brume.
+ */
+export function couleurDeGrammage(grammage: number | "polaire"): JetonDeGraphique {
+  if (grammage === "polaire") return "brume";
+  if (grammage <= 50) return "rampe-1";
+  if (grammage <= 150) return "rampe-2";
+  if (grammage <= 250) return "rampe-3";
+  if (grammage <= 350) return "rampe-4";
+  return "rampe-5";
+}
+
+/** La couleur d'un jeton, pour une bibliothèque qui l'attend en JavaScript (Recharts). */
+export const couleur = (jeton: JetonDeGraphique) => `var(--${jeton})`;

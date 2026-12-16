@@ -168,11 +168,11 @@ couleurs des graphiques. Maquette : `docs/designs/lot-11.html`.
 La démonstration est une base fixe : après la fusion, la base Turso est vidée puis remplie de nouveau une fois
 (`pnpm releve:historique`), pour porter le nombre de comptes créés par jour.
 
-- [ ] Étant donné 90 relevés quotidiens, quand je choisis 30 jours, alors un seul graphique montre en courbes, sur un seul axe, les utilisateurs, les utilisateurs actifs (« approché ») et les chevaux des 30 derniers jours, chaque courbe nommée à son bout avec sa dernière valeur.
-- [ ] Étant donné ce graphique, quand je survole un jour (ou le touche sur le téléphone, ou l'atteins au clavier), alors une infobulle donne sa date et les trois valeurs de ce jour.
-- [ ] Étant donné des comptes créés le 12 déc., le 20 nov. et le 1er oct., et un dernier relevé le 16 déc., quand je choisis 7, 30 puis 90 jours, alors « Nouveaux utilisateurs » vaut 1, 2 puis 3, et dit sa période.
-- [ ] Étant donné 10 relevés seulement, quand je choisis 90 jours, alors « Nouveaux utilisateurs » compte tout de même les comptes créés sur 90 jours : leur date de création vient de la base de l'app, pas de l'historique du cockpit.
-- [ ] Étant donné le bloc Santé technique, quand je l'ouvre, alors le groupe Météo vient en premier, et les erreurs de l'app et les échecs de réception de la météo restent comptés à part.
-- [ ] Étant donné la souris sur une carte de chiffre, une ligne de tableau, une barre ou un segment du sélecteur, quand je la survole, alors l'élément réagit sans bouger ; ce qui s'atteint au clavier réagit pareil au focus ; aucune information n'est donnée par le survol seul.
-- [ ] Étant donné des erreurs Android et aucune erreur iOS, quand j'ouvre le bloc, alors Android garde sa couleur (`serie-2`) dans chaque graphique ; un grammage a le même pas de la rampe dans les trois graphiques de grammages ; et chaque sorte de manque garde sa couleur de série, quel que soit son nombre.
-- [ ] Étant donné la base du cockpit, quand le relevé tourne, alors elle garde des nombres de comptes créés par jour, jamais un compte.
+- [x] Étant donné 90 relevés quotidiens, quand je choisis 30 jours, alors un seul graphique montre en courbes, sur un seul axe, les utilisateurs, les utilisateurs actifs (« approché ») et les chevaux des 30 derniers jours, chaque courbe nommée à son bout avec sa dernière valeur.
+- [x] Étant donné ce graphique, quand je survole un jour (ou le touche sur le téléphone, ou l'atteins au clavier), alors une infobulle donne sa date et les trois valeurs de ce jour.
+- [x] Étant donné des comptes créés le 12 déc., le 20 nov. et le 1er oct., et un dernier relevé le 16 déc., quand je choisis 7, 30 puis 90 jours, alors « Nouveaux utilisateurs » vaut 1, 2 puis 3, et dit sa période.
+- [x] Étant donné 10 relevés seulement, quand je choisis 90 jours, alors « Nouveaux utilisateurs » compte tout de même les comptes créés sur 90 jours : leur date de création vient de la base de l'app, pas de l'historique du cockpit.
+- [x] Étant donné le bloc Santé technique, quand je l'ouvre, alors le groupe Météo vient en premier, et les erreurs de l'app et les échecs de réception de la météo restent comptés à part.
+- [x] Étant donné la souris sur une carte de chiffre, une ligne de tableau, une barre ou un segment du sélecteur, quand je la survole, alors l'élément réagit sans bouger ; ce qui s'atteint au clavier réagit pareil au focus ; aucune information n'est donnée par le survol seul.
+- [x] Étant donné des erreurs Android et aucune erreur iOS, quand j'ouvre le bloc, alors Android garde sa couleur (`serie-2`) dans chaque graphique ; un grammage a le même pas de la rampe dans les trois graphiques de grammages ; et chaque sorte de manque garde sa couleur de série, quel que soit son nombre.
+- [x] Étant donné la base du cockpit, quand le relevé tourne, alors elle garde des nombres de comptes créés par jour, jamais un compte.

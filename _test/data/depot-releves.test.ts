@@ -85,6 +85,36 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
     expect((await depot.dernier())?.monetisation).toEqual(monetisation);
   });
 
+  it("rend les comptes créés par jour du dernier relevé, du plus ancien jour au plus récent (lot 11)", async () => {
+    const depot = await creer();
+    await depot.enregistrer("2026-12-14T06:00:00", {
+      ...avecAudience(audience(5)),
+      inscriptions: [
+        { jour: "2026-12-13", nombre: 1 },
+        { jour: "2026-12-14", nombre: 0 },
+      ],
+    });
+    await depot.enregistrer("2026-12-15T06:00:00", {
+      ...avecAudience(audience(6)),
+      inscriptions: [
+        { jour: "2026-12-15", nombre: 2 },
+        { jour: "2026-12-14", nombre: 0 },
+        { jour: "2026-12-13", nombre: 1 },
+      ],
+    });
+    expect((await depot.dernier())?.inscriptions).toEqual([
+      { jour: "2026-12-13", nombre: 1 },
+      { jour: "2026-12-14", nombre: 0 },
+      { jour: "2026-12-15", nombre: 2 },
+    ]);
+  });
+
+  it("rend une liste vide de comptes créés pour un relevé fait avant le lot 11", async () => {
+    const depot = await creer();
+    await depot.enregistrer("2026-12-15T06:00:00", avecAudience(audience(6)));
+    expect((await depot.dernier())?.inscriptions).toEqual([]);
+  });
+
   it("rend l'historique depuis un jour, du plus ancien au plus récent, deux relevés du même jour compris", async () => {
     const depot = await creer();
     await depot.enregistrer("2026-12-14T15:00:00", avecAudience(audience(12)));

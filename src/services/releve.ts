@@ -5,7 +5,7 @@
 
 import type { ContenuDuReleve, DepotReleves, EtatEnregistre, NomDeSource } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
-import { calculerAudience } from "./audience";
+import { calculerAudience, inscriptionsParJour } from "./audience";
 import { calculerMonetisation } from "./monetisation";
 import { calculerSante } from "./sante";
 
@@ -23,6 +23,7 @@ export function sourceDeLApp(source: SourceApp): SourceDuReleve {
       const lignes = await source.lire();
       return {
         audience: calculerAudience(lignes, faitLe),
+        inscriptions: inscriptionsParJour(lignes.comptes, faitLe),
         monetisation: calculerMonetisation(lignes, faitLe),
         sante: calculerSante(lignes.sante, faitLe),
       };

@@ -30,6 +30,11 @@ type Props = {
    * qui ne s'écrit pas.
    */
   note?: ReactNode;
+  /**
+   * Sans tracé, la variation gardée : la courbe du chiffre est dans un graphique du même groupe (lot 11 : les trois
+   * cartes de comptes, sous l'« Évolution des comptes »).
+   */
+  sansTrace?: boolean;
 };
 
 /** La note de la carte : la variation, le nombre en foin, la suite en brume. */
@@ -49,10 +54,21 @@ function Variation({ evolution, periode, depuis }: EvolutionDuChiffre) {
  * complément facultatif, et en bas sa note : l'incident de sa source s'il y en a un, sinon la variation sur la
  * période. Ses états se disent par des mots, jamais par une couleur.
  */
-export function Chiffre({ libelle, valeur, complement, approche = false, mention, evolution, absent, note }: Props) {
+export function Chiffre({
+  libelle,
+  valeur,
+  complement,
+  approche = false,
+  mention,
+  evolution,
+  absent,
+  note,
+  sansTrace = false,
+}: Props) {
   const suite = mention ?? (approche ? "approché" : undefined);
   return (
-    <Card className="h-42 gap-0 rounded-xl bg-nuit-carte p-4">
+    // Au survol, le fond passe à nuit-survol, sans déplacement ni ombre (lot 11) ; une carte ne se focalise pas.
+    <Card className="h-42 gap-0 rounded-xl bg-nuit-carte p-4 transition-colors duration-120 hover:bg-nuit-survol motion-reduce:transition-none">
       <p className="text-sm font-medium text-brume">{suite ? `${libelle} · ${suite}` : libelle}</p>
       {absent ? (
         <p className="mt-3 text-base font-medium text-brume">{absent}</p>
@@ -62,7 +78,7 @@ export function Chiffre({ libelle, valeur, complement, approche = false, mention
             <p className="font-chiffre text-chiffre leading-tight font-bold tracking-tight whitespace-nowrap text-foin tabular-nums">
               {valeur}
             </p>
-            {evolution ? (
+            {evolution && !sansTrace ? (
               <TraceEvolution evolution={evolution.evolution} periode={evolution.periode} nom={libelle} />
             ) : null}
           </div>

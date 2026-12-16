@@ -192,16 +192,18 @@ describe("la vue de la santé technique", () => {
     expect(vue?.erreurs.parJour.at(-1)).toEqual({ jour: "2026-12-14", parPlateforme: { ios: 2, android: 1, web: 0 } });
     expect(vue?.erreurs.parJour.find((j) => j.jour === "2026-12-01")?.parPlateforme).toEqual({ ios: 0, android: 1, web: 0 });
     expect(vue?.erreurs.parPlateforme).toEqual({ ios: 2, android: 2, web: 0 });
+    // Par version et par origine, chacune répartie par plateforme (lot 11 : barres empilées par plateforme).
+    const de = (ios: number, android: number) => ({ ios, android, web: 0 });
     expect(vue?.erreurs.parVersion).toEqual([
-      { version: "1.3.0", nombre: 2 },
-      { version: "1.3.1", nombre: 2 },
+      { version: "1.3.0", nombre: 2, parPlateforme: de(0, 2) },
+      { version: "1.3.1", nombre: 2, parPlateforme: de(2, 0) },
     ]);
     expect(vue?.erreurs.parOrigine).toEqual([
-      { origine: "rendu", nombre: 1 },
-      { origine: "requete", nombre: 2 },
-      { origine: "mutation", nombre: 1 },
-      { origine: "promesse", nombre: 0 },
-      { origine: "exception", nombre: 0 },
+      { origine: "rendu", nombre: 1, parPlateforme: de(0, 1) },
+      { origine: "requete", nombre: 2, parPlateforme: de(2, 0) },
+      { origine: "mutation", nombre: 1, parPlateforme: de(0, 1) },
+      { origine: "promesse", nombre: 0, parPlateforme: de(0, 0) },
+      { origine: "exception", nombre: 0, parPlateforme: de(0, 0) },
     ]);
   });
 

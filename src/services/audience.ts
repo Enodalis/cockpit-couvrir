@@ -1,8 +1,9 @@
 // Couche service : les règles de l'audience (lot 1) et la vue que lit l'écran. Fonctions pures : le moment du relevé
 // arrive en paramètre, les lignes de l'app aussi.
 
-import type { AudienceEnregistree, DepotReleves } from "@/data/depot-releves";
+import type { AudienceEnregistree, DepotReleves, InscriptionsDuJour } from "@/data/depot-releves";
 import type { LignesApp } from "@/data/sources/app";
+import { jourDeParis } from "./sante";
 
 const JOUR = 86_400_000;
 /** La fenêtre des chiffres d'activité, en jours avant le relevé. */
@@ -39,6 +40,32 @@ export function calculerAudience(lignes: LignesApp, maintenant: string): Audienc
     utilisateursNotifsActives: new Set(lignes.jetons.filter((j) => j.actives).map((j) => j.userId)).size,
     notificationsEnvoyees: notificationsEnvoyees.size,
   };
+}
+
+/** Les jours de comptes créés que garde chaque relevé : la plus longue période des évolutions. */
+export const JOURS_D_INSCRIPTIONS = 90;
+
+/** Le jour (AAAA-MM-JJ) à `decalage` jours de `jour`. */
+function decaler(jour: string, decalage: number): string {
+  const [a, m, j] = jour.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, j + decalage)).toISOString().slice(0, 10);
+}
+
+/**
+ * Les comptes créés chaque jour de Paris, sur les 90 jours qui finissent le jour du relevé `faitLe`
+ * (AAAA-MM-JJTHH:MM:SS, heure de Paris), du plus ancien au plus récent, jours sans compte compris (lot 11). Un compte
+ * supprimé n'est plus dans les lignes : il n'est pas compté.
+ */
+export function inscriptionsParJour(comptes: LignesApp["comptes"], faitLe: string): InscriptionsDuJour[] {
+  const aujourdhui = faitLe.slice(0, 10);
+  const jours = Array.from({ length: JOURS_D_INSCRIPTIONS }, (_, i) => decaler(aujourdhui, i - JOURS_D_INSCRIPTIONS + 1));
+  const nombres = new Map(jours.map((j) => [j, 0]));
+  for (const c of comptes) {
+    const jour = jourDeParis(c.creeLe);
+    const n = nombres.get(jour);
+    if (n !== undefined) nombres.set(jour, n + 1);
+  }
+  return jours.map((jour) => ({ jour, nombre: nombres.get(jour) ?? 0 }));
 }
 
 /** Un chiffre tel que l'écran le montre : sa valeur, et s'il est approché. */
