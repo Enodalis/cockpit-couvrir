@@ -20,3 +20,11 @@ export function reglagesDuMode(mode: ModeDuCockpit): { demonstration: boolean; b
   const demonstration = mode === "demonstration";
   return { demonstration, baseFixe: demonstration };
 }
+
+/**
+ * Une source qui n'existe que sur le VPS (lot 9 : le reçu de la sauvegarde) : branchée en version personnelle avec son
+ * accès configuré, jamais en démonstration, où elle reste « non branchée ». La fabrique n'est appelée qu'au besoin.
+ */
+export function sourceReelleDuMode<S>(mode: ModeDuCockpit, reelle?: () => S): S | null {
+  return mode === "personnel" && reelle ? reelle() : null;
+}

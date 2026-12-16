@@ -1,0 +1,14 @@
+# Modèle : installer.sh remplace chaque valeur entre arobases par celle de /etc/cockpit-couvrir/deploiement.conf.
+# La copie du reçu de la sauvegarde, lisible par le cockpit (640, groupe du cockpit). Le reçu est lu sous l'utilisateur
+# de la sauvegarde, jamais en root : un lien posé à sa place ne donne accès qu'à ce que cet utilisateur lit déjà.
+
+[Unit]
+Description=Cockpit Couvrir or not : la copie du reçu de la sauvegarde
+
+[Service]
+Type=oneshot
+ExecStart=@BIBLIO@/copier-recu.sh @RECU_SOURCE@ @UTILISATEUR_SAUVEGARDE@ @DONNEES@/recu-sauvegarde.txt @UTILISATEUR@
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=read-only

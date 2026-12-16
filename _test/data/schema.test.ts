@@ -106,7 +106,16 @@ describe("les migrations de la base du cockpit", () => {
     await appliquerMigrations(base);
     const colonnes = await base.execute("SELECT name FROM pragma_table_info('inscriptions_par_jour')");
     expect(colonnes.rows.map((r) => r.name)).toEqual(["releve_id", "jour", "nombre"]);
-    expect(MIGRATIONS).toHaveLength(6);
+    expect(MIGRATIONS[5].join("\n")).toContain("CREATE TABLE inscriptions_par_jour");
+  });
+
+  it("créent la table du reçu de la sauvegarde (lot 9) : deux moments par relevé, rien qui désigne un utilisateur", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = await base.execute("SELECT name FROM pragma_table_info('sauvegarde')");
+    expect(colonnes.rows.map((r) => r.name)).toEqual(["releve_id", "recu_le", "fichier_le"]);
+    // La dernière migration : celle du lot 9 vient après celles des lots déjà livrés.
+    expect(MIGRATIONS.at(-1)?.join("\n")).toContain("CREATE TABLE sauvegarde");
   });
 
   it("notent la base de l'app relevée pour chaque relevé fait avant la migration 5", async () => {

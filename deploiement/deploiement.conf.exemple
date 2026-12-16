@@ -1,0 +1,20 @@
+# La configuration du déploiement du cockpit sur le VPS (lot 9), à copier dans /etc/cockpit-couvrir/deploiement.conf
+# (root, 644) puis à remplir : README.md, « Les gestes ». Aucune de ces valeurs n'est un secret ; aucune n'est versionnée.
+# Les secrets (l'adresse de la base de l'app) vont dans le fichier .env.local du code, en 600 : jamais ici.
+
+# L'adresse https du dépôt public du cockpit (le bouton « Code » de GitHub).
+DEPOT=
+# Le compte système du cockpit, créé par installer.sh s'il n'existe pas (par exemple cockpit).
+UTILISATEUR=
+# Le dossier du code : le clone du dépôt, ses dépendances et sa build. Hors de l'archive hebdomadaire du VPS, qui n'a
+# pas à emporter ce que git redonne (par exemple /srv/cockpit-couvrir).
+CODE=
+# Le dossier des données : la base du cockpit, sa copie après chaque relevé et la copie du reçu de la sauvegarde. Dans
+# l'archive hebdomadaire du VPS : l'historique du cockpit n'existe nulle part ailleurs (par exemple /opt/cockpit-couvrir/donnees).
+DONNEES=
+# Le port de l'écran, sur l'adresse tailnet du VPS : un port libre (ss -tlnp), au-dessus de 1023.
+PORT=
+# Le reçu que la chaîne de sauvegarde écrit sur le VPS après chaque tirage (voir la documentation de la sauvegarde), et
+# l'utilisateur système de la sauvegarde, à qui il appartient.
+RECU_SOURCE=
+UTILISATEUR_SAUVEGARDE=

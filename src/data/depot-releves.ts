@@ -14,6 +14,9 @@ import {
   lireEtats,
   lireHistoriqueSante,
 } from "./depot-sante";
+import { type SauvegardeEnregistree, instructionsDeSauvegarde, lireSauvegardes } from "./depot-sauvegarde";
+
+export type { SauvegardeEnregistree } from "./depot-sauvegarde";
 
 export type {
   ErreursDuJour,
@@ -87,6 +90,8 @@ export type ContenuDuReleve = {
   sante?: SanteEnregistree;
   /** Les comptes créés par jour, sur les 90 jours qui finissent le jour du relevé (lot 11). */
   inscriptions?: InscriptionsDuJour[];
+  /** Le reçu de la sauvegarde, quand le relevé a pu le lire (lot 9). */
+  sauvegarde?: SauvegardeEnregistree;
 };
 
 /** Une ligne d'historique, avec le relevé qui l'a écrite. */
@@ -141,6 +146,8 @@ export interface DepotReleves {
   historiqueSante(
     depuisJour: string,
   ): Promise<{ erreurs: AvecReleve<ErreursDuJour>[]; receptions: AvecReleve<ReceptionsDuJour>[] }>;
+  /** Le reçu de la sauvegarde lu à chaque relevé qui l'a lu, dans l'ordre des relevés (lot 9). */
+  sauvegardes(): Promise<AvecReleve<SauvegardeEnregistree>[]>;
 }
 
 /** Les états à écrire : sans état de l'app, un relevé qui porte une audience l'a lue. */
@@ -175,7 +182,7 @@ const NON_RENSEIGNEE = "non_renseignee";
 export function creerDepotLibsql(base: Client): DepotReleves {
   return {
     async enregistrer(faitLe, contenu) {
-      const { audience, monetisation: m, sante, inscriptions } = contenu;
+      const { audience, monetisation: m, sante, inscriptions, sauvegarde } = contenu;
       // Une seule transaction : un relevé n'existe jamais sans ce qu'il a calculé. Dans la transaction, le relevé
       // qui vient d'être inséré est le plus récent.
       const ID = "(SELECT MAX(id) FROM releves)";
@@ -237,6 +244,7 @@ export function creerDepotLibsql(base: Client): DepotReleves {
                 args: [i.jour, i.nombre],
               }))
             : []),
+          ...(sauvegarde ? instructionsDeSauvegarde(ID, sauvegarde) : []),
         ],
         "write",
       );
@@ -292,6 +300,7 @@ export function creerDepotLibsql(base: Client): DepotReleves {
     etats: () => lireEtats(base),
     derniereSante: () => lireDerniereSante(base),
     historiqueSante: (depuisJour) => lireHistoriqueSante(base, depuisJour),
+    sauvegardes: () => lireSauvegardes(base),
 
     async dernier() {
       const resultat = await base.execute(
@@ -457,6 +466,11 @@ export function creerDepotEnMemoire(): DepotReleves {
           (contenu.sante?.receptionsParJour ?? []).filter((r) => r.jour >= depuisJour).map((r) => ({ releve, ...r })),
         ),
       };
+    },
+    async sauvegardes() {
+      return chronologie().flatMap(({ releve, contenu: { sauvegarde } }) =>
+        sauvegarde ? [{ releve: { ...releve }, ...sauvegarde }] : [],
+      );
     },
   };
 }

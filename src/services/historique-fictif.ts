@@ -1,7 +1,7 @@
 // Couche service : l'historique fictif, pour la démonstration et la vérification visuelle de l'évolution (lot 4). Un
 // relevé par jour à 06:00, calculé par les mêmes règles que le relevé, sur le monde fictif tel qu'il était ce
-// jour-là ; le dernier au moment présent. Il ne s'écrit que dans une base vide : jamais de doublon, jamais un mélange
-// avec des relevés réels.
+// jour-là ; le dernier au moment présent. Il ne s'écrit que dans une base vide, et jamais en version personnelle
+// (lot 9) : jamais de doublon, jamais un mélange avec des relevés réels.
 
 import type { DepotReleves } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
@@ -17,6 +17,8 @@ export type DependancesDeLHistorique = {
   maintenant: () => string;
   /** Le nombre de jours d'historique, aujourd'hui compris. */
   jours: number;
+  /** La version personnelle (le VPS) : l'historique fictif y est refusé, même dans une base vide (lot 9). */
+  personnel?: boolean;
 };
 
 export type ReponseDeLHistorique = { jours: number; du: string; au: string };
@@ -35,9 +37,15 @@ export function creerServiceHistoriqueFictif({
   source,
   maintenant,
   jours,
+  personnel = false,
 }: DependancesDeLHistorique): ServiceHistoriqueFictif {
   return {
     async remplir() {
+      if (personnel) {
+        throw new Error(
+          "En version personnelle, l'historique fictif est refusé : il mêlerait des chiffres inventés aux vrais relevés.",
+        );
+      }
       if (await depot.dernierReleve()) {
         throw new Error("La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.");
       }

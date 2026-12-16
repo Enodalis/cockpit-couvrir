@@ -118,6 +118,15 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, jour)
      )`,
   ],
+  // 8 · lot 9 : le reçu de la sauvegarde lu à chaque relevé, le moment du reçu et celui du fichier écrit sur le NAS
+  // (vide quand le tirage n'a rien écrit). Elle suit la 7, celle du lot 7.
+  [
+    `CREATE TABLE sauvegarde (
+       releve_id  INTEGER PRIMARY KEY REFERENCES releves (id),
+       recu_le    TEXT    NOT NULL,
+       fichier_le TEXT
+     )`,
+  ],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

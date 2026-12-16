@@ -1,7 +1,7 @@
 // Couche service : le mode du cockpit (lot 10). La démonstration ne lit que le jeu fictif, sur une base fixe ; la
 // version personnelle lit la vraie base de l'app (lot 6), ou rien : jamais le jeu fictif.
 import { describe, expect, it, vi } from "vitest";
-import { reglagesDuMode, sourceDeLAppDuMode } from "@/services/mode";
+import { reglagesDuMode, sourceDeLAppDuMode, sourceReelleDuMode } from "@/services/mode";
 
 describe("le mode du cockpit", () => {
   it("en démonstration, branche le jeu fictif et ne construit jamais la vraie source", () => {
@@ -27,5 +27,19 @@ describe("le mode du cockpit", () => {
   it("en démonstration, la base est fixe et l'écran porte la mention ; la version personnelle, non", () => {
     expect(reglagesDuMode("demonstration")).toEqual({ demonstration: true, baseFixe: true });
     expect(reglagesDuMode("personnel")).toEqual({ demonstration: false, baseFixe: false });
+  });
+});
+
+describe("une source qui n'existe que sur le VPS (lot 9)", () => {
+  it("n'est branchée qu'en version personnelle, avec son accès configuré", () => {
+    const reelle = vi.fn(() => "reelle");
+    expect(sourceReelleDuMode("personnel", reelle)).toBe("reelle");
+    expect(sourceReelleDuMode("personnel", undefined)).toBeNull();
+  });
+
+  it("n'est jamais construite en démonstration, même avec un accès configuré", () => {
+    const reelle = vi.fn(() => "reelle");
+    expect(sourceReelleDuMode("demonstration", reelle)).toBeNull();
+    expect(reelle).not.toHaveBeenCalled();
   });
 });

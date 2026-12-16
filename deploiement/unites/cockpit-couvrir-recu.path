@@ -1,0 +1,12 @@
+# Modèle : installer.sh remplace chaque valeur entre arobases par celle de /etc/cockpit-couvrir/deploiement.conf.
+# À chaque nouveau reçu de la sauvegarde (le NAS l'envoie après chaque tirage), sa copie pour le cockpit est refaite.
+
+[Unit]
+Description=Cockpit Couvrir or not : un nouveau reçu de la sauvegarde
+
+[Path]
+PathChanged=@RECU_SOURCE@
+Unit=cockpit-couvrir-recu.service
+
+[Install]
+WantedBy=paths.target

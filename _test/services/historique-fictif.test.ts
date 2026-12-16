@@ -68,6 +68,15 @@ describe("l'historique fictif", () => {
     await expect(service.remplir()).rejects.toThrow("La base contient déjà des relevés");
   });
 
+  it("est refusé en version personnelle, même dans une base vide : jamais de fictif parmi les vrais relevés (lot 9)", async () => {
+    const depot = creerDepotEnMemoire();
+    const source = sourceDatee();
+    const service = creerServiceHistoriqueFictif({ depot, source, maintenant: () => MAINTENANT, jours: 90, personnel: true });
+    await expect(service.remplir()).rejects.toThrow("En version personnelle, l'historique fictif est refusé");
+    expect(await depot.dernierReleve()).toBeNull();
+    expect(source.moments).toEqual([]);
+  });
+
   it("écrit chaque jour l'état des sources et la santé technique, comme le relevé", async () => {
     const depot = creerDepotEnMemoire();
     await creerServiceHistoriqueFictif({ depot, source: sourceDatee(), maintenant: () => MAINTENANT, jours: 90 }).remplir();

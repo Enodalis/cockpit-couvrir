@@ -12,7 +12,8 @@
     "releve": "tsx --env-file-if-exists=.env.local src/cli/releve.ts",
     "releve:historique": "tsx src/cli/historique-fictif.ts",
     "verifier:releve": "tsx --env-file-if-exists=.env.local src/cli/verifier-releve.ts",
-    "verifier:role": "tsx --env-file-if-exists=.env.local src/cli/verifier-role.ts"
+    "verifier:role": "tsx --env-file-if-exists=.env.local src/cli/verifier-role.ts",
+    "base:copier": "tsx --env-file-if-exists=.env.local src/cli/copier-base.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

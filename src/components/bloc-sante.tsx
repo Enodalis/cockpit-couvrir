@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { CarteSauvegarde } from "@/components/carte-sauvegarde";
 import { Chiffre } from "@/components/chiffre";
 import { dateEtHeure, entier, jourCourt, megaoctets, pourcentage } from "@/components/format";
 import { GraphiqueBarres } from "@/components/graphique-barres";
@@ -15,13 +17,16 @@ import { incidentDe, notePasEncoreReleve, notesDe } from "@/components/note-d-in
 import { TableauTaches } from "@/components/tableau-taches";
 import type { EtatDeSourceVu } from "@/services/etat-des-sources";
 import type { VueSante } from "@/services/sante";
+import type { VueSauvegarde } from "@/services/sauvegarde";
 
 type Props = {
   sante: VueSante | null;
   /** L'état de la base de l'app, d'où viennent les chiffres du bloc. */
   app: EtatDeSourceVu | null;
-  /** L'état de la sauvegarde : branchée au lot 9. */
+  /** L'état de la sauvegarde : branchée au lot 9, sur le VPS. */
   sauvegarde: EtatDeSourceVu | null;
+  /** La date de la dernière sauvegarde sur le NAS (lot 9), ou rien tant qu'aucun reçu n'a été lu. */
+  derniereSauvegarde?: VueSauvegarde | null;
 };
 
 const TITRE = (
@@ -30,17 +35,8 @@ const TITRE = (
   </h2>
 );
 
-/** La sauvegarde ne se lit que sur le VPS : jusqu'au lot 9, sa carte dit « Non branché », jamais une date inventée. */
-const SAUVEGARDE = (
-  <Chiffre
-    libelle="Dernière sauvegarde sur le NAS"
-    absent="Non branché"
-    note="Le reçu de la sauvegarde ne se lit que sur le VPS."
-  />
-);
-
 /** Les cartes d'une source qui n'a encore jamais répondu : aucune valeur, la raison et la date en note. */
-function PasEncoreReleve({ depuis }: { depuis: string }) {
+function PasEncoreReleve({ depuis, sauvegarde }: { depuis: string; sauvegarde: ReactNode }) {
   const carte = (libelle: string) => (
     <Chiffre
       libelle={libelle}
@@ -65,7 +61,7 @@ function PasEncoreReleve({ depuis }: { depuis: string }) {
       </GroupeDeChiffres>
       <GroupeDeChiffres titre="Base et sauvegarde">
         {carte("Taille de la base")}
-        {SAUVEGARDE}
+        {sauvegarde}
       </GroupeDeChiffres>
     </section>
   );
@@ -76,8 +72,12 @@ function PasEncoreReleve({ depuis }: { depuis: string }) {
  * (comptées à part : ce sont deux sources), les tâches planifiées, la base et sa sauvegarde. Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la
  * date de ses valeurs.
  */
-export function BlocSante({ sante, app }: Props) {
-  if (!sante) return app?.etat === "pas_encore_relevee" ? <PasEncoreReleve depuis={app.depuis} /> : null;
+export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null }: Props) {
+  // La sauvegarde est une autre source : sa carte ne porte jamais l'incident de la base de l'app.
+  const carteSauvegarde = <CarteSauvegarde etat={sauvegarde} vue={derniereSauvegarde} />;
+  if (!sante) {
+    return app?.etat === "pas_encore_relevee" ? <PasEncoreReleve depuis={app.depuis} sauvegarde={carteSauvegarde} /> : null;
+  }
 
   const { carte: note, graphique: noteGraphique } = notesDe(incidentDe(app));
 
@@ -209,7 +209,7 @@ export function BlocSante({ sante, app }: Props) {
           complement={`${pourcentage(base.part)} des ${megaoctets(base.limiteOctets)} de l’offre gratuite`}
           note={note}
         />
-        {SAUVEGARDE}
+        {carteSauvegarde}
       </GroupeDeChiffres>
     </section>
   );

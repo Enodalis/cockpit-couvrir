@@ -6,7 +6,7 @@
 // charge pas le module natif de SQLite, qu'un hébergeur comme Vercel n'a pas à embarquer. Le client natif n'est chargé
 // que pour un fichier.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync } from "node:fs";
 import type { Client } from "@libsql/client";
 import { type DepotReleves, creerDepotLibsql } from "./depot-releves";
 import { appliquerMigrations } from "./schema";
@@ -16,7 +16,15 @@ const URL_PAR_DEFAUT = "file:data/cockpit.db";
 /** Les schémas d'une adresse distante : Turso, ou un serveur libsql. */
 const SCHEMAS_DISTANTS = ["libsql", "https", "http", "wss", "ws"];
 
-export type Base = { releves: DepotReleves; fermer(): void };
+export type Base = {
+  releves: DepotReleves;
+  /**
+   * Écrit une copie cohérente de la base dans ce fichier (`VACUUM INTO`), d'abord à côté, puis à sa place : la copie
+   * précédente n'est jamais à moitié écrite. Sur le VPS, après chaque relevé (lot 9), pour l'archive hebdomadaire.
+   */
+  copier(vers: string): Promise<void>;
+  fermer(): void;
+};
 
 /** Le client qui ouvre cette adresse : le client web pour une base distante, le client natif pour un fichier. */
 export function genreDeClient(url: string): "web" | "natif" {
@@ -36,5 +44,14 @@ export async function ouvrirBase(env: Record<string, string | undefined> = proce
   if (url === URL_PAR_DEFAUT) mkdirSync("data", { recursive: true });
   const client = await creerClient(url, env.TURSO_AUTH_TOKEN || undefined);
   await appliquerMigrations(client);
-  return { releves: creerDepotLibsql(client), fermer: () => client.close() };
+  return {
+    releves: creerDepotLibsql(client),
+    async copier(vers) {
+      const provisoire = `${vers}.tmp`;
+      rmSync(provisoire, { force: true });
+      await client.execute({ sql: "VACUUM INTO ?", args: [provisoire] });
+      renameSync(provisoire, vers);
+    },
+    fermer: () => client.close(),
+  };
 }

@@ -1,0 +1,29 @@
+# Modèle : installer.sh remplace chaque valeur entre arobases par celle de /etc/cockpit-couvrir/deploiement.conf.
+# Le relevé quotidien, lancé par cockpit-couvrir-releve.timer. Avant lui, en root et sans l'arrêter s'il échoue, la
+# copie du reçu de la sauvegarde est rafraîchie ; après lui, s'il a tourné, la base est copiée pour l'archive.
+
+[Unit]
+Description=Cockpit Couvrir or not : le relevé quotidien
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=@UTILISATEUR@
+Group=@UTILISATEUR@
+WorkingDirectory=@CODE@
+Environment=HOME=@MAISON@
+Environment=NODE_ENV=production
+Environment=TZ=Europe/Paris
+Environment=COCKPIT_MODE=personnel
+Environment=COCKPIT_DB_URL=file:@DONNEES@/cockpit.db
+Environment=COCKPIT_RECU_SAUVEGARDE=@DONNEES@/recu-sauvegarde.txt
+Environment=COCKPIT_COPIE_DB=@DONNEES@/cockpit-copie.db
+ExecStartPre=-+@BIBLIO@/copier-recu.sh @RECU_SOURCE@ @UTILISATEUR_SAUVEGARDE@ @DONNEES@/recu-sauvegarde.txt @UTILISATEUR@
+ExecStart=@PNPM@ --silent releve
+ExecStartPost=@PNPM@ --silent base:copier
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
