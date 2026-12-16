@@ -21,8 +21,8 @@ de données : il lui faut ce que l'app n'a pas, une palette des graphiques (sér
 états d'un chiffre (approché, source non branchée, relevé en retard). Ces ajouts sont proposés sur une planche
 et validés par moi avant d'entrer dans le design system.
 
-- [ ] Étant donné le dépôt, quand je lance `pnpm test` et `pnpm lint`, alors ils passent, et un import de la couche données depuis la présentation est refusé par le lint.
-- [ ] Étant donné la planche du design system, quand je la valide, alors ses jetons sont dans le thème du projet et `docs/design-system.md` les décrit.
+- [x] Étant donné le dépôt, quand je lance `pnpm test` et `pnpm lint`, alors ils passent, et un import de la couche données depuis la présentation est refusé par le lint.
+- [x] Étant donné la planche du design system, quand je la valide, alors ses jetons sont dans le thème du projet et `docs/design-system.md` les décrit.
 
 ## Lot 1 · Relever et voir l'audience
 
@@ -33,10 +33,10 @@ dernier relevé.
 
 Écrans à designer : l'écran et son bloc Audience ; l'écran sans aucun relevé ; un chiffre approché.
 
-- [ ] Étant donné une base du cockpit vide, quand j'ouvre l'écran, alors il me dit qu'aucun relevé n'a encore été fait et comment en lancer un.
-- [ ] Étant donné le jeu fictif, quand je lance le relevé puis ouvre l'écran, alors je vois les utilisateurs, les chevaux, la part des notifications activées et les notifications envoyées par utilisateur, et la date du relevé dans l'en-tête de l'écran.
-- [ ] Étant donné l'approximation des actifs, quand je la vois, alors elle porte la mention « approché ».
-- [ ] Étant donné un relevé fait, quand j'inspecte la base du cockpit, alors elle ne contient aucune donnée qui désigne un utilisateur.
+- [x] Étant donné une base du cockpit vide, quand j'ouvre l'écran, alors il me dit qu'aucun relevé n'a encore été fait et comment en lancer un.
+- [x] Étant donné le jeu fictif, quand je lance le relevé puis ouvre l'écran, alors je vois les utilisateurs, les chevaux, la part des notifications activées et les notifications envoyées par utilisateur, et la date du relevé dans l'en-tête de l'écran.
+- [x] Étant donné l'approximation des actifs, quand je la vois, alors elle porte la mention « approché ».
+- [x] Étant donné un relevé fait, quand j'inspecte la base du cockpit, alors elle ne contient aucune donnée qui désigne un utilisateur.
 
 ## Lot 2 · Voir la monétisation
 

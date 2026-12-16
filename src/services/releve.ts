@@ -1,30 +1,30 @@
-// Couche service : l'orchestration du relevé. Sans React, sans base, sans réseau : le dépôt, les sources et l'heure
-// arrivent en paramètre.
+// Couche service : l'orchestration du relevé. Sans React, sans base, sans réseau : le dépôt, la source et l'heure
+// arrivent en paramètre. Les lignes lues restent en mémoire le temps du calcul ; seule l'audience agrégée est écrite.
 
 import type { DepotReleves } from "@/data/depot-releves";
+import type { SourceApp } from "@/data/sources/app";
+import { calculerAudience } from "./audience";
 
-/** Une source du relevé, telle que le service la connaît. Les lecteurs arrivent avec les lots. */
-export type SourceDuReleve = { readonly nom: string };
+export type EtatDeSource = { nom: string; etat: "relevée" };
 
-export type EtatDeSource = { nom: string; etat: "non branchée" };
-
-export type ResultatDuReleve = { sources: EtatDeSource[] };
+export type ResultatDuReleve = { faitLe: string; sources: EtatDeSource[] };
 
 export type DependancesDuReleve = {
   depot: DepotReleves;
-  sources: readonly SourceDuReleve[];
+  sourceApp: SourceApp;
   /** Le moment présent, au format AAAA-MM-JJTHH:MM:SS. */
   maintenant: () => string;
 };
 
 export type ServiceReleve = { relever(): Promise<ResultatDuReleve> };
 
-export function creerServiceReleve(dependances: DependancesDuReleve): ServiceReleve {
+export function creerServiceReleve({ depot, sourceApp, maintenant }: DependancesDuReleve): ServiceReleve {
   return {
     async relever() {
-      // Socle : aucune source n'a encore de lecteur, rien n'est lu ni écrit. Le lot 1 branche le jeu fictif et
-      // écrit le premier relevé daté.
-      return { sources: dependances.sources.map((source) => ({ nom: source.nom, etat: "non branchée" })) };
+      const faitLe = maintenant();
+      const lignes = await sourceApp.lire();
+      await depot.enregistrer(faitLe, calculerAudience(lignes, faitLe));
+      return { faitLe, sources: [{ nom: sourceApp.nom, etat: "relevée" }] };
     },
   };
 }

@@ -14,8 +14,9 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : le socle est posé (trois couches, lint d'architecture, thème, base et migrations, commande du relevé sans
-source). Le lot 1 branche le jeu fictif et écrit le premier relevé.
+État : socle et lot 1 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans `container.ts`,
+jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`, fenêtre de 30 jours) et écrit un relevé daté ;
+l'écran montre le bloc Audience et la date du dernier relevé, ou l'état « aucun relevé ».
 
 ## Commandes
 

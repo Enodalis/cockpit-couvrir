@@ -14,6 +14,17 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        fait_le TEXT    NOT NULL
      )`,
   ],
+  // 2 · lot 1 : l'audience d'un relevé. Des comptes seulement, aucune colonne qui désigne un utilisateur.
+  [
+    `CREATE TABLE audience (
+       releve_id                   INTEGER PRIMARY KEY REFERENCES releves (id),
+       utilisateurs                INTEGER NOT NULL,
+       utilisateurs_actifs         INTEGER NOT NULL,
+       chevaux                     INTEGER NOT NULL,
+       utilisateurs_notifs_actives INTEGER NOT NULL,
+       notifications_envoyees      INTEGER NOT NULL
+     )`,
+  ],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */
