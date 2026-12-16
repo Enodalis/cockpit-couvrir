@@ -100,7 +100,8 @@
       remplisse pas la hauteur), trait 2 en
       <code>brume</code>, le dernier relevé en disque <code>foin</code> (il est la valeur affichée). Aucune couleur de série : la carte de chiffre les interdit.</li>
     <li><b class="fort">La variation</b> occupe la note de la carte : « <b class="fort">+21</b> en 30 jours » (dernier relevé moins le premier de la période),
-      en points pour une part. Ni flèche, ni couleur : une hausse n'est ni bonne ni mauvaise en soi.</li>
+      toujours en chiffre, sur les valeurs exactes : un entier pour un compte, une décimale pour une part (en points) et pour un rapport ;
+      une variation nulle s'écrit « 0 en 30 jours ». Ni flèche, ni couleur : une hausse n'est ni bonne ni mauvaise en soi.</li>
     <li><b class="fort">Les dates de la période</b> se disent une fois, dans l'aide de l'option cochée, comme la date du relevé dans l'en-tête.</li>
     <li>Les graphiques de répartition (lots 2 et 3) et la carte restent au dernier relevé : ils ne suivent pas la période dans ce lot.</li>
   </ul>
@@ -187,14 +188,18 @@ const el = (t, a = {}, p) => { const n = document.createElementNS(SVGNS, t); for
 const txt = (p, x, y, s, c, an = 'start') => { const t = el('text', { x, y, class:c, 'text-anchor':an }, p); t.textContent = s; return t; };
 const signe = x => x > 0 ? '+' : x < 0 ? '−' : '';
 
-/** La variation, en note : dernier relevé moins le premier de la période (ou de l'historique, s'il commence après). */
+/**
+ * La variation, en note, toujours en chiffre : dernier relevé moins le premier de la période (ou de l'historique,
+ * s'il commence après), sur les valeurs exactes. Un entier pour un compte, une décimale pour une part (en points)
+ * et pour un rapport. Une variation nulle s'écrit « 0 ».
+ */
 function variation(c, valeurs, periode, connus) {
-  const v = valeurs.filter(x => x !== null), d = Math.round((v[v.length - 1] - v[0]) * 10 ** (c.dec || 0)) / 10 ** (c.dec || 0);
+  const v = valeurs.filter(x => x !== null), dec = c.part || c.dec ? 1 : 0;
+  const d = Math.round((v[v.length - 1] - v[0]) * 10 ** dec) / 10 ** dec || 0;
   const depuis = connus < periode ? `depuis le ${nomJour(jour(90 - connus))}` : `en ${periode} jours`;
   if (v.length < 2) return 'Évolution dès le prochain relevé';
-  if (d === 0) return `Inchangé ${depuis}`;
-  const n = String(Math.abs(d)).replace('.', ',');
-  return `<b>${signe(d)}${n}${c.part ? (Math.abs(d) > 1 ? ' points' : ' point') : ''}</b> ${depuis}`;
+  const n = Math.abs(d).toFixed(dec).replace('.', ',');
+  return `<b>${signe(d)}${n}${c.part ? (Math.abs(d) >= 2 ? ' points' : ' point') : ''}</b> ${depuis}`;
 }
 
 /**

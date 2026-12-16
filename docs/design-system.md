@@ -329,10 +329,13 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   - **Survol** (toucher sur le téléphone) : curseur vertical 1 `brume`, point de 8 cerné de 2 de surface, et
     l'infobulle des graphiques (le jour, puis le nom du chiffre et sa valeur). Le tracé est masqué au lecteur
     d'écran : la variation écrite le dit.
-  - **La variation** occupe la **note** : le dernier relevé moins le premier de la période, le nombre en `foin`,
-    la suite en `brume` : « **+16** en 30 jours », « **−8** en 30 jours » (signe moins typographique), en points pour
-    une part (« **+2 points** en 30 jours »). Historique plus court : « **+4** depuis le 6 déc. ». Écart nul :
-    « Inchangé en 30 jours ». Un seul relevé : « Évolution dès le prochain relevé », jamais « +0 ».
+  - **La variation** occupe la **note**, **toujours en chiffre** : le dernier relevé moins le premier de la période,
+    calculée sur les **valeurs exactes** (pas sur les valeurs arrondies de la carte), le nombre en `foin`, la suite en
+    `brume`. Sa précision est la précision utile : un **entier** pour un compte (« **+16** en 30 jours », « **−3** en
+    30 jours », signe moins typographique), **une décimale** pour une part, en points (« **+0,8 point** en 30
+    jours », « **+2,4 points** »), et pour un rapport (« **+0,2** en 30 jours »). Historique plus court :
+    « **+4** depuis le 6 déc. ». Une variation nulle s'écrit « **0** en 30 jours » (« **0,0 point** » pour une
+    part), jamais un mot à la place du chiffre. Un seul relevé : « Évolution dès le prochain relevé », jamais « +0 ».
   - Une note d'incident (non branché, source en échec) prend la place de la variation.
 - **Ne jamais** : une couleur de l'échelle ou d'une série, une flèche de tendance colorée, un chiffre sans libellé.
 
