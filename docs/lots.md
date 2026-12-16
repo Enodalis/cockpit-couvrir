@@ -137,11 +137,27 @@ la lecture, jamais une clé ni une valeur).
 ## Lot 8 · Brancher Google Play
 
 Prérequis : l'app est publique sur Google Play ; un compte de service Google Cloud relié à la Play Console, créé
-par moi. Le relevé lit les installations et la conversion de la fiche dans l'export de la Play Console, les
-plantages et les blocages dans son API de suivi de qualité. Il reprend le bloc par store du lot 7
-(`docs/designs/lot-7.html`, « Au lot 8 ») : Google Play prend sa rangée, une rangée « Ensemble » s'ajoute, le
-graphique des installations cumule les deux stores (App Store `serie-1`, Google Play `serie-2`), le taux
-d'inscription compte les deux.
+par moi, avec le seul droit « Voir les informations sur l'application et télécharger les rapports groupés (lecture
+seule) », au niveau du compte ; l'API Google Play Developer Reporting activée dans son projet. Le relevé lit les
+installations (« Daily User Installs ») et la conversion de la fiche (« Store listing acquisitions » ÷ « Store listing
+visitors ») dans l'export de la Play Console (les rapports groupés, dans son bucket Cloud Storage), les plantages et
+les blocages (ANR) dans Android vitals (Google Play Developer Reporting API), en nombre de rapports, jour par jour (jours
+de Los Angeles). Il relit les 90 derniers jours à chaque passage : Google garde ses fichiers mensuels, l'historique est
+complet dès le premier relevé. Une seule source « Google Play » pour les deux lectures ; sans accès configuré, elle est
+« non branchée » ; branchée mais sans export ni jour couvert, « Aucun rapport ». Aucune dépendance Google : le jeton du
+compte de service se signe par `node:crypto`. Le relevé n'enregistre jamais le message brut de Google. Il reprend le
+bloc par store du lot 7 (`docs/designs/lot-7.html`, « Au lot 8 ») : Google Play prend sa rangée, une rangée « Ensemble ·
+approché » s'ajoute, le graphique des installations cumule les deux stores (App Store `serie-1`, Google Play `serie-2`),
+le taux d'inscription compte les deux. Les chiffres des stores s'arrêtent au dernier jour publié par tous les stores qui
+ont des valeurs. Un jour qu'Android vitals couvre sans rapport compte 0. La démonstration ne construit jamais la vraie
+source.
+
+Écrans à designer : les deux stores branchés et leur ensemble ; les états de Google Play (en échec, aucun rapport, non
+branché) ; les plantages et les blocages Android. Maquette validée : `docs/designs/lot-8.html`.
+
+Les deux critères se prouvent sur la vraie source par la propriétaire : `pnpm verifier:googleplay` (l'état et la forme
+de la lecture, jamais une clé, un identifiant ni une valeur). Si un geste côté Google Cloud demande d'activer la
+facturation (lecture du bucket), on s'arrête avant toute dépense.
 
 - [ ] Étant donné l'export de la Play Console, quand le relevé tourne, alors je vois les installations Android, les vues de la fiche et la conversion, à côté de celles de l'App Store.
 - [ ] Étant donné l'API de suivi de qualité, quand le relevé tourne, alors je vois les plantages et les blocages Android.

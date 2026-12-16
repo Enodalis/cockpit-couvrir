@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 8 · Brancher Google Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md), repris de la maquette validée du lot 7. Aucun jeton nouveau dans le lot 8. */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --nuit-survol:#222D39; /* PROPOSÉ */
+    --foin:#EDE4D2; --brume:#96A3AF;
+    /* Palette des séries, détachée de l'échelle d'état (PROPOSÉ ; serie-1 garde sa valeur) — validée : validate_palette.js --mode dark --surface #1B242F --pairs all */
+    --serie-1:#4A7FB8; --serie-2:#C69612; --serie-3:#C24838; --serie-4:#36B3A2;
+    /* Rampe ordonnée, une teinte (PROPOSÉ) — validée : validate_palette.js --ordinal */
+    --rampe-1:#694B96; --rampe-2:#8668B6; --rampe-3:#A388D2; --rampe-4:#C0ABE9; --rampe-5:#DDCFFA;
+    --froid:#4A7FB8; --tiede:#9CC8E6; --adapte:#E4DAC6; --bien-chaud:#E6C85A; --trop-chaud:#D9614A;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  h3.sous-section { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 8px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .statut { display:inline-block; margin-left:8px; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); font-weight:500; }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:960px; }
+  .composants code, ul.notes code, .encadre code { color:var(--foin); font-size:13px; }
+  ul.notes { margin:8px 0 0 18px; color:var(--brume); font-size:14px; max-width:980px; }
+  ul.notes li { margin-bottom:6px; }
+  .encadre { border:1px dashed var(--nuit-trait); border-radius:10px; padding:16px 20px; margin-top:16px; max-width:1120px; font-size:14px; color:var(--brume); }
+  .encadre h4 { font-family:Archivo; font-weight:600; font-size:16px; color:var(--foin); margin:12px 0 4px; }
+  .encadre h4:first-child { margin-top:0; }
+  .encadre p + p { margin-top:6px; }
+  .encadre ul { margin:4px 0 0 18px; }
+  .encadre li { margin-bottom:4px; }
+  .decision { border-top:1px solid var(--nuit-trait); padding:12px 0; }
+  .decision:first-of-type { border-top:0; padding-top:0; }
+  .decision .q { color:var(--foin); font-weight:500; }
+  .contre { color:var(--brume); }
+  .contre::before { content:"Contre · "; color:var(--foin); }
+
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .cadre .explication { font-size:14px; color:var(--brume); padding:12px 16px 16px; border-top:1px dashed var(--nuit-trait); }
+
+  /* En-tête de l'écran (lot 10) */
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .ligne-mention { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 16px; margin-top:8px; }
+  .mention, .date-releve { font-size:14px; color:var(--brume); position:relative; }
+  .mention b, .date-releve b, .historique b, .note b, .sous b, .infobulle b { color:var(--foin); font-weight:400; }
+
+  /* Sélecteur de période — shadcn ToggleGroup (lot 10) ; survol d'un segment inactif : texte foin (PROPOSÉ) */
+  .periode { margin-top:24px; position:relative; display:flex; flex-direction:column; align-items:flex-end; }
+  .periode .rangee { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:4px 12px; }
+  .periode .libelle-groupe { font-size:14px; color:var(--brume); }
+  .segments { display:flex; gap:4px; }
+  .segment { min-height:44px; padding:0 12px; display:grid; place-items:center; font-size:14px; font-weight:500; color:var(--brume); border:1px solid transparent; border-radius:8px; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; transition:color 120ms; }
+  .segment.actif { color:var(--foin); background:var(--nuit-haute); border-color:var(--nuit-trait); cursor:default; }
+  .segment:not(.actif):hover, .segment.survol { color:var(--foin); }
+  .historique { font-size:14px; color:var(--brume); margin-top:4px; text-align:right; }
+
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g2 { grid-template-columns:repeat(2, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+  .espace { margin-top:16px; }
+
+  /* Chiffre — shadcn Card ; survol : fond nuit-survol (PROPOSÉ), sans déplacement ni ombre */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; position:relative; transition:background-color 120ms; }
+  @media (hover:hover) { .chiffre:hover { background:var(--nuit-survol); } }
+  .chiffre.survol { background:var(--nuit-survol); }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .ligne-valeur { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:8px; position:relative; }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+  .chiffre .absent { font-size:16px; font-weight:500; color:var(--brume); margin-top:12px; }
+  .chiffre .note { font-size:14px; line-height:1.35; color:var(--brume); margin-top:auto; padding-top:8px; }
+  .trace { display:block; flex:none; width:136px; height:40px; overflow:visible; cursor:crosshair; }
+
+  /* Graphiques — shadcn ChartContainer + Recharts */
+  .graphique { background:var(--nuit-carte); border-radius:10px; padding:16px; position:relative; }
+  .graphique h3 { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+  .graphique svg { display:block; width:100%; height:auto; overflow:visible; margin-top:12px; }
+  .legende { display:flex; gap:4px 16px; flex-wrap:wrap; font-size:14px; color:var(--brume); margin-top:8px; }
+  .legende span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .legende.active span { cursor:default; transition:color 120ms, opacity 120ms; }
+  .legende.active span:hover, .legende.active span.survol { color:var(--foin); }
+  .axe { font-family:Archivo; font-size:12px; fill:var(--brume); font-variant-numeric:tabular-nums; }
+  .etiq { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+  .bout-nom { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .bout-val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+
+  /* Courbes des comptes (PROPOSÉ) : une série mise en avant, les autres à 0,3 */
+  .zone-courbes { position:relative; border-radius:8px; outline:none; }
+  .zone-courbes:focus-visible, .zone-courbes.focus { outline:3px solid var(--brume); outline-offset:2px; }
+  .zone-courbes .serie { transition:opacity 120ms; }
+  .zone-courbes.emphase .serie { opacity:.3; }
+  .zone-courbes.emphase .serie.en-avant { opacity:1; }
+
+  /* Barres à valeurs écrites : la barre survolée reste, les autres à 0,4 ; son libellé passe en foin (PROPOSÉ) */
+  .barres-ecrites .b { transition:opacity 120ms; }
+  .barres-ecrites:hover .b, .barres-ecrites.survol .b { opacity:.4; }
+  .barres-ecrites .b:hover, .barres-ecrites .b.survol { opacity:1; }
+  .barres-ecrites .b:hover .etiq, .barres-ecrites .b.survol .etiq { fill:var(--foin); }
+  /* Barres par jour : une bande nuit-survol derrière le jour survolé, et l'infobulle existante */
+  .par-jour .bande { fill:transparent; transition:fill 120ms; }
+  .par-jour .jour:hover .bande, .par-jour .jour.survol .bande { fill:var(--nuit-survol); }
+
+  /* Infobulle des graphiques (design system) */
+  .infobulle { position:absolute; z-index:5; min-width:180px; background:var(--nuit-haute); border:1px solid var(--nuit-trait); border-radius:8px; padding:8px 12px; font-size:14px; pointer-events:none; }
+  .infobulle .titre { font-weight:500; color:var(--foin); margin-bottom:4px; }
+  .infobulle .ligne { white-space:nowrap; display:flex; justify-content:space-between; align-items:center; gap:16px; color:var(--brume); }
+  .infobulle .ligne span:first-child::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .infobulle .ligne span:last-child { font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; }
+
+  /* Tableaux — shadcn Table ; survol d'une rangée : fond nuit-survol (PROPOSÉ) */
+  .tableau { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  .tableau th { text-align:left; font-weight:500; color:var(--brume); padding:0 12px 8px 0; }
+  .tableau td { padding:8px 12px 8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); vertical-align:top; transition:background-color 120ms; }
+  .tableau td:first-child { padding-left:8px; } .tableau th:first-child { padding-left:8px; }
+  .tableau td:last-child, .tableau th:last-child { padding-right:8px; }
+  .tableau tr:first-child td { border-top:0; }
+  .tableau thead + tbody tr:first-child td { border-top:1px solid var(--nuit-trait); }
+  @media (hover:hover) { .tableau tbody tr:hover td { background:var(--nuit-survol); } }
+  .tableau tbody tr.survol td { background:var(--nuit-survol); }
+  .tableau .nom { color:var(--foin); }
+  .tableau b { color:var(--foin); font-weight:400; }
+  .tableau .n { text-align:right; font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; }
+  .tableau th.n { font-family:Inter; font-weight:500; color:var(--brume); }
+  .tableau .part { text-align:right; font-variant-numeric:tabular-nums; width:56px; }
+  .tableau.marques td { padding-top:6px; padding-bottom:6px; }
+  .tableau.marques td.n { width:56px; }
+  .lignes { margin-top:12px; font-size:14px; }
+  .lignes > div { padding:8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); }
+  .lignes > div:first-child { border-top:0; }
+  .lignes .nom { color:var(--foin); }
+  .lignes b { color:var(--foin); font-weight:400; }
+  .avertissement { font-size:14px; color:var(--brume); margin-top:12px; }
+
+  /* La carte des lieux (lot 3) */
+  .fenetre-carte { position:relative; overflow:hidden; margin-top:12px; aspect-ratio:620/610; border-radius:8px; }
+  .fenetre-carte svg { margin-top:0 !important; position:absolute; inset:0; width:100%; height:100%; }
+  .point { position:absolute; border-radius:999px; background:var(--serie-1); border:2px solid var(--nuit-carte); transform:translate(-50%,-50%); }
+  .zoom { display:flex; justify-content:flex-end; gap:12px; margin-top:12px; }
+  .bouton-calme { height:44px; width:44px; display:grid; place-items:center; border:1px solid var(--nuit-trait); border-radius:8px; color:var(--foin); font:600 20px Archivo; }
+
+  .etats { display:flex; flex-wrap:wrap; gap:32px; margin-top:24px; align-items:flex-start; }
+  .barre-rayee { text-decoration:line-through; text-decoration-color:var(--brume); }
+
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; }
+  .annot::before { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; white-space:nowrap; z-index:1; text-transform:none; letter-spacing:normal; font-weight:400; font-family:Inter; }
+  .annot.dessous::before { top:auto; bottom:-22px; }
+  .annot.a-gauche::before { right:auto; left:6px; }
+  .annot.a-droite::before { right:auto; left:calc(100% + 12px); top:50%; transform:translateY(-50%); }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+  /* ---------- Lot 7 ---------- */
+  /* EtatDegrade — shadcn Alert (lot 5) */
+  .etat-degrade { background:var(--nuit-haute); border-radius:10px; padding:12px 16px; margin-top:32px; }
+  .etat-degrade .p1 { font-size:16px; color:var(--foin); }
+  .etat-degrade .p2 { font-size:14px; color:var(--brume); margin-top:4px; }
+  .etat-degrade .p2 b { color:var(--foin); font-weight:400; }
+  /* Le tableau par store : la rangée d'ensemble (deux stores branchés, lot 8) */
+  .tableau tr.ensemble td { border-top:1px solid var(--brume); }
+  .tableau .etat-rangee b { color:var(--foin); font-weight:400; }
+  .tableau th.n, .tableau td.n { width:22%; }
+  .tableau tr.suite td { border-top:0; padding-top:0; }
+  /* Ce que le lot ajoute à l'écran : repéré dans la maquette seulement (contour), jamais dans l'écran réel */
+  .nouveau { outline:1px dashed var(--serie-4); outline-offset:6px; border-radius:10px; }
+  .cache-nouveau .nouveau { display:none; }
+  .mesures td.n { width:120px; }
+
+  /* ---------- Variante : un menu en trois sections (PROPOSÉ) ---------- */
+  /* PC : shadcn Sidebar, 232 de large, fond nuit, filet droit nuit-trait */
+  .avec-menu { display:grid; grid-template-columns:232px 1fr; }
+  .menu { border-right:1px solid var(--nuit-trait); padding:32px 16px; display:flex; flex-direction:column; gap:4px; }
+  .menu .produit { padding:0 12px 24px; }
+  .menu .produit .nom-cockpit { font-family:Archivo; font-weight:700; font-size:22px; letter-spacing:-0.03em; margin-top:4px; }
+  .menu .item { min-height:44px; padding:10px 12px; border-radius:8px; color:var(--brume); font-size:16px; font-weight:500; border:1px solid transparent; cursor:pointer; transition:color 120ms, background-color 120ms; }
+  .menu .item:hover { color:var(--foin); }
+  .menu .item.actif { color:var(--foin); background:var(--nuit-haute); border-color:var(--nuit-trait); cursor:default; }
+  .menu .item .etat-section { display:block; font-size:14px; font-weight:400; color:var(--foin); margin-top:2px; }
+  .menu .item .contenu-section { display:block; font-size:14px; font-weight:400; color:var(--brume); margin-top:2px; }
+  .avec-menu .ecran { min-width:0; }
+  /* Téléphone : la barre d'onglets du design system, des libellés à la place des icônes (PROPOSÉ) */
+  .tel-defile { height:760px; overflow-y:auto; position:relative; }
+  .onglets { position:sticky; bottom:0; display:grid; grid-template-columns:repeat(3, 1fr); background:var(--nuit); border-top:1px solid var(--nuit-trait); padding-bottom:8px; z-index:6; }
+  .onglet { min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:12px; font-weight:500; color:var(--brume); text-align:center; box-shadow:inset 0 2px 0 transparent; }
+  .onglet.actif { color:var(--foin); box-shadow:inset 0 2px 0 var(--foin); }
+  .onglet .etat-section { font-weight:400; color:var(--foin); }
+  .entete-section h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  /* Un store non branché dans la légende : son nom, sans carré (rien n'est empilé pour lui) */
+  .legende span.sans-serie::before { display:none; }
+  /* ---------- Lot 8 ---------- */
+  /* « Relever maintenant » (lot 6) : Button calme, dans l'en-tête de la version personnelle */
+  .bouton-releve { display:inline-grid; place-items:center; min-height:44px; padding:0 16px; margin-left:16px; border:1px solid var(--nuit-trait); border-radius:8px; color:var(--foin); font:600 16px Archivo; letter-spacing:-0.02em; vertical-align:middle; }
+  .cadre-tel .bouton-releve { margin:12px 0 0; display:grid; width:max-content; }
+  .cadre-tel .ligne-mention.perso { display:block; }
+  .cadre-tel .ligne-releve { display:block; }
+  #fictif td.nom { white-space:nowrap; }
+  pre.sortie { font-family:ui-monospace, Consolas, monospace; font-size:13px; color:var(--foin); background:var(--nuit-haute); border-radius:10px; padding:12px 16px; margin-top:8px; white-space:pre-wrap; max-width:1040px; }
+  .jours-communs { display:grid; grid-template-columns:120px repeat(14, 1fr); gap:2px; margin-top:12px; font-size:12px; color:var(--brume); max-width:900px; }
+  .jours-communs .case { height:20px; border-radius:2px; background:var(--nuit-trait); }
+  .jours-communs .case.as { background:var(--serie-1); }
+  .jours-communs .case.gp { background:var(--serie-2); }
+  .jours-communs .case.hors { background:transparent; outline:1px dashed var(--nuit-trait); outline-offset:-1px; }
+  .jours-communs .nom { color:var(--foin); font-size:14px; align-self:center; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 8 · maquette validée le 17 déc.</p>
+  <h1 class="planche">Brancher Google Play : les deux stores côte à côte, leur ensemble, les plantages et les blocages Android</h1>
+  <p class="texte-2" style="max-width:980px;margin-top:8px">Le jeu fictif de la démonstration, prolongé à Google Play : dernier relevé le 16 déc. à 20:49, 90 relevés, <span class="fort">248</span> utilisateurs.
+  L'écran est celui du lot 12 (trois sections et un menu) : Google Play entre dans <span class="fort">Téléchargements</span> (stores, inscriptions) et dans <span class="fort">Monitoring</span> (plantages, blocages) ; « Dans l'app » ne change pas.
+  Les rapports d'Apple vont jusqu'au <span class="fort">14 déc.</span>, l'export de la Play Console jusqu'au <span class="fort">12 déc.</span> (Google le publie en 3 à 7 jours), Android vitals jusqu'au <span class="fort">14 déc.</span>
+  Les pointillés gris nomment le composant shadcn ; le <span style="color:var(--serie-4)">contour vert</span> repère ce que le lot ajoute (il n'existe que dans la maquette). Aucun jeton, aucun composant nouveau.</p>
+
+  <div class="encadre" id="entree-lot">
+    <h4>L'entrée du lot dans docs/lots.md <span class="statut">critères inchangés · précisions validées, écrites dans docs/lots.md</span></h4>
+    <p class="fort">## Lot 8 · Brancher Google Play</p>
+    <p>Prérequis : l'app est publique sur Google Play ; un compte de service Google Cloud relié à la Play Console, créé par moi, avec le seul droit « Voir les informations
+    sur l'application et télécharger les rapports groupés (lecture seule) », au niveau du compte ; l'API Google Play Developer Reporting activée dans son projet. Le relevé lit
+    les installations et la conversion de la fiche dans l'export de la Play Console (les rapports groupés, dans son bucket Cloud Storage), les plantages et les blocages dans
+    Android vitals (Google Play Developer Reporting API). Il relit les 90 derniers jours à chaque passage : Google garde ses fichiers mensuels, l'historique est donc complet dès
+    le premier relevé. Il reprend le bloc par store du lot 7 : Google Play prend sa rangée, une rangée « Ensemble » s'ajoute, le graphique des installations cumule les deux stores
+    (App Store <code>serie-1</code>, Google Play <code>serie-2</code>), le taux d'inscription compte les deux. Les chiffres des stores s'arrêtent au dernier jour publié par
+    <span class="fort">tous</span> les stores qui ont des valeurs. La démonstration ne construit jamais la vraie source.</p>
+    <p>Écrans à designer : les deux stores branchés et leur ensemble ; les états de Google Play (en échec, aucun rapport, non branché) ; les plantages et les blocages Android.</p>
+    <ul>
+      <li>[ ] Étant donné l'export de la Play Console, quand le relevé tourne, alors je vois les installations Android, les vues de la fiche et la conversion, à côté de celles de l'App Store.</li>
+      <li>[ ] Étant donné l'API de suivi de qualité, quand le relevé tourne, alors je vois les plantages et les blocages Android.</li>
+    </ul>
+    <p>Les deux critères se prouvent sur la vraie source par la propriétaire : <code>pnpm verifier:googleplay</code> (l'état et la forme de la lecture, jamais une clé, un identifiant ni une valeur).
+    Les tests les rejouent sur des réponses fictives écrites à la main.</p>
+  </div>
+
+  <div class="encadre" id="decisions">
+    <h4>Les décisions <span class="statut">validées le 17 déc. avec les recommandations · l’argument contre reste pour mémoire</span></h4>
+  </div>
+
+  <h2 class="section">1 · Téléchargements, les deux stores branchés <span class="statut">démonstration · à jour</span></h2>
+  <p class="texte-2" style="max-width:980px">Rien n'est redessiné : la table du lot 7 prend ses valeurs Google Play, la rangée « Ensemble » s'ajoute sous un filet <code style="color:var(--foin)">brume</code>,
+  le graphique empile Google Play (<code style="color:var(--foin)">serie-2</code>, la couleur d'Android) sur l'App Store, le taux d'inscription compte les installations des deux stores.
+  Toutes ces valeurs portent sur <span class="fort">les mêmes jours</span>, ceux que les deux stores ont publiés (jusqu'au 12 déc.), pour que l'ensemble et le taux additionnent des choses comparables.</p>
+  <div class="cadres" id="telechargements"></div>
+
+  <h2 class="section">2 · Monitoring, les plantages et les blocages Android <span class="statut">démonstration · à jour</span></h2>
+  <p class="texte-2" style="max-width:980px">Le groupe Plantages du lot 7 se remplit : « Plantages iOS » (le rapport d'Apple), « Plantages Android » et « Blocages Android » (Android vitals : les rapports
+  d'erreur de type plantage, et de type ANR, « l'app ne répond pas »). Trois cartes <code style="color:var(--foin)">Chiffre</code> sur une ligne. Différence avec Apple : Android vitals dit
+  quels jours il couvre ; un jour couvert sans rapport est un vrai <span class="fort">0</span>, alors qu'un jour sans rapport d'Apple reste « Aucun rapport ».</p>
+  <div class="cadres" id="monitoring"></div>
+
+  <h2 class="section">3 · Les états de Google Play, côte à côte <span class="statut">version personnelle · PC, extrait</span></h2>
+  <p class="texte-2" style="max-width:980px">Les états du lot 7 et du design system, sans en ajouter : à jour, en échec (les dernières valeurs restent), aucun rapport (la source répond, rien n'est publié),
+  non branché (aucun accès configuré). Le relevé ne parle jamais d'un identifiant : ni le paquet, ni le bucket, ni l'adresse du compte de service.</p>
+  <div class="etats" id="etats-gp"></div>
+  <h3 class="sous-section">Les plantages et les blocages Android, dans chaque état</h3>
+  <div class="etats" id="etats-vitals"></div>
+  <h3 class="sous-section">Téléphone : le tableau replié en lignes</h3>
+  <div class="etats" id="etats-tel"></div>
+
+  <h2 class="section">4 · Le menu quand Google Play manque <span class="statut">lot 12 · signe d'incident en mots</span></h2>
+  <p class="texte-2" style="max-width:980px">Google Play nourrit deux sections : Téléchargements (stores, taux) et Monitoring (plantages, blocages). Le menu le dit sur ces deux lignes, « Google Play en échec » ;
+  l'état de l'écran (<code style="color:var(--foin)">EtatDegrade</code>) reste en tête de chaque section, même de celle que Google Play ne nourrit pas. L'ordre des sources : la base de l'app,
+  l'App Store, Google Play, la sauvegarde ; un seul état à la fois.</p>
+  <div class="cadres" id="menu-echec"></div>
+
+  <h2 class="section">5 · Les jours communs <span class="statut">règle validée</span></h2>
+  <div class="encadre" id="jours-communs"></div>
+
+  <h2 class="section">6 · Le jeu fictif, prolongé à Google Play</h2>
+  <p class="texte-2" style="max-width:980px">Généré à graine fixe dans <code style="color:var(--foin)">src/data/fictif/</code>, de la forme de l'export de la Play Console et des réponses d'Android vitals, jamais dérivé d'un vrai chiffre.
+  Le même monde que le lot 7 : l'App Store y est inchangé ; Google Play installe un peu moins de la moitié de l'App Store chaque jour et sa fiche convertit moins. Les comptes
+  restent ceux de la démonstration (248 au 16 déc.) : ajouter Google Play fait baisser le taux d'inscription, puisque les mêmes comptes viennent désormais de deux stores.</p>
+  <div class="encadre" id="fictif"></div>
+
+  <h2 class="section">7 · <code style="color:var(--foin);font-size:24px">pnpm verifier:googleplay</code> <span class="statut">la preuve sur la vraie source</span></h2>
+  <p class="texte-2" style="max-width:980px">Sur le modèle de <code style="color:var(--foin)">verifier:appstore</code> : ce que la propriétaire lance une fois les accès créés. Il dit l'état et la forme de chaque lecture,
+  jamais une clé, un identifiant ni un chiffre lu. Sortie fictive :</p>
+  <div id="verifier"></div>
+
+  <div class="encadre" id="ajouts-ds"></div>
+</div>
+<script>
+/* Les aides de dessin et le jeu fictif de la démonstration, repris tels quels de la maquette validée du lot 7. */
+/* ---------- Jeu fictif de la démonstration : 90 relevés, du 18 sept. au 16 déc. (pnpm releve:historique, graine 2026) ---------- */
+const D = {"u":[17,18,20,20,22,23,23,24,27,28,29,30,31,32,32,34,35,38,41,42,43,45,46,48,48,50,52,53,53,54,55,59,59,63,67,67,67,70,70,72,75,77,81,85,89,93,95,97,104,107,107,109,114,118,123,127,131,134,137,138,142,146,148,151,152,156,158,164,166,169,175,178,183,185,187,189,191,195,198,200,202,212,215,221,224,226,230,236,241,248],"a":[8,9,10,10,11,11,11,12,12,12,12,13,14,14,14,14,15,16,17,20,21,21,21,21,21,22,22,22,23,23,24,24,24,27,28,29,32,36,37,40,39,42,42,43,45,46,46,47,51,50,51,53,55,59,62,64,65,65,68,72,71,74,75,76,78,79,81,83,83,87,89,90,94,98,100,100,108,110,111,112,113,120,121,123,124,128,128,130,128,133],"c":[20,23,25,25,29,30,30,31,36,37,38,39,42,43,43,49,50,55,61,63,63,67,68,72,72,75,81,82,82,84,85,93,93,98,105,105,105,110,110,115,121,123,130,135,143,150,154,156,164,168,168,171,181,188,194,202,210,214,217,219,227,235,238,246,248,254,258,269,270,273,280,284,289,289,292,293,296,302,304,307,311,328,332,344,348,351,357,369,377,386],"activees":[64.7,61.1,65.0,65.0,63.6,65.2,65.2,66.7,63.0,64.3,65.5,66.7,64.5,65.6,65.6,64.7,65.7,63.2,63.4,64.3,62.8,62.2,63.0,62.5,62.5,62.0,63.5,64.2,64.2,64.8,65.5,64.4,64.4,65.1,65.7,65.7,65.7,67.1,67.1,66.7,68.0,68.8,67.9,68.2,68.5,69.9,69.5,69.1,70.2,70.1,70.1,69.7,71.1,70.3,70.7,71.7,71.0,70.9,70.8,71.0,71.1,70.5,70.9,71.5,71.1,71.2,71.5,70.7,71.1,71.0,69.7,70.2,71.0,71.4,71.1,70.9,71.2,71.3,71.7,71.5,71.8,72.6,73.0,72.4,72.8,73.0,72.6,72.5,71.8,71.8],"envoyees":[0.55,0.64,0.62,0.77,0.71,0.73,0.8,0.75,0.71,0.83,0.89,0.85,0.95,0.95,0.95,0.95,1.04,1.08,1.04,1.04,1.15,1.14,1.17,1.2,1.2,1.32,1.33,1.26,1.35,1.37,1.39,1.37,1.5,1.41,1.34,1.34,1.36,1.34,1.38,1.38,1.27,1.28,1.27,1.24,1.2,1.12,1.17,1.19,1.12,1.13,1.17,1.22,1.15,1.14,1.14,1.16,1.14,1.27,1.32,1.38,1.41,1.39,1.37,1.42,1.51,1.58,1.6,1.6,1.64,1.65,1.75,1.78,1.77,1.8,1.84,1.89,1.88,1.88,1.92,1.94,1.92,1.84,1.87,1.84,1.81,1.77,1.8,1.74,1.75,1.73],"mp":[3,3,4,5,6,6,6,6,6,6,8,8,8,8,8,9,9,9,9,12,12,12,15,15,15,15,15,17,17,18,18,19,20,22,25,27,28,29,29,29,30,32,34,34,36,37,38,39,40,40,40,40,42,41,42,44,45,46,46,47,48,50,51,51,51,52,51,51,54,55,57,58,58,57,58,59,59,59,60,63,65,67,67,69,71,76,79,79,82,85],"ma":[2,1,1,4,3,4,3,1,2,3,4,7,3,3,2,6,3,4,7,7,5,6,5,7,7,7,4,6,5,6,7,6,9,5,11,9,8,10,14,9,13,14,9,9,14,14,10,17,8,15,13,11,12,11,14,19,16,15,17,19,18,18,18,19,17,21,19,22,20,22,23,19,24,24,19,21,23,23,27,26,18,19,19,27,27,29,35,24,27,34],"us":[2,2,2,3,3,3,5,5,5,6,6,5,5,7,8,8,8,8,8,8,9,9,9,9,10,11,11,11,11,11,11,11,12,12,12,12,13,15,15,15,16,15,15,15,15,17,19,19,20,20,20,20,20,20,19,21,22,23,23,25,24,23,22,21,22,23,23,23,25,24,25,28,29,29,29,28,28,29,29,30,29,29,30,34,35,35,34,32,32,37],"aj":[38,38,38,38,39,43,43,55,57,65,65,74,75,75,79,84,84,86,84,82,78,71,77,80,85,91,95,95,98,104,107,103,98,100,99,95,97,98,107,109,117,127,122,119,125,120,121,127,127,128,136,142,148,150,156,172,176,172,171,177,189,198,213,224,225,228,223,229,238,243,247,247,260,258,266,255,252,264,260,273,267,273,269,272,269,269,256,250,281,293],"preP":[55.0,56.5,52.0,52.0,51.7,53.3,53.3,54.8,55.6,56.8,57.9,59.0,57.1,55.8,55.8,57.1,58.0,58.2,62.3,61.9,61.9,62.7,61.8,61.1,61.1,62.7,63.0,63.4,63.4,63.1,62.4,64.5,64.5,65.3,64.8,64.8,64.8,64.5,64.5,65.2,66.1,65.9,65.4,66.7,67.1,66.7,66.2,66.7,65.9,66.7,66.7,65.5,65.7,65.4,65.5,63.9,63.3,63.1,63.6,63.5,63.0,63.8,63.9,63.0,62.9,62.2,62.0,63.2,63.0,63.4,64.3,63.7,63.3,63.3,63.0,62.8,62.8,62.6,62.8,63.2,63.7,64.0,64.2,64.8,64.4,64.4,65.0,65.0,65.5,65.5],"tondP":[25.0,26.1,24.0,24.0,20.7,20.0,20.0,19.4,19.4,18.9,18.4,17.9,16.7,18.6,18.6,20.4,22.0,23.6,24.6,25.4,25.4,26.9,26.5,26.4,26.4,26.7,27.2,28.0,28.0,27.4,28.2,28.0,28.0,27.6,27.6,27.6,27.6,26.4,26.4,27.0,27.3,26.8,26.2,25.9,24.5,24.0,24.0,24.4,25.0,25.6,25.6,26.3,24.9,25.0,24.2,24.3,25.2,24.8,24.4,24.2,24.2,23.8,24.4,24.0,24.2,24.4,24.4,23.4,23.3,23.4,23.6,23.6,23.9,23.9,24.0,23.9,24.3,24.8,24.7,25.1,26.0,26.2,25.9,25.3,25.9,25.9,26.3,26.0,26.0,25.6]};
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const FIN = new Date(2026, 11, 16);
+const jour = i => { const d = new Date(FIN); d.setDate(d.getDate() - (89 - i)); return d; };
+const nomJour = d => `${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]}`;
+const fr = (v, dec = 0) => v.toFixed(dec).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+/** Les comptes créés pendant la période : lus dans la date de création des comptes, au dernier relevé. */
+const NOUVEAUX = { 7: 28, 30: 108, 90: 231 };
+
+const CHIFFRES = {
+  u: { libelle:'Utilisateurs', fmt:v=>v, complement:'comptes créés' },
+  a: { libelle:'Utilisateurs actifs · approché', fmt:v=>v, complement:'sur 30 jours' },
+  c: { libelle:'Chevaux', fmt:v=>v, complement:'1,6 par utilisateur' },
+  activees: { libelle:'Activées', fmt:v=>Math.round(v)+' %', complement:'178 utilisateurs sur 248', part:true },
+  envoyees: { libelle:'Envoyées', fmt:v=>fr(v, 1), complement:'par utilisateur, sur 30 jours', dec:1 },
+  mp: { libelle:'Chevaux avec un manque', fmt:v=>v, complement:'sur 30 jours, sur 386 chevaux' },
+  ma: { libelle:'Avec un manque aujourd’hui', fmt:v=>v, complement:'au dernier relevé' },
+  us: { libelle:'Usées sans remplaçante', fmt:v=>v, complement:'sur 68 couvertures usées' },
+  aj: { libelle:'Couvertures ajoutées · approche du rythme d’achat', fmt:v=>v, complement:'sur 30 jours · comptes de plus de 7 jours' },
+  preP: { libelle:'Au pré', fmt:v=>Math.round(v)+' %', complement:'253 chevaux sur 386 · 133 au box', part:true },
+  tondP: { libelle:'Tondus', fmt:v=>Math.round(v)+' %', complement:'99 chevaux sur 386', part:true },
+};
+const SERIES_COMPTES = [
+  { cle:'u', nom:'Utilisateurs', court:'Utilisateurs', c:'--serie-1' },
+  { cle:'a', nom:'Utilisateurs actifs · approché', court:'Actifs', c:'--serie-2' },
+  { cle:'c', nom:'Chevaux', court:'Chevaux', c:'--serie-3' },
+];
+// Monétisation (lots 2 et 3) : le dernier relevé de la démonstration
+/** Une catégorie sans ordre : sa couleur de série fixe, dans l'ordre de déclaration ; la cinquième et suivantes en brume. */
+const enSeries = t => t.map(([nom, v], i) => [nom, v, i < 4 ? `--serie-${i + 1}` : '--brume']);
+const SORTES = [['Grammage',43],['Liner',22],['Imperméable',11],['Couvre-cou',12]];
+/** Le pas de la rampe d'un grammage : du plus léger (rampe-1, sombre) au plus lourd (rampe-5, clair) ; la polaire est hors de l'échelle. */
+const pasDuGrammage = nom => { if (nom === 'Polaire') return '--brume'; const g = parseInt(nom, 10); return `--rampe-${g <= 50 ? 1 : g <= 150 ? 2 : g <= 250 ? 3 : g <= 350 ? 4 : 5}`; };
+const enRampe = t => t.map(([nom, v]) => [nom, v, pasDuGrammage(nom)]);
+const PAR_GRAMMAGE = [['50 g',10],['100 g',7],['150 g',4],['200 g',10],['250 g',8],['300 g',4]];
+const POSSEDES = [['Polaire',53],['0 g',103],['50 g',55],['100 g',117],['150 g',113],['200 g',139],['250 g',51],['300 g',82],['350 g',30],['400 g',23],['450 g',2],['500 g',11],['550 g',4],['600 g',1],['650 g',2]];
+const MARQUES = [['Horseware',138,'18 %'],['WeatherBeeta',131,'17 %'],['Bucas',68,'9 %'],['Horze',62,'8 %'],['Fouganza',49,'6 %'],['Équithème',42,'5 %'],['Harry’s Horse',39,'5 %'],['HKM',36,'5 %'],['Autres marques',141,'18 %'],['Non renseignée',80,'10 %']];
+const COMMUNES = [
+  ['Chantilly',49.194,2.471,9],['Saumur',47.260,-0.077,8],['Deauville',49.357,0.071,6],['Fontainebleau',48.404,2.701,7],
+  ['Vichy',46.128,3.426,3],['Compiègne',49.418,2.826,5],['Lisieux',49.146,0.226,3],['Chartres',48.446,1.489,4],['Rambouillet',48.644,1.830,7],
+  ['Caen',49.183,-0.371,5],['Rouen',49.443,1.100,3],['Rennes',48.117,-1.678,5],['Vannes',47.658,-2.760,3],['Quimper',47.996,-4.103,2],
+  ['Nantes',47.218,-1.554,6],['Angers',47.478,-0.563,6],['Tours',47.394,0.685,3],['Orléans',47.903,1.909,3],['Le Mans',48.007,0.199,5],
+  ['Poitiers',46.581,0.340,3],['Niort',46.323,-0.464,2],['La Rochelle',46.160,-1.151,3],['Bordeaux',44.838,-0.579,8],['Pau',43.296,-0.370,9],
+  ['Tarbes',43.233,0.078,3],['Toulouse',43.604,1.444,6],['Albi',43.929,2.148,2],['Montpellier',43.611,3.877,5],['Nîmes',43.837,4.360,3],
+  ['Avignon',43.949,4.806,5],['Aix-en-Provence',43.529,5.447,5],['Valence',44.933,4.892,3],['Lyon',45.764,4.836,8],['Grenoble',45.188,5.724,3],
+  ['Annecy',45.899,6.129,5],['Chambéry',45.564,5.918,3],['Clermont-Ferrand',45.778,3.087,3],['Limoges',45.833,1.262,2],['Dijon',47.322,5.041,3],
+  ['Besançon',47.238,6.024,2],['Strasbourg',48.573,7.752,5],['Colmar',48.079,7.358,2],['Nancy',48.693,6.184,3],['Metz',49.120,6.176,3],
+  ['Reims',49.258,4.032,3],['Troyes',48.297,4.074,2],['Amiens',49.894,2.296,3],['Lille',50.629,3.057,6],['Bourges',47.081,2.399,4],
+];
+const ECARTS = [['Trop chaud',12,'--trop-chaud'],['Trop froid',14,'--froid'],['Autre',7,'--brume']];
+const CONFORT = [['Trop chaud',9,'--trop-chaud'],['Bien chaud',25,'--bien-chaud'],['Adapté',64,'--adapte'],['Tiède',14,'--tiede'],['Froid',12,'--froid']];
+// Santé technique (lot 5) : 30 jours, du 16 nov. au 15 déc.
+const JOURS_SANTE = []; for (let i = 0; i < 30; i++) JOURS_SANTE.push(nomJour(jour(59 + i)));
+const IOS     = [0,1,0,0,4,1,0,2,0,1,1,4,0,1,1,1,1,1,0,1,0,0,2,2,0,2,0,2,0,0];
+const ANDROID = [1,0,0,1,0,0,0,1,1,0,1,1,0,0,2,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0];
+const VERSIONS = [['1.3.2',4],['1.4.0',2],['1.4.1',10],['1.4.2',14],['1.5.0',5],['1.5.1',4]];
+const ORIGINES = [['Rendu',8],['Requête',15],['Mutation',11],['Promesse',3],['Exception',2]];
+const PLATEFORMES = [['iOS','--serie-1'],['Android','--serie-2']];
+const VERSIONS_P = [['1.3.2',[3,1]],['1.4.0',[1,1]],['1.4.1',[8,2]],['1.4.2',[9,5]],['1.5.0',[4,1]],['1.5.1',[3,1]]];
+const ORIGINES_P = [['Rendu',[6,2]],['Requête',[11,4]],['Mutation',[6,5]],['Promesse',[3,0]],['Exception',[2,0]]];
+const METEO_JOUR = Array(30).fill(0); METEO_JOUR[4]=1; METEO_JOUR[21]=1; METEO_JOUR[24]=1; METEO_JOUR[29]=1;
+const METEO_MOTIFS = [['Délai',1],['Erreur',1],['Abandon',2],['Quota',0],['Clé refusée',0]];
+const TACHES = [
+  ['Réception de la météo','meteo-receptions','8 fois par jour','16 déc. à 17:00','12 déc. à 17:00',2],
+  ['Recalcul des conseils','recommandations-passes','8 fois par jour','16 déc. à 17:15','28 nov. à 22:15',1],
+  ['Envoi des notifications','notifications-passes','8 fois par jour','16 déc. à 17:30',null,0],
+  ['Contrôle de la réception','alerte-controle','toutes les heures','16 déc. à 20:05','16 déc. à 19:05',2],
+  ['Purge du cache météo','meteo-purge','toutes les heures','16 déc. à 20:17','1er déc. à 21:17',1],
+  ['Purge des notifications','notifications-purge','chaque jour','16 déc. à 03:21','4 déc. à 03:21',1],
+  ['Purge des erreurs','erreurs-purge','chaque jour','16 déc. à 03:37',null,0],
+  ['Purge du journal des tâches','alerte-purge-journal','chaque jour','16 déc. à 02:43',null,0],
+  ['Purge du journal de connexion','auth-audit-purge','toutes les heures','16 déc. à 20:51',null,0],
+];
+
+/* ---------- Dessin ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const n = document.createElementNS(SVGNS, t); for (const k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; };
+const txt = (p, x, y, s, c, an = 'start') => { const t = el('text', { x, y, class:c, 'text-anchor':an }, p); t.textContent = s; return t; };
+const barre = (x, base, w, h) => h <= 0 ? '' : (h < 4 ? `M${x} ${base} h${w} v${-h} h${-w} Z` : `M${x} ${base} v${-(h-4)} a4 4 0 0 1 4 -4 h${w-8} a4 4 0 0 1 4 4 v${h-4} Z`);
+const signe = x => x > 0 ? '+' : x < 0 ? '−' : '';
+const montages = [];
+let compteur = 0;
+const nouvelId = () => 'm' + (compteur++);
+
+/** Une infobulle HTML posée dans `hote` (position relative), à droite du point, ou à gauche s'il est dans la moitié droite. */
+function infobulle(hote, x, y, titre, lignes) {
+  hote.querySelectorAll(':scope > .infobulle').forEach(n => n.remove());
+  if (titre === null) return;
+  const b = document.createElement('div');
+  b.className = 'infobulle';
+  b.innerHTML = `<div class="titre">${titre}</div>` + lignes.map(([nom, val, c]) => `<div class="ligne" style="--c:var(${c})"><span>${nom}</span><span>${val}</span></div>`).join('');
+  hote.appendChild(b);
+  const l = hote.clientWidth, w = b.offsetWidth;
+  b.style.left = (x > l / 2 ? Math.max(0, x - 12 - w) : Math.min(l - w, x + 12)) + 'px';
+  b.style.top = y + 'px';
+}
+
+/** Les valeurs d'une série sur la période : null à gauche quand l'historique est plus court, null les jours sans relevé. */
+function surLaPeriode(cle, periode, connus = 90, trous = []) {
+  const k = Math.min(periode, connus), v = new Array(periode).fill(null);
+  for (let i = 0; i < k; i++) { const g = 90 - k + i; v[periode - k + i] = trous.includes(g) ? null : D[cle][g]; }
+  return v;
+}
+const jourDeLaPeriode = (i, periode) => jour(90 - periode + i);
+
+/** La variation, toujours en chiffre ; « depuis le … » quand l'historique est plus court que la période (lot 4). */
+function variation(c, valeurs, periode, connus) {
+  const v = valeurs.filter(x => x !== null), dec = c.part || c.dec ? 1 : 0;
+  if (v.length < 2) return 'Évolution dès le prochain relevé';
+  const d = Math.round((v[v.length - 1] - v[0]) * 10 ** dec) / 10 ** dec || 0;
+  const n = fr(Math.abs(d), dec);
+  const depuis = connus < periode ? `depuis le ${nomJour(jour(90 - connus))}` : `en ${periode} jours`;
+  return `<b>${signe(d)}${n}${c.part ? (Math.abs(d) >= 2 ? ' points' : ' point') : ''}</b> ${depuis}`;
+}
+
+/** Le petit tracé d'une carte (lot 4), avec son survol : curseur, point du jour, infobulle (le jour, le nom, la valeur). */
+function trace(conteneur, c, valeurs, periode, survolFige = null) {
+  const W = 136, H = 40, connues = valeurs.filter(v => v !== null);
+  const bas = Math.min(...connues), haut = Math.max(...connues);
+  const ampli = Math.max(haut - bas, Math.abs(connues[connues.length - 1]) * .1) || 1, min = (bas + haut) / 2 - ampli / 2;
+  const X = i => periode === 1 ? W : i * W / (periode - 1), Y = v => 4 + (H - 8) * (1 - (v - min) / ampli);
+  const s = el('svg', { class:'trace', viewBox:`0 0 ${W} ${H}`, 'aria-hidden':'true' }, conteneur);
+  let d = '', ouvert = false;
+  valeurs.forEach((v, i) => { if (v === null) { ouvert = false; return; } d += `${ouvert ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; ouvert = true; });
+  el('path', { d, fill:'none', style:'stroke:var(--brume)', 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }, s);
+  const der = valeurs.length - 1;
+  el('circle', { cx:X(der), cy:Y(valeurs[der]), r:3, style:'fill:var(--foin)' }, s);
+  const curseur = el('g', {}, s);
+  const hote = conteneur.closest('.ligne-valeur');
+  const montrer = i => {
+    curseur.innerHTML = '';
+    if (i === null || valeurs[i] === null) { infobulle(hote, 0, 0, null); return; }
+    el('line', { x1:X(i), x2:X(i), y1:0, y2:H, style:'stroke:var(--brume)', 'stroke-width':1 }, curseur);
+    el('circle', { cx:X(i), cy:Y(valeurs[i]), r:4, style:'fill:var(--foin);stroke:var(--nuit-carte)', 'stroke-width':2 }, curseur);
+    const decal = hote.clientWidth - W;
+    infobulle(hote, decal + X(i), -64, nomJour(jourDeLaPeriode(i, periode)), [[c.libelle.split(' · ')[0], c.fmt(valeurs[i]), '--brume']]);
+  };
+  s.addEventListener('mousemove', e => { const r = s.getBoundingClientRect(); montrer(Math.max(0, Math.min(der, Math.round((e.clientX - r.left) / r.width * (periode - 1))))); });
+  s.addEventListener('mouseleave', () => montrer(null));
+  if (survolFige !== null) montrer(survolFige);
+}
+
+/** Une carte de chiffre. `trace: false` : sans tracé (les trois comptes, dont la courbe est dans le graphique). */
+function carte(cle, { periode = 30, connus = 90, annot = '', avecTrace = true, survol = false, note = '', traceFige = null, jourValeur = 89 } = {}) {
+  const c = CHIFFRES[cle], valeurs = surLaPeriode(cle, periode, connus), id = nouvelId();
+  if (avecTrace) montages.push(() => trace(document.querySelector(`#${id} [data-trace]`), c, valeurs, periode, traceFige));
+  return `<div class="chiffre${annot ? ' annot' : ''}${survol ? ' survol' : ''}" ${annot ? `data-composant="${annot}"` : ''} id="${id}"><div class="libelle">${c.libelle}</div>
+    <div class="ligne-valeur"><div class="valeur">${c.fmt(D[cle][jourValeur])}</div>${avecTrace ? '<div data-trace></div>' : ''}</div>
+    <div class="complement">${c.complement}</div><div class="note">${note || variation(c, valeurs, periode, connus)}</div></div>`;
+}
+/** La carte des nouveaux utilisateurs : sa valeur est un compte sur la période choisie ; ni tracé ni variation. */
+function carteNouveaux(periode = 30, { annot = '', note = '', absent = '' } = {}) {
+  const a = annot ? ` annot" data-composant="${annot}` : '';
+  if (absent) return `<div class="chiffre${a}"><div class="libelle">Nouveaux utilisateurs</div><div class="absent">${absent}</div><div class="note">${note}</div></div>`;
+  return `<div class="chiffre${a}"><div class="libelle">Nouveaux utilisateurs</div>
+    <div class="ligne-valeur"><div class="valeur">${NOUVEAUX[periode]}</div></div>
+    <div class="complement">comptes créés en ${periode} jours</div>${note ? `<div class="note">${note}</div>` : ''}</div>`;
+}
+const chiffreSimple = (libelle, valeur, complement) => `<div class="chiffre"><div class="libelle">${libelle}</div>
+  <div class="ligne-valeur"><div class="valeur">${valeur}</div></div><div class="complement">${complement}</div></div>`;
+const nonBranche = (libelle, note) => `<div class="chiffre"><div class="libelle">${libelle}</div><div class="absent">Non branché</div><div class="note">${note}</div></div>`;
+const pasEncore = libelle => `<div class="chiffre"><div class="libelle">${libelle}</div><div class="absent">Pas encore relevé</div><div class="note">La base de l’app n’a jamais répondu · en échec depuis le 16 déc.</div></div>`;
+
+/** Un graphique dans sa carte ; dessiner(conteneur, largeur) le trace une fois la carte posée. */
+function graphique(titre, sous, dessiner, { legende = '', annot = '', note = '' } = {}) {
+  const id = nouvelId();
+  montages.push(() => { const z = document.getElementById(id); dessiner(z, Math.round(z.clientWidth)); });
+  return `<div class="graphique${annot ? ' annot' : ''}" ${annot ? `data-composant="${annot}"` : ''}><h3>${titre}</h3><p class="texte-2 sous">${sous}</p>${note ? `<p class="texte-2 sous">${note}</p>` : ''}${legende}<div id="${id}" style="position:relative"></div></div>`;
+}
+
+/** Barres verticales à valeurs écrites : au survol, la barre reste, les autres s'atténuent ; aucune infobulle (la valeur est écrite). */
+const valeursEcrites = (donnees, survol = null) => (conteneur, W) => {
+  const H = 190, gb = 28, n = donnees.length, pas = W / n, bw = Math.min(48, pas * 0.6), max = Math.max(...donnees.map(d => d[1])) * 1.2;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'barres-ecrites' + (survol !== null ? ' survol' : '') }, conteneur);
+  el('line', { x1:0, x2:W, y1:H-gb, y2:H-gb, style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s);
+  donnees.forEach(([nom, v, col], i) => {
+    const g = el('g', { class:'b' + (i === survol ? ' survol' : '') }, s);
+    const x = i * pas + (pas - bw) / 2, h = (H - gb - 16) * v / max;
+    el('rect', { x:i * pas, y:0, width:pas, height:H, fill:'transparent' }, g);
+    if (v) el('path', { d:barre(x, H-gb, bw, h), style:`fill:var(${col || '--serie-1'})` }, g);
+    txt(g, x + bw/2, H - gb - h - 6, v, 'val', 'middle');
+    const mots = nom.split(' ');
+    if (W < 340 && n > 3 && mots.length > 1 && mots[1] !== 'g') { txt(g, x + bw/2, H - 14, mots[0], 'etiq', 'middle'); txt(g, x + bw/2, H, mots.slice(1).join(' '), 'etiq', 'middle'); }
+    else if (W < 340 && nom.includes('-')) { const i2 = nom.indexOf('-') + 1; txt(g, x + bw/2, H - 14, nom.slice(0, i2), 'etiq', 'middle'); txt(g, x + bw/2, H, nom.slice(i2), 'etiq', 'middle'); }
+    else txt(g, x + bw/2, H - 8, nom, 'etiq', 'middle');
+  });
+};
+
+/** Barres empilées par plateforme, le total écrit au-dessus ; au survol, les autres à 0,4 et l'infobulle (la répartition n'est pas écrite). */
+const empileesEcrites = (donnees, survol = null) => (conteneur, W) => {
+  const H = 190, gb = 28, n = donnees.length, pas = W / n, bw = Math.min(48, pas * 0.6);
+  const tot = donnees.map(([, v]) => v.reduce((a, b) => a + b, 0)), max = Math.max(...tot) * 1.2;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'barres-ecrites' + (survol !== null ? ' survol' : '') }, conteneur);
+  el('line', { x1:0, x2:W, y1:H-gb, y2:H-gb, style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s);
+  const k = (H - gb - 16) / max;
+  donnees.forEach(([nom, v], i) => {
+    const g = el('g', { class:'b' + (i === survol ? ' survol' : '') }, s), x = i * pas + (pas - bw) / 2;
+    el('rect', { x:i * pas, y:0, width:pas, height:H, fill:'transparent' }, g);
+    let base = 0; const der = v.map((x, j) => x ? j : -1).filter(j => j >= 0).pop();
+    v.forEach((val, j) => { if (!val) return; const y0 = H - gb - base * k - (base > 0 ? 2 : 0), h = val * k - (base > 0 ? 2 : 0);
+      if (j === der) el('path', { d:barre(x, y0, bw, h), style:`fill:var(${PLATEFORMES[j][1]})` }, g); else el('rect', { x, y:y0 - h, width:bw, height:h, style:`fill:var(${PLATEFORMES[j][1]})` }, g);
+      base += val; });
+    txt(g, x + bw/2, H - gb - tot[i] * k - 6, tot[i], 'val', 'middle');
+    txt(g, x + bw/2, H - 8, nom, 'etiq', 'middle');
+    const montrer = () => infobulle(conteneur, (x + bw / 2) / W * conteneur.clientWidth, 8, nom, PLATEFORMES.map(([p, c], j) => [p, v[j], c]));
+    g.addEventListener('mouseenter', montrer); g.addEventListener('mouseleave', () => infobulle(conteneur, 0, 0, null));
+    if (i === survol) setTimeout(montrer);
+  });
+};
+
+/** Barres verticales avec axe (les grammages possédés : trop de barres pour écrire les valeurs ; infobulle au survol). */
+const avecAxe = (donnees, mono = false) => (conteneur, W) => {
+  const H = 200, gx = 32, gb = 24, n = donnees.length, pas = (W - gx) / n, bw = Math.min(40, pas * 0.6), max = 140 * 1.05;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'par-jour' }, conteneur);
+  const Y = v => (H - gb) - (H - gb - 16) * v / max;
+  for (let v = 0; v <= 140; v += 35) { el('line', { x1:gx, x2:W, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  donnees.forEach(([nom, v], i) => {
+    const g = el('g', { class:'jour' }, s), x = gx + i * pas + (pas - bw) / 2;
+    el('rect', { class:'bande', x:gx + i * pas, y:Y(140), width:pas, height:Y(0) - Y(140), rx:4 }, g);
+    el('path', { d:barre(x, Y(0), bw, Y(0) - Y(v)), style:`fill:var(${mono ? '--serie-1' : pasDuGrammage(nom)})` }, g);
+    if (i % 2 === 0) txt(s, x + bw/2, H - 6, W < 400 ? nom.replace(' g', '').replace('Polaire', 'Pol.') : nom, 'axe', 'middle');
+    g.addEventListener('mouseenter', () => infobulle(conteneur, (x + bw / 2) / W * conteneur.clientWidth, 8, nom, [['Couvertures', v, mono ? '--serie-1' : pasDuGrammage(nom)]]));
+    g.addEventListener('mouseleave', () => infobulle(conteneur, 0, 0, null));
+  });
+};
+
+/** Barres par jour, empilées, avec axe (lot 5) ; au survol, la bande du jour et l'infobulle. */
+const parJour = (series, pasAxe, max, survol = null) => (conteneur, W) => {
+  const H = 190, gx = 24, gb = 24, n = JOURS_SANTE.length, pas = (W - gx) / n, bw = Math.max(4, Math.min(20, pas * 0.6));
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'par-jour' }, conteneur);
+  const Y = v => (H - gb) - (H - gb - 8) * v / max;
+  for (let v = 0; v <= max; v += pasAxe) { el('line', { x1:gx, x2:W, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  JOURS_SANTE.forEach((j, i) => {
+    const g = el('g', { class:'jour' + (i === survol ? ' survol' : '') }, s);
+    const x = gx + i * pas + (pas - bw) / 2; let base = 0;
+    el('rect', { class:'bande', x:gx + i * pas + 1, y:Y(max), width:pas - 2, height:Y(0) - Y(max), rx:2 }, g);
+    const tot = series.reduce((a, [, d]) => a + d[i], 0);
+    series.forEach(([, d, col]) => {
+      const v = d[i]; if (!v) return;
+      const y0 = Y(base) - (base > 0 ? 2 : 0), y1 = Y(base + v), h = y0 - y1;
+      if (base + v === tot) el('path', { d:barre(x, y0, bw, h), style:`fill:var(${col})` }, g);
+      else el('rect', { x, y:y1, width:bw, height:h, style:`fill:var(${col})` }, g);
+      base += v;
+    });
+    const tous = W < 400 ? 14 : 7;
+    if ((i % tous === 0 && i < n - 4) || i === n - 1) txt(s, x + bw/2, H - 6, j, 'axe', i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle'));
+    const montrer = () => infobulle(conteneur, (x + bw / 2) / W * conteneur.clientWidth, 8, j, series.map(([nom, d, col]) => [nom, d[i], col]));
+    g.addEventListener('mouseenter', montrer);
+    g.addEventListener('mouseleave', () => infobulle(conteneur, 0, 0, null));
+    if (i === survol) setTimeout(montrer);
+  });
+};
+
+/** La carte des lieux : le contour IGN, un point par commune, à son centre (lot 3). Son survol existe déjà. */
+const K = 58, C = Math.cos(46.5 * Math.PI / 180);
+const projeter = (lon, lat) => [(lon + 5.5) * C * K, (51.5 - lat) * K];
+const carteDesLieux = (conteneur) => {
+  conteneur.insertAdjacentHTML('beforeend', `<div class="fenetre-carte"></div><div class="zoom"><span class="bouton-calme">−</span><span class="bouton-calme">+</span></div>`);
+  const fenetre = conteneur.querySelector('.fenetre-carte');
+  const s = el('svg', { viewBox:'0 0 620 610', role:'img', 'aria-label':'Carte de France des lieux' }, fenetre);
+  el('path', { d:CONTOUR, style:'fill:var(--nuit);stroke:var(--nuit-trait)', 'stroke-width':1.5, 'stroke-linejoin':'round', 'vector-effect':'non-scaling-stroke' }, s);
+  [...COMMUNES].sort((a, b) => b[3] - a[3]).forEach(([nom, lat, lon, n]) => {
+    const [x, y] = projeter(lon, lat), d = 10 + 3 * Math.sqrt(n - 1);
+    fenetre.insertAdjacentHTML('beforeend', `<span class="point" title="${nom} · ${n} lieux" style="left:${x/620*100}%;top:${y/610*100}%;width:${d}px;height:${d}px"></span>`);
+  });
+};
+
+/**
+ * Le graphique des comptes (PROPOSÉ) : trois courbes sur un seul axe, depuis 0 ; nom court et dernière valeur au bout de
+ * chaque courbe ; au survol (toucher, clavier) un curseur vertical, un point par courbe et l'infobulle du jour.
+ */
+const courbes = (o = {}) => (conteneur, W) => {
+  const { periode = 30, connus = 90, trous = [], survol = null, emphase = null, focus = false } = o;
+  const tel = W < 400, H = tel ? 236 : 300, gx = 32, gr = tel ? 74 : 118, haut = 12, gb = 26;
+  const series = SERIES_COMPTES.map(s => ({ ...s, v: surLaPeriode(s.cle, periode, connus, trous) }));
+  const maxV = Math.max(...series.flatMap(s => s.v.filter(x => x !== null)));
+  const pasA = [10, 20, 25, 50, 100, 200].find(p => Math.ceil(maxV / p) <= 4);
+  const ymax = Math.ceil(maxV / pasA) * pasA;
+  const plotW = W - gx - gr, plotH = H - haut - gb;
+  const X = i => gx + (periode === 1 ? plotW : i * plotW / (periode - 1)), Y = v => haut + plotH * (1 - v / ymax);
+  conteneur.classList.add('zone-courbes');
+  if (focus) conteneur.classList.add('focus');
+  conteneur.tabIndex = 0;
+  conteneur.setAttribute('aria-label', 'Évolution des comptes : flèches gauche et droite pour parcourir les jours');
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, 'aria-hidden':'true', style:'margin-top:8px' }, conteneur);
+  for (let v = 0; v <= ymax; v += pasA) { el('line', { x1:gx, x2:W - gr + 8, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  const n = Math.min(periode, tel ? 3 : 6);
+  const graduations = periode === 1 ? [0] : [...new Set(Array.from({ length: n }, (_, j) => Math.round(j * (periode - 1) / (n - 1))))];
+  graduations.forEach((i, j) => txt(s, X(i), H - 6, nomJour(jourDeLaPeriode(i, periode)), 'axe', j === 0 && periode > 1 ? 'start' : j === graduations.length - 1 ? 'end' : 'middle'));
+  // Les courbes, puis le bout de chacune : son nom court et sa dernière valeur, écartés pour ne pas se chevaucher.
+  const bouts = [];
+  series.forEach(se => {
+    const g = el('g', { class:'serie', 'data-cle':se.cle }, s);
+    se.g = g;
+    let d = '', ouvert = false;
+    se.v.forEach((v, i) => { if (v === null) { ouvert = false; return; } d += `${ouvert ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; ouvert = true; });
+    el('path', { d, fill:'none', style:`stroke:var(${se.c})`, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }, g);
+    const der = se.v.map((v, i) => v === null ? -1 : i).filter(i => i >= 0).pop();
+    el('circle', { cx:X(der), cy:Y(se.v[der]), r:3, style:`fill:var(${se.c})` }, g);
+    bouts.push({ se, g, x:X(der) + 10, y:Y(se.v[der]), val:se.v[der] });
+  });
+  const ecart = tel ? 30 : 16;
+  bouts.sort((a, b) => a.y - b.y).forEach((b, k, t) => { if (k && b.y - t[k - 1].y < ecart) b.y = t[k - 1].y + ecart; });
+  bouts.forEach(b => {
+    if (tel) { txt(b.g, b.x, b.y - 2, b.se.court, 'bout-nom'); txt(b.g, b.x, b.y + 13, fr(b.val), 'bout-val'); }
+    else { const t = txt(b.g, b.x, b.y + 4, b.se.court + ' ', 'bout-nom'); const v = el('tspan', { class:'bout-val' }, t); v.textContent = fr(b.val); }
+  });
+  // Le survol : curseur vertical 1 brume, un point de 8 cerné de 2 de surface par courbe, l'infobulle du jour.
+  const curseur = el('g', {}, s);
+  let courant = null;
+  const montrer = i => {
+    courant = i; curseur.innerHTML = '';
+    const lignes = i === null ? [] : series.filter(se => se.v[i] !== null);
+    if (!lignes.length) { infobulle(conteneur, 0, 0, null); return; }
+    el('line', { x1:X(i), x2:X(i), y1:haut, y2:haut + plotH, style:'stroke:var(--brume)', 'stroke-width':1 }, curseur);
+    lignes.forEach(se => el('circle', { cx:X(i), cy:Y(se.v[i]), r:4, style:`fill:var(${se.c});stroke:var(--nuit-carte)`, 'stroke-width':2 }, curseur));
+    infobulle(conteneur, X(i) / W * conteneur.clientWidth, 16, nomJour(jourDeLaPeriode(i, periode)), lignes.map(se => [se.nom.replace(' · approché', ''), fr(se.v[i]), se.c]));
+  };
+  const premier = series[0].v.findIndex(v => v !== null);
+  const indice = e => { const r = s.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W; return Math.max(premier, Math.min(periode - 1, Math.round((x - gx) / plotW * (periode - 1)))); };
+  s.addEventListener('mousemove', e => montrer(indice(e)));
+  s.addEventListener('mouseleave', () => montrer(null));
+  conteneur.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { montrer(Math.max(premier, (courant ?? periode) - 1)); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { montrer(Math.min(periode - 1, (courant ?? premier - 1) + 1)); e.preventDefault(); }
+  });
+  conteneur.addEventListener('focus', () => montrer(periode - 1));
+  conteneur.addEventListener('blur', () => montrer(null));
+  // La légende : survoler un nom met sa courbe en avant, les autres passent à 0,3.
+  const mettreEnAvant = cle => {
+    conteneur.classList.toggle('emphase', !!cle);
+    series.forEach(se => se.g.classList.toggle('en-avant', se.cle === cle));
+    conteneur.parentElement.querySelectorAll('.legende span').forEach(sp => sp.classList.toggle('survol', sp.dataset.cle === cle));
+  };
+  conteneur.parentElement.querySelectorAll('.legende span').forEach(sp => {
+    sp.addEventListener('mouseenter', () => mettreEnAvant(sp.dataset.cle));
+    sp.addEventListener('mouseleave', () => mettreEnAvant(null));
+  });
+  if (emphase) mettreEnAvant(emphase);
+  if (survol !== null) montrer(survol);
+};
+const legendeComptes = `<div class="legende active">${SERIES_COMPTES.map(s => `<span data-cle="${s.cle}" style="--c:var(${s.c})">${s.nom}</span>`).join('')}</div>`;
+const NOTE_ECHEC = 'Valeurs du 15 déc. à <b>06:00</b> · en échec depuis le 16 déc.';
+const grapheComptes = (o = {}) => graphique('Évolution des comptes', `Sur ${o.periode || 30} jours`, courbes(o),
+  { legende: legendeComptes, annot: o.annot || '', note: o.echec ? NOTE_ECHEC : '' });
+
+/* ---------- Composants de la maquette ---------- */
+const annot = (nom, classes = '') => nom ? ` annot ${classes}" data-composant="${nom}` : '';
+const MENTION = '<b>Données fictives</b> : les chiffres sont générés.';
+
+function entete({ annoter = false } = {}) {
+  return `<div class="entete"><p class="sur-titre${annot(annoter ? 'SurTitre' : '', 'a-gauche')}" style="position:relative;display:inline-block">Couvrir or not · démonstration</p><h1>Cockpit</h1></div>
+    <div class="ligne-mention"><p class="mention">${MENTION}</p><p class="date-releve">Dernier relevé le 16 déc. à <b>20:49</b></p></div>`;
+}
+function selecteur(active = 30, { historique = '', annoter = false, survol = null } = {}) {
+  return `<div class="periode"><div class="rangee${annot(annoter ? 'ToggleGroup · survol : texte foin' : '')}" role="radiogroup" aria-label="Période des évolutions" style="position:relative">
+    <span class="libelle-groupe" aria-hidden="true">Évolutions sur</span>
+    <div class="segments">${[7, 30, 90].map(p => `<span class="segment${p === active ? ' actif' : ''}${p === survol ? ' survol' : ''}" role="radio" aria-checked="${p === active}">${p} jours</span>`).join('')}</div></div>
+    ${historique ? `<p class="historique">L’historique commence le <b>${historique}</b></p>` : ''}</div>`;
+}
+const groupe = (titre, cartes, l, premier = false) => `<p class="sur-titre groupe-titre${premier ? ' premier' : ''}">${titre}</p>
+  <div class="grille ${l === 'pc' ? 'g3' : 'g1'}">${cartes.join('')}</div>`;
+const rangee = (l, colonnes, contenu) => `<div class="grille ${l === 'pc' ? (colonnes === 2 ? 'g2' : 'g1') : 'g1'} espace">${contenu}</div>`;
+const legendePlateformes = `<div class="legende"><span style="--c:var(--serie-1)">iOS</span><span style="--c:var(--serie-2)">Android</span></div>`;
+
+function marques(annoter) {
+  return `<div class="graphique${annot(annoter ? 'Table' : '')}"><h3>Marques présentes dans les stocks</h3><p class="texte-2">786 couvertures</p>
+    <table class="tableau marques"><tbody>${MARQUES.map(([m, n, p]) => `<tr><td class="nom">${m}</td><td class="n">${n}</td><td class="part">${p}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function taches(pc, { annoter = false, survol = null } = {}) {
+  const tete = `<h3>Les tâches du serveur</h3><p class="texte-2">Sur 30 jours · les travaux planifiés de la base de l’app</p>`;
+  const fin = `<p class="avertissement">Les quatre premières appellent une fonction du serveur : un passage réussi dit que l’appel est parti, pas que la fonction
+    a abouti. La réception de la météo se juge dans le groupe Météo.</p>`;
+  if (pc) return `<div class="graphique${annot(annoter ? 'Table · TableRow survolée : fond nuit-survol' : '')}">${tete}<table class="tableau">
+    <thead><tr><th>Tâche</th><th>Rythme</th><th>Dernier passage</th><th>Dernier échec</th><th class="n">Échecs</th></tr></thead><tbody>
+    ${TACHES.map(([l, code, r, p, e, n], i) => `<tr${i === survol ? ' class="survol"' : ''}><td><div class="nom">${l}</div><div>${code}</div></td><td>${r}</td><td>${p}</td><td>${e || 'aucun'}</td><td class="n">${n}</td></tr>`).join('')}
+  </tbody></table>${fin}</div>`;
+  return `<div class="graphique">${tete}<div class="lignes">
+    ${TACHES.map(([l, code, r, p, e, n]) => `<div><div class="nom">${l}</div><div>${code}</div>
+      <div>Passée le ${p} · ${r}</div><div>${n ? `${n} échec${n > 1 ? 's' : ''} sur 30 jours, le dernier le ${e}` : 'Aucun échec sur 30 jours'}</div></div>`).join('')}
+  </div>${fin}</div>`;
+}
+
+/** Le bloc Audience du lot 11 : le graphique des comptes, ses trois cartes sans tracé, les inscriptions, les notifications. */
+function audience(l, { periode = 30, connus = 90, annoter = false } = {}) {
+  const a = nom => annoter ? nom : '';
+  return `<h2 class="bloc-titre">Audience et conversion</h2>
+    <p class="sur-titre groupe-titre premier">Comptes</p>
+    <div class="grille g1">${grapheComptes({ periode, connus, annot: a('ChartContainer · LineChart · ChartTooltip · légende') })}</div>
+    <div class="grille ${l === 'pc' ? 'g3' : 'g1'} espace">${carte('u', { periode, connus, avecTrace: false, annot: a('Chiffre · Card, sans tracé') }) + carte('a', { periode, connus, avecTrace: false }) + carte('c', { periode, connus, avecTrace: false })}</div>
+    ${groupe('Inscriptions', [carteNouveaux(periode, { annot: a('Chiffre · valeur de la période') })], l)}
+    ${groupe('Notifications', [carte('activees', { periode, connus }), carte('envoyees', { periode, connus })], l)}`;
+}
+
+/** L'écran complet de la démonstration, 30 jours. */
+function ecranComplet(l) {
+  const pc = l === 'pc', a = nom => pc ? nom : '';
+  return `${entete({ annoter: pc })}${selecteur(30, { annoter: pc })}
+    ${audience(l, { annoter: pc })}
+
+    <h2 class="bloc-titre">Monétisation</h2>
+    ${groupe('Manques', [carte('mp', { annot: a('Chiffre · Card + tracé (inchangé)') }), carte('ma')], l, true)}
+    ${rangee(l, 2, graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue', valeursEcrites(enSeries(SORTES)), { annot: a('BarChart · survol : les autres barres à 0,4') })
+      + graphique('Manque de grammage, par grammage', 'Sur 30 jours · chevaux concernés', valeursEcrites(enRampe(PAR_GRAMMAGE)), { annot: a('rampe-1 → rampe-5 : du plus léger au plus lourd') }))}
+    ${groupe('Stocks', [carte('us'), carte('aj')], l)}
+    ${rangee(l, 2, graphique('Grammages les plus possédés', 'Toutes marques confondues, liners compris · 786 couvertures', avecAxe(POSSEDES), { annot: a('ChartTooltip + bande nuit-survol · rampe') }) + marques(pc))}
+    ${groupe('Chevaux', [carte('preP'), carte('tondP')], l)}
+    <p class="sur-titre groupe-titre">Lieux</p>
+    ${rangee(l, 2, graphique('Où sont les utilisateurs', '230 lieux dans 49 communes · un point au centre de chaque commune', carteDesLieux, { annot: a('survol existant (lot 3)') }))}
+    <p class="sur-titre groupe-titre">Confiance dans le conseil</p>
+    ${rangee(l, 2, graphique('Écarts au conseil', 'Sur 30 jours · 33 réponses, par motif', valeursEcrites(ECARTS))
+      + graphique('Évaluations de confort', 'Sur 30 jours · 124 évaluations, par niveau', valeursEcrites(CONFORT)))}
+
+    <h2 class="bloc-titre">Santé technique</h2>
+    ${groupe('Météo', [chiffreSimple('Réceptions en échec', '4', 'sur 30 jours, sur 1&#8239;984 tentatives'), chiffreSimple('Dernier échec', '15 déc.', 'à 05:00 · tentative abandonnée')], l, true)}
+    ${rangee(l, 2, graphique('Échecs de réception par jour', 'Sur 30 jours · planifiées et à la demande', parJour([['Échecs', METEO_JOUR, '--serie-1']], 1, 2), { annot: a('groupe Météo : remonté en tête') })
+      + graphique('Par motif', 'Sur 30 jours', valeursEcrites(enSeries(METEO_MOTIFS))))}
+    ${groupe('Erreurs de l’app', [chiffreSimple('Erreurs remontées', '39', 'sur 30 jours'), chiffreSimple('Erreurs hier', '0', 'reçues le 15 déc.')], l)}
+    ${rangee(l, 1, graphique('Erreurs par jour', 'Sur 30 jours · 39 erreurs, iOS 28 et Android 11', parJour([['iOS', IOS, '--serie-1'], ['Android', ANDROID, '--serie-2']], 2, 6), { legende: legendePlateformes }))}
+    ${rangee(l, 2, graphique('Par version', 'Sur 30 jours · production seulement', empileesEcrites(VERSIONS_P), { legende: legendePlateformes, annot: a('empilé par plateforme, couleurs fixes') })
+      + graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', empileesEcrites(ORIGINES_P), { legende: legendePlateformes }))}
+    ${groupe('Tâches planifiées', [chiffreSimple('En échec', '0', 'sur 9 tâches, à leur dernier passage'), chiffreSimple('Échecs', '7', 'sur 30 jours, pour 2&#8239;970 passages')], l)}
+    ${rangee(l, 1, taches(pc, { annoter: pc }))}
+    ${groupe('Base et sauvegarde', [chiffreSimple('Taille de la base', '146 Mo', '29 % des 500 Mo de l’offre gratuite'),
+      nonBranche('Dernière sauvegarde sur le NAS', 'Le reçu de la sauvegarde ne se lit que sur le VPS.')], l)}`;
+}
+
+const cadre = (l, contenu, explication = '') => `<div class="cadre cadre-${l}"${l === 'moyen' ? ' style="width:760px"' : ''}><p class="sur-titre">${l === 'pc' ? 'PC · 1 120 px' : l === 'moyen' ? 'PC · extrait' : 'Téléphone · 360 px'}</p>
+  <div class="ecran">${contenu}</div>${explication ? `<p class="explication">${explication}</p>` : ''}</div>`;
+const titreCadre = (t, contenu, explication, l = 'tel') => `<div><p class="sur-titre" style="margin-bottom:8px">${t}</p>${cadre(l, contenu, explication)}</div>`;
+const ajouter = (id, html) => document.getElementById(id).insertAdjacentHTML('beforeend', html);
+
+
+
+/* =====================================================================================================================
+   Lot 8 · le jeu fictif des stores, prolongé à Google Play. Le même générateur que la maquette du lot 7 (graine 2026, même
+   ordre de tirage) : l'App Store y est identique, Google Play reprend son aperçu « au lot 8 ». Les jours ont les indices de D
+   (0 = 18 sept., 89 = 16 déc.). Apple publie jusqu'au 14 déc. (87) ; l'export de la Play Console jusqu'au 12 déc. (85) ;
+   Android vitals jusqu'au 14 déc.
+   ===================================================================================================================== */
+const FIN_AS = 87, FIN_GP = 85;
+let graineM = 2026;
+const hasardM = () => (graineM = (graineM * 1103515245 + 12345) % 2147483648) / 2147483648;
+const STORE = {}, GP = {};
+for (let i = -3; i <= 89; i++) {
+  const comptes = i <= 0 ? 1 : Math.max(0, D.u[i] - D.u[i - 1]);
+  const inst = Math.max(Math.round(comptes * 1.5), Math.round(comptes / 0.47 + (hasardM() - 0.4) * 3));
+  const vuesFiche = Math.round(inst / 0.31 + 2 + hasardM() * 5);
+  STORE[i] = { comptes, inst, vues: vuesFiche };
+  const instG = Math.round(inst * 0.45 + hasardM() * 2);
+  GP[i] = { inst: instG, vues: Math.round(instG / 0.24 + hasardM() * 4) };
+}
+// Trois jours de plus avant la fenêtre la plus ancienne (90 jours jusqu'au 11 déc.), tirés après les autres pour ne rien changer au lot 7.
+for (let i = -6; i <= -4; i++) { STORE[i] = { comptes: 1, inst: 2, vues: 9 }; const g = Math.round(hasardM() * 2); GP[i] = { inst: g, vues: Math.round(g / 0.24 + 3) }; }
+
+const fenetre = (p, fin) => Array.from({ length: p }, (_, k) => fin - p + 1 + k);
+const somme = (p, fin, src) => { const t = { vues: 0, inst: 0 }; fenetre(p, fin).forEach(i => { t.vues += src[i].vues; t.inst += src[i].inst; }); return { ...t, conv: t.inst / t.vues * 100 }; };
+const comptesSur = (p, fin) => fenetre(p, fin).reduce((s, i) => s + STORE[i].comptes, 0);
+const pct1 = v => fr(v, 1) + ' %';
+const du = (p, fin) => `du ${nomJour(jour(fin - p + 1))} au ${nomJour(jour(fin))}`;
+const NOTE_ECHEC_CARTE = 'Valeur du 15 déc. à <b>06:00</b> · en échec depuis le 16 déc.';
+const unGroupe = html => html.replace('groupe-titre"', 'groupe-titre premier"');
+const NOTE_ECHEC_DE = qui => `${qui} : valeurs du 15 déc. à <b>06:00</b> · en échec depuis le 16 déc.`;
+
+/* L'état d'un store : a_jour, echec (les dernières valeurs restent), aucun_rapport, non_branche. */
+const avecValeurs = e => e === 'a_jour' || e === 'echec';
+const finAS = e => e === 'echec' ? FIN_AS - 1 : FIN_AS;
+const finGP = e => e === 'echec' ? FIN_GP - 1 : FIN_GP;
+/** Les jours communs : la fenêtre s'arrête au dernier jour publié par tous les stores qui ont des valeurs. */
+function finCommune(as, gp) {
+  const f = [];
+  if (avecValeurs(as)) f.push(finAS(as));
+  if (avecValeurs(gp)) f.push(finGP(gp));
+  return f.length ? Math.min(...f) : null;
+}
+const quiPublie = (as, gp) => avecValeurs(as) && avecValeurs(gp) ? 'le dernier jour publié par les deux stores' : avecValeurs(as) ? 'le dernier jour publié par l’App Store' : 'le dernier jour publié par Google Play';
+
+/* La seconde ligne d'une rangée de store : le mot de l'état en foin, puis pourquoi (règle des tableaux). */
+const ETATS_AS = {
+  echec: '<b>En échec</b> depuis le 16 déc. · valeurs du relevé du 15 déc. à <b>06:00</b>',
+  non_branche: '<b>Non branché</b> · la clé App Store Connect n’est pas configurée.',
+  aucun_rapport: '<b>Aucun rapport</b> · Apple prépare les premiers rapports d’une demande en 1 à 2 jours.',
+};
+const ETATS_GP = {
+  echec: '<b>En échec</b> depuis le 16 déc. · valeurs du relevé du 15 déc. à <b>06:00</b>',
+  non_branche: '<b>Non branché</b> · le compte de service Google n’est pas configuré.',
+  aucun_rapport: '<b>Aucun rapport</b> · la Play Console n’a encore publié aucun export pour l’app (3 à 7 jours après les premières installations).',
+};
+
+/** Le tableau par store (shadcn Table) : une rangée par store ; « Ensemble · approché » quand les deux ont des valeurs. */
+function tableStores(l, { periode = 30, as = 'a_jour', gp = 'a_jour', annot = '' } = {}) {
+  const fin = finCommune(as, gp);
+  const a = avecValeurs(as) ? somme(periode, fin, STORE) : null, g = avecValeurs(gp) ? somme(periode, fin, GP) : null;
+  const rangs = [{ nom: 'App Store', v: a, etat: as === 'a_jour' ? '' : ETATS_AS[as] }, { nom: 'Google Play', v: g, etat: gp === 'a_jour' ? '' : ETATS_GP[gp], nouveau: true }];
+  if (a && g) rangs.push({ nom: 'Ensemble · approché', v: { vues: a.vues + g.vues, inst: a.inst + g.inst, conv: (a.inst + g.inst) / (a.vues + g.vues) * 100 }, ensemble: true });
+  const sous = fin !== null ? `Sur ${periode} jours, ${du(periode, fin)} · ${quiPublie(as, gp)}` : `Sur ${periode} jours`;
+  const tete = `<h3>Par store</h3><p class="texte-2 sous">${sous}</p>`;
+  const cls = `graphique${annot ? ' annot' : ''}`, data = annot ? ` data-composant="${annot}"` : '';
+  if (l === 'pc') {
+    const tr = r => r.v
+      ? `<tr${r.ensemble ? ' class="ensemble"' : ''}><td><div class="nom">${r.nom}</div></td><td class="n">${fr(r.v.vues)}</td><td class="n">${fr(r.v.inst)}</td><td class="n">${pct1(r.v.conv)}</td></tr>${r.etat ? `<tr class="suite"><td colspan="4" class="etat-rangee">${r.etat}</td></tr>` : ''}`
+      : `<tr><td colspan="4"><div class="nom">${r.nom}</div><div class="etat-rangee">${r.etat}</div></td></tr>`;
+    return `<div class="${cls}"${data}>${tete}<table class="tableau"><thead><tr><th>Store</th><th class="n">Vues de la fiche</th><th class="n">Installations</th><th class="n">Conversion</th></tr></thead>
+      <tbody>${rangs.map(tr).join('')}</tbody></table></div>`;
+  }
+  const ligne = r => `<div><div class="nom">${r.nom}</div>${r.v ? `<div><b>${fr(r.v.vues)}</b> vues de la fiche · <b>${fr(r.v.inst)}</b> installations</div><div>Conversion <b>${pct1(r.v.conv)}</b></div>` : ''}${r.etat ? `<div class="etat-rangee">${r.etat}</div>` : ''}</div>`;
+  return `<div class="${cls}"${data}>${tete}<div class="lignes">${rangs.map(ligne).join('').replace('<div><div class="nom">Ensemble', '<div style="border-top:1px solid var(--brume)"><div class="nom">Ensemble')}</div></div>`;
+}
+
+/** Les installations par jour, empilées par store (App Store serie-1, Google Play serie-2) ; infobulle : le total du jour, puis chaque store. */
+const installationsParJour = (periode, { fin, as, gp }) => (conteneur, W) => {
+  const H = 190, gx = 24, gb = 24, pas = (W - gx) / periode, bw = Math.max(1.5, Math.min(16, pas * 0.6));
+  const jours = fenetre(periode, fin), series = [];
+  if (avecValeurs(as)) series.push(['App Store', i => STORE[i].inst, '--serie-1']);
+  if (avecValeurs(gp)) series.push(['Google Play', i => GP[i].inst, '--serie-2']);
+  const tot = i => series.reduce((s, [, f]) => s + f(i), 0);
+  const maxV = Math.max(...jours.map(tot)), pasA = maxV > 20 ? 10 : 5, max = Math.ceil(maxV / pasA) * pasA;
+  const s = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'par-jour' }, conteneur);
+  const Y = v => (H - gb) - (H - gb - 8) * v / max;
+  for (let v = 0; v <= max; v += pasA) { el('line', { x1: gx, x2: W, y1: Y(v), y2: Y(v), style: 'stroke:var(--nuit-trait)', 'stroke-width': 1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  const n = W < 400 ? 3 : 5, grad = new Set(Array.from({ length: n }, (_, j) => Math.round(j * (periode - 1) / (n - 1))));
+  jours.forEach((j, k) => {
+    const g = el('g', { class: 'jour' }, s), x = gx + k * pas + (pas - bw) / 2, t = tot(j);
+    el('rect', { class: 'bande', x: gx + k * pas, y: Y(max), width: pas, height: Y(0) - Y(max), rx: 2 }, g);
+    let base = 0;
+    series.forEach(([, f, col]) => {
+      const v = f(j); if (!v) return;
+      const y0 = Y(base) - (base > 0 ? 2 : 0), y1 = Y(base + v), h = y0 - y1;
+      if (base + v === t && bw >= 8) el('path', { d: barre(x, y0, bw, h), style: `fill:var(${col})` }, g);
+      else el('rect', { x, y: y1, width: bw, height: h, style: `fill:var(${col})` }, g);
+      base += v;
+    });
+    if (grad.has(k)) txt(s, x + bw / 2, H - 6, nomJour(jour(j)), 'axe', k === 0 ? 'start' : k === periode - 1 ? 'end' : 'middle');
+    const montrer = () => infobulle(conteneur, (x + bw / 2) / W * conteneur.clientWidth, 8, `${nomJour(jour(j))} · ${t} installation${t > 1 ? 's' : ''}`, series.map(([nom, f, col]) => [nom, f(j), col]));
+    g.addEventListener('mouseenter', montrer); g.addEventListener('mouseleave', () => infobulle(conteneur, 0, 0, null));
+  });
+};
+/** La légende : un store sans valeur garde sa place, écrit sans carré, avec son état. */
+const MOT_LEGENDE = { aucun_rapport: 'aucun rapport', non_branche: 'non branché' };
+const legendeStores = (as, gp) => `<div class="legende">${avecValeurs(as) ? '<span style="--c:var(--serie-1)">App Store</span>' : `<span class="sans-serie">App Store ${MOT_LEGENDE[as]}</span>`}${avecValeurs(gp)
+  ? '<span style="--c:var(--serie-2)">Google Play</span>' : `<span class="sans-serie">Google Play ${MOT_LEGENDE[gp]}</span>`}</div>`;
+const graphiqueSansValeur = (titre, sous, mot, note) => `<div class="graphique"><h3>${titre}</h3><p class="texte-2 sous">${sous}</p>
+  <div class="chiffre" style="height:auto;padding:16px 0 0;background:none"><div class="absent" style="margin-top:0">${mot}</div><div class="note">${note}</div></div></div>`;
+
+function graphiqueInstallations(l, { periode = 30, as = 'a_jour', gp = 'a_jour', annot = '' } = {}) {
+  const fin = finCommune(as, gp);
+  if (fin === null) return graphiqueSansValeur('Installations par jour', `Sur ${periode} jours`, 'Non branché', 'Aucun store n’est relié au relevé.');
+  const deux = avecValeurs(as) && avecValeurs(gp);
+  const total = (avecValeurs(as) ? somme(periode, fin, STORE).inst : 0) + (avecValeurs(gp) ? somme(periode, fin, GP).inst : 0);
+  const sous = `Sur ${periode} jours, jusqu’au ${nomJour(jour(fin))} · <b>${fr(total)}</b> installations${deux ? ', App Store et Google Play cumulés' : ''}`;
+  // Un graphique qui mêle deux sources nomme celle qui est en échec.
+  const note = gp === 'echec' ? NOTE_ECHEC_DE('Google Play') : as === 'echec' ? NOTE_ECHEC_DE('App Store') : '';
+  return graphique('Installations par jour', sous, installationsParJour(periode, { fin, as, gp }), { legende: legendeStores(as, gp), annot, note });
+}
+
+function stores(l, o = {}) {
+  const a = nom => (o.annoter ? nom : '');
+  return `<p class="sur-titre groupe-titre premier">Stores</p>
+    <div class="grille ${l === 'pc' ? 'g2' : 'g1'}"><div class="nouveau">${tableStores(l, { ...o, annot: a('Table · rangée « Ensemble » sous un filet brume') })}</div><div class="nouveau">${graphiqueInstallations(l, { ...o, annot: a('ChartContainer · BarChart empilé · ChartTooltip') })}</div></div>`;
+}
+
+/** Le taux d'inscription (Chiffre · valeur de la période · approché) : les comptes créés sur les installations des deux stores, mêmes jours. */
+function carteTaux(periode = 30, { as = 'a_jour', gp = 'a_jour', annot = '' } = {}) {
+  const libelle = 'Taux d’inscription · approché', a = annot ? ` annot" data-composant="${annot}` : '';
+  const fin = finCommune(as, gp);
+  if (fin === null) return `<div class="chiffre${a}"><div class="libelle">${libelle}</div><div class="absent">Non branché</div><div class="note">Il lui faut des installations : aucun store n’est relié au relevé.</div></div>`;
+  const inst = (avecValeurs(as) ? somme(periode, fin, STORE).inst : 0) + (avecValeurs(gp) ? somme(periode, fin, GP).inst : 0);
+  const comptes = comptesSur(periode, fin), taux = comptes / inst * 100;
+  const Du = du(periode, fin).replace(/^du/, 'Du');
+  const note = gp === 'echec' ? NOTE_ECHEC_DE('Google Play') : as === 'echec' ? NOTE_ECHEC_DE('App Store')
+    : avecValeurs(as) && avecValeurs(gp) ? `${Du} · les deux stores` : !avecValeurs(gp) ? `${Du} · sans Google Play, ${MOT_LEGENDE[gp]}` : `${Du} · sans l’App Store, ${MOT_LEGENDE[as]}`;
+  return `<div class="chiffre${a}"><div class="libelle">${libelle}</div><div class="ligne-valeur"><div class="valeur">${Math.round(taux)} %</div></div>
+    <div class="complement">${fr(comptes)} comptes pour ${fr(inst)} installations</div><div class="note">${note}</div></div>`;
+}
+function inscriptions(l, o = {}) {
+  const a = nom => (o.annoter ? nom : '');
+  return groupe('Inscriptions', [carteNouveaux(o.periode || 30), `<div class="nouveau" style="border-radius:10px">${carteTaux(o.periode || 30, { ...o, annot: a('Chiffre · valeur de la période · approché') })}</div>`], l);
+}
+
+/* ---------- Plantages : iOS (lot 7), puis Android vitals (lot 8). 30 jours, du 15 nov. au 14 déc. ---------- */
+const PLANTAGES_ANDROID = [0,0,1,0,0,0,0,2,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0];
+const BLOCAGES_ANDROID  = [0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0];
+const total = t => t.reduce((a, b) => a + b, 0), joursAvec = t => t.filter(Boolean).length;
+
+function cartePlantagesIOS(etat = 'a_jour') {
+  const libelle = 'Plantages iOS';
+  if (etat === 'aucun_rapport') return `<div class="chiffre"><div class="libelle">${libelle}</div><div class="absent">Aucun rapport</div><div class="note">Apple ne publie pas un jour où moins de 5 utilisateurs sont concernés.</div></div>`;
+  if (etat === 'non_branche') return nonBranche(libelle, 'La clé App Store Connect n’est pas configurée.');
+  const note = etat === 'echec' ? NOTE_ECHEC_CARTE : '<b>2</b> jours publiés sur 30 · seuil d’Apple : 5 utilisateurs';
+  return `<div class="chiffre"><div class="libelle">${libelle}</div><div class="ligne-valeur"><div class="valeur">11</div></div>
+    <div class="complement">sur 30 jours, jusqu’au ${etat === 'echec' ? '13' : '14'} déc.</div><div class="note">${note}</div></div>`;
+}
+/** Une carte Android vitals : un compte de rapports sur 30 jours. Un jour couvert sans rapport compte 0 (un vrai zéro). */
+function carteAndroid(sorte, etat = 'a_jour', annot = '') {
+  const plantage = sorte === 'plantages', libelle = plantage ? 'Plantages Android' : 'Blocages Android';
+  const t = plantage ? PLANTAGES_ANDROID : BLOCAGES_ANDROID, a = annot ? ` annot" data-composant="${annot}` : '';
+  if (etat === 'non_branche') return nonBranche(libelle, 'Le compte de service Google n’est pas configuré.');
+  if (etat === 'aucun_rapport') return `<div class="chiffre"><div class="libelle">${libelle}</div><div class="absent">Aucun rapport</div><div class="note">Android vitals n’a encore publié aucun jour pour l’app.</div></div>`;
+  const zero = etat === 'zero', v = zero ? 0 : total(t);
+  const note = etat === 'echec' ? NOTE_ECHEC_CARTE
+    : zero ? `Android vitals couvre les 30 jours : aucun ${plantage ? 'plantage' : 'blocage'}.`
+    : plantage ? `<b>${joursAvec(t)}</b> jours avec un plantage sur 30` : `<b>${joursAvec(t)}</b> jours sur 30 où l’app ne répondait plus (ANR)`;
+  return `<div class="chiffre${a}"><div class="libelle">${libelle}</div><div class="ligne-valeur"><div class="valeur">${v}</div></div>
+    <div class="complement">sur 30 jours, jusqu’au ${etat === 'echec' ? '13' : '14'} déc.</div><div class="note">${note}</div></div>`;
+}
+const plantages = (l, { ios = 'a_jour', android = 'a_jour', annoter = false } = {}) => groupe('Plantages', [cartePlantagesIOS(ios),
+  `<div class="nouveau" style="border-radius:10px">${carteAndroid('plantages', android, annoter ? 'Chiffre · Card (Android vitals : CRASH)' : '')}</div>`,
+  `<div class="nouveau" style="border-radius:10px">${carteAndroid('blocages', android, annoter ? 'Chiffre · Card (Android vitals : ANR)' : '')}</div>`], l);
+
+/* ---------- Les sections (lot 12) ---------- */
+const comptes = (l, periode = 30) => `<p class="sur-titre groupe-titre premier">Comptes</p>
+  <div class="grille g1">${grapheComptes({ periode })}</div>
+  <div class="grille ${l === 'pc' ? 'g3' : 'g1'} espace">${carte('u', { periode, avecTrace: false }) + carte('a', { periode, avecTrace: false }) + carte('c', { periode, avecTrace: false })}</div>`;
+const notifications = (l, periode = 30) => groupe('Notifications', [carte('activees', { periode }), carte('envoyees', { periode })], l);
+function sante(l, o = {}) {
+  const pc = l === 'pc';
+  return `${groupe('Météo', [chiffreSimple('Réceptions en échec', '4', 'sur 30 jours, sur 1&#8239;984 tentatives'), chiffreSimple('Dernier échec', '15 déc.', 'à 05:00 · tentative abandonnée')], l, true)}
+    ${rangee(l, 2, graphique('Échecs de réception par jour', 'Sur 30 jours · planifiées et à la demande', parJour([['Échecs', METEO_JOUR, '--serie-1']], 1, 2))
+      + graphique('Par motif', 'Sur 30 jours', valeursEcrites(enSeries(METEO_MOTIFS))))}
+    ${groupe('Erreurs de l’app', [chiffreSimple('Erreurs remontées', '39', 'sur 30 jours'), chiffreSimple('Erreurs hier', '0', 'reçues le 15 déc.')], l)}
+    ${rangee(l, 1, graphique('Erreurs par jour', 'Sur 30 jours · 39 erreurs, iOS 28 et Android 11', parJour([['iOS', IOS, '--serie-1'], ['Android', ANDROID, '--serie-2']], 2, 6), { legende: legendePlateformes }))}
+    ${rangee(l, 2, graphique('Par version', 'Sur 30 jours · production seulement', empileesEcrites(VERSIONS_P), { legende: legendePlateformes })
+      + graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', empileesEcrites(ORIGINES_P), { legende: legendePlateformes }))}
+    ${plantages(l, o)}
+    ${groupe('Tâches planifiées', [chiffreSimple('En échec', '0', 'sur 9 tâches, à leur dernier passage'), chiffreSimple('Échecs', '7', 'sur 30 jours, pour 2&#8239;970 passages')], l)}
+    ${rangee(l, 1, taches(pc))}
+    ${groupe('Base et sauvegarde', [chiffreSimple('Taille de la base', '146 Mo', '29 % des 500 Mo de l’offre gratuite'),
+      nonBranche('Dernière sauvegarde sur le NAS', 'Le reçu de la sauvegarde ne se lit que sur le VPS.')], l)}`;
+}
+const etatDegradeGP = () => `<div class="etat-degrade"><p class="p1">Google Play n’a pas répondu.</p><p class="p2">Ses chiffres datent du 15 déc. à <b>06:00</b> ; les autres sources sont à jour.</p></div>`;
+
+const SECTIONS = [['telechargements', 'Téléchargements', 'Stores, inscriptions'], ['app', 'Dans l’app', 'Comptes, notifications, monétisation'], ['monitoring', 'Monitoring', 'Météo, erreurs, plantages, tâches, base']];
+/** Google Play nourrit Téléchargements (stores, taux) et Monitoring (plantages, blocages). */
+const TOUCHEES_PAR_GP = ['telechargements', 'monitoring'];
+/** L'en-tête d'une section : démonstration (mention), ou version personnelle (« Relever maintenant »). */
+function enteteSection(titre, l, { perso = false, etat = '', selecteurVisible = true } = {}) {
+  const surTitre = perso ? 'Couvrir or not' : 'Couvrir or not · démonstration';
+  const ligne = perso
+    ? `<div class="ligne-mention perso"><span></span><p class="date-releve ligne-releve">Dernier relevé le 16 déc. à <b>06:00</b><span class="bouton-releve">Relever maintenant</span></p></div>`
+    : `<div class="ligne-mention"><p class="mention">${MENTION}</p><p class="date-releve">Dernier relevé le 16 déc. à <b>20:49</b></p></div>`;
+  return `<div class="entete-section">${l === 'pc' ? '' : `<p class="sur-titre">${surTitre}</p>`}<h1>${titre}</h1></div>${ligne}${etat}${selecteurVisible ? selecteur(30) : ''}`;
+}
+function contenuSection(cle, l, o = {}) {
+  if (cle === 'telechargements') return `${stores(l, o)}${inscriptions(l, o)}`;
+  if (cle === 'app') return `${comptes(l)}${notifications(l)}<h2 class="bloc-titre">Monétisation</h2><p class="texte-2">Manques, stocks, chevaux, lieux, confiance dans le conseil : inchangés (lots 2, 3 et 11).</p>`;
+  return sante(l, { android: o.gp === 'echec' ? 'echec' : 'a_jour', annoter: o.annoter });
+}
+function ecranAvecMenu(cle, l, { gp = 'a_jour', perso = false, annoter = false } = {}) {
+  const [, titre] = SECTIONS.find(s => s[0] === cle), echec = gp === 'echec';
+  const contenu = `${enteteSection(titre, l, { perso, etat: echec ? etatDegradeGP() : '', selecteurVisible: cle !== 'monitoring' })}<div style="margin-top:24px">${contenuSection(cle, l, { gp, annoter })}</div>`;
+  if (l === 'pc') {
+    const items = SECTIONS.map(([c, t, quoi]) => `<div class="item${c === cle ? ' actif' : ''}">${t}${echec && TOUCHEES_PAR_GP.includes(c) ? '<span class="etat-section">Google Play en échec</span>' : `<span class="contenu-section">${quoi}</span>`}</div>`).join('');
+    return `<div class="avec-menu"><nav class="menu${annoter ? ' annot" data-composant="Sidebar · SidebarMenuButton (lot 12)' : ''}" style="position:relative"><div class="produit"><p class="sur-titre">${perso ? 'Couvrir or not' : 'Couvrir or not · démonstration'}</p><p class="nom-cockpit">Cockpit</p></div>${items}</nav><div class="ecran">${contenu}</div></div>`;
+  }
+  const onglets = SECTIONS.map(([c, t]) => `<div class="onglet${c === cle ? ' actif' : ''}">${t}${echec && TOUCHEES_PAR_GP.includes(c) ? '<span class="etat-section">en échec</span>' : ''}</div>`).join('');
+  return `<div class="tel-defile"><div class="ecran">${contenu}</div><nav class="onglets" aria-label="Sections">${onglets}</nav></div>`;
+}
+const cadreMenu = (l, contenu, titre, explication = '') => `<div><p class="sur-titre" style="margin-bottom:8px">${titre}</p><div class="cadre cadre-${l}">${contenu}${explication ? `<p class="explication">${explication}</p>` : ''}</div></div>`;
+
+/* ---------- Pose ---------- */
+ajouter('telechargements', cadreMenu('pc', ecranAvecMenu('telechargements', 'pc', { annoter: true }), 'PC · 1 120 px · Téléchargements',
+  'La conversion de chaque store : ses installations depuis la fiche sur ses vues de la fiche (Apple : vues uniques ; Google : visiteurs qui n’avaient pas l’app). « Ensemble » additionne deux définitions voisines : approché.'));
+ajouter('telechargements', cadreMenu('tel', ecranAvecMenu('telechargements', 'tel'), 'Téléphone · 360 px · Téléchargements (l’écran défile dans le cadre)'));
+
+ajouter('monitoring', cadreMenu('pc', ecranAvecMenu('monitoring', 'pc', { annoter: true }), 'PC · 1 120 px · Monitoring'));
+ajouter('monitoring', cadreMenu('tel', ecranAvecMenu('monitoring', 'tel').replace('<div class="ecran">', '<div class="ecran" id="tel-monitoring">'), 'Téléphone · 360 px · Monitoring (défilé jusqu’aux plantages)'));
+
+const EXTRAIT = (o, l = 'pc') => `${selecteur(o.periode || 30)}<div style="margin-top:24px">${stores(l, o)}${inscriptions(l, o)}</div>`;
+ajouter('etats-gp', titreCadre('À jour · les deux stores', EXTRAIT({}), 'Une rangée par store, puis « Ensemble · approché ». Le sous-titre dit les jours : ceux que les deux stores ont publiés.', 'pc'));
+ajouter('etats-gp', titreCadre('Google Play en échec · l’App Store à jour', etatDegradeGP() + EXTRAIT({ gp: 'echec' }), 'Les dernières valeurs de Google Play restent (jusqu’au 11 déc., le relevé du 15) : les jours communs reculent d’un jour pour les deux stores. La rangée, la note du graphique et celle du taux nomment Google Play ; l’état de l’écran le dit une fois en haut.', 'pc'));
+ajouter('etats-gp', titreCadre('Google Play · aucun rapport', EXTRAIT({ gp: 'aucun_rapport' }), 'Le compte de service est accepté, le bucket se lit, mais la Play Console n’y a encore déposé aucun export pour l’app : app pas encore publique, ou publiée depuis moins de 3 à 7 jours. Pas d’« Ensemble » : un seul store a des valeurs ; le graphique n’empile que l’App Store, jusqu’à son propre dernier jour.', 'pc'));
+ajouter('etats-gp', titreCadre('Google Play non branché · variables absentes', EXTRAIT({ gp: 'non_branche' }), 'Version personnelle sans GOOGLE_SERVICE_ACCOUNT_PATH, GOOGLE_PLAY_PACKAGE ou GOOGLE_PLAY_BUCKET : l’écran du lot 7, la note dit ce qui manque. Jamais 0.', 'pc'));
+ajouter('etats-gp', titreCadre('90 jours · historique complet dès le premier relevé', EXTRAIT({ periode: 90 }), 'Google garde ses fichiers mensuels : le premier relevé lit les quatre derniers mois et remplit les 90 jours.', 'pc'));
+
+ajouter('etats-vitals', titreCadre('À jour · iOS et Android', unGroupe(plantages('pc')), 'Trois cartes sur une ligne. Android : le nombre de rapports d’Android vitals sur 30 jours, jusqu’au dernier jour qu’il couvre.', 'pc'));
+ajouter('etats-vitals', titreCadre('Android vitals couvre les 30 jours, sans rapport', `<div class="grille g2">${carteAndroid('plantages', 'zero')}${carteAndroid('blocages', 'zero')}</div>`, 'Un vrai zéro : Android vitals dit quels jours il couvre. Apple, lui, ne publie pas un jour sous son seuil : sa carte dit « Aucun rapport ».', 'moyen'));
+ajouter('etats-vitals', titreCadre('Aucun jour publié · non branché · en échec', `<div class="grille g3">${carteAndroid('plantages', 'aucun_rapport')}${carteAndroid('plantages', 'non_branche')}${carteAndroid('plantages', 'echec')}</div>`, 'Les blocages suivent les mêmes états que les plantages (une seule source, une seule lecture).', 'pc'));
+
+ajouter('etats-tel', titreCadre('Téléphone · à jour', EXTRAIT({}, 'tel'), 'La rangée « Ensemble · approché » sous un filet brume, comme sur PC.'));
+ajouter('etats-tel', titreCadre('Téléphone · Google Play en échec', etatDegradeGP() + EXTRAIT({ gp: 'echec' }, 'tel')));
+ajouter('etats-tel', titreCadre('Téléphone · Google Play, aucun rapport', EXTRAIT({ gp: 'aucun_rapport' }, 'tel')));
+
+ajouter('menu-echec', cadreMenu('pc', ecranAvecMenu('app', 'pc', { gp: 'echec', perso: true }), 'PC · version personnelle · Dans l’app, Google Play en échec',
+  'L’état de l’écran paraît aussi dans une section que Google Play ne nourrit pas ; le menu dit, en mots, où regarder.'));
+ajouter('menu-echec', cadreMenu('tel', ecranAvecMenu('monitoring', 'tel', { gp: 'echec', perso: true }), 'Téléphone · version personnelle · Monitoring, Google Play en échec'));
+
+montages.forEach(m => m());
+const telMon = document.getElementById('tel-monitoring');
+if (telMon) { const p = [...telMon.querySelectorAll('.groupe-titre')].find(n => n.textContent === 'Plantages'); if (p) telMon.parentElement.scrollTop = p.offsetTop - 16; }
+
+/* ---------- Les jours communs ---------- */
+const CASES = 14, PREMIER = 76; // du 3 au 16 déc.
+const rangeeJours = (nom, fin, cls) => `<span class="nom">${nom}</span>${Array.from({ length: CASES }, (_, k) => `<span class="case ${PREMIER + k <= fin ? cls : 'hors'}"></span>`).join('')}`;
+document.getElementById('jours-communs').innerHTML = `<h4>Les chiffres des stores s’arrêtent au dernier jour publié par tous les stores</h4>
+  <p>Apple publie un jour J à J+1 ou J+2 ; la Play Console dépose ses fichiers en 3 à 7 jours. Au relevé du 16 déc., l’App Store va jusqu’au <span class="fort">14 déc.</span>, Google Play jusqu’au
+  <span class="fort">12 déc.</span> Si chaque store gardait ses jours, la rangée « Ensemble », le graphique empilé et le taux additionneraient deux périodes différentes, et les deux derniers
+  jours du graphique paraîtraient s’effondrer (Google Play n’y serait pas encore). La règle : tous les chiffres des stores portent sur les jours que <span class="fort">tous</span> les stores
+  qui ont des valeurs ont publiés ; le sous-titre le dit (« le dernier jour publié par les deux stores »). Un store sans valeur (aucun rapport, non branché) ne retient pas les autres.</p>
+  <div class="jours-communs">${rangeeJours('App Store', FIN_AS, 'as')}${rangeeJours('Google Play', FIN_GP, 'gp')}<span class="nom">Jours communs</span>${Array.from({ length: CASES }, (_, k) => `<span class="case ${PREMIER + k <= FIN_GP ? '' : 'hors'}" style="${PREMIER + k <= FIN_GP ? 'background:var(--brume)' : ''}"></span>`).join('')}
+  <span></span>${Array.from({ length: CASES }, (_, k) => `<span style="text-align:center">${jour(PREMIER + k).getDate()}</span>`).join('')}</div>
+  <p style="margin-top:8px">Les plantages ne sont pas concernés : chaque carte dit son propre dernier jour (« jusqu’au 14 déc. »), car elles ne s’additionnent pas.</p>`;
+
+/* ---------- Le jeu fictif ---------- */
+document.getElementById('fictif').innerHTML = `<h4>Ce que le jeu fictif donne, sur les jours communs (jusqu’au 12 déc.)</h4>
+  <table class="tableau mesures"><thead><tr><th>Période</th><th class="n">Vues · App Store</th><th class="n">Vues · Google Play</th><th class="n">Inst. · App Store</th><th class="n">Inst. · Google Play</th><th class="n">Conv. · Google Play</th><th class="n">Comptes créés</th><th class="n">Taux d’inscription</th></tr></thead><tbody>
+  ${[7, 30, 90].map(p => { const a = somme(p, FIN_GP, STORE), g = somme(p, FIN_GP, GP), c = comptesSur(p, FIN_GP); return `<tr><td class="nom">${p} jours · ${du(p, FIN_GP)}</td><td class="n">${fr(a.vues)}</td><td class="n">${fr(g.vues)}</td><td class="n">${fr(a.inst)}</td><td class="n">${fr(g.inst)}</td><td class="n">${pct1(g.conv)}</td><td class="n">${fr(c)}</td><td class="n">${pct1(c / (a.inst + g.inst) * 100)}</td></tr>`; }).join('')}
+  </tbody></table>
+  <p style="margin-top:8px">Plantages Android : <span class="fort">${total(PLANTAGES_ANDROID)}</span> sur 30 jours, sur ${joursAvec(PLANTAGES_ANDROID)} jours ; blocages : <span class="fort">${total(BLOCAGES_ANDROID)}</span>, sur ${joursAvec(BLOCAGES_ANDROID)} jours ; tous les jours couverts.
+  Le jeu fictif implémente l’interface de la vraie source (des lignes par jour : vues de la fiche, installations, installations depuis la fiche ; plantages et blocages) :
+  la démonstration ne s’en distingue que par <code>container.ts</code>. Il est tiré d’un flux de hasard à part : l’App Store du lot 7 ne bouge pas.</p>`;
+
+/* ---------- pnpm verifier:googleplay ---------- */
+document.getElementById('verifier').innerHTML = `<pre class="sortie">Google Play, vérification de la lecture (aucune clé, aucun identifiant, aucune valeur) :
+  Compte de service : fichier lu, clé privée présente
+  Jeton : accepté (rapports groupés, Android vitals)
+  Export de la Play Console : bucket lisible
+    installations : 4 fichiers mensuels, 90 jours lus, colonnes attendues présentes
+    fiche du store : 4 fichiers mensuels, 90 jours lus, colonnes attendues présentes
+    dernier jour publié : il y a 4 jours
+  Android vitals : accessible
+    dernier jour couvert : il y a 2 jours ; 30 jours lus (plantages et blocages)
+Tout est lisible.</pre>
+  <pre class="sortie">Google Play, vérification de la lecture (aucune clé, aucun identifiant, aucune valeur) :
+  Compte de service : fichier lu, clé privée présente
+  Jeton : accepté (rapports groupés, Android vitals)
+  Export de la Play Console : refusé (403). Le compte de service n’a pas encore le droit « Voir les informations sur
+    l’application et télécharger les rapports groupés » au niveau du compte, ou ce droit n’est pas encore propagé (jusqu’à 24 h).
+  Android vitals : refusé (403). L’API Google Play Developer Reporting n’est pas activée dans le projet Google Cloud du compte de service.
+Deux lectures sur deux à corriger.</pre>`;
+
+/* ---------- Ajouts au design system ---------- */
+document.getElementById('ajouts-ds').innerHTML = `<h4>Ce que le lot propose d’écrire dans docs/design-system.md <span class="statut">validées le 17 déc. · écrites dans docs/design-system.md</span></h4><ul>
+  <li><b class="fort">Les jours communs</b> (« Valeur de la période ») : les chiffres des stores s’arrêtent au dernier jour publié par tous les stores qui ont des valeurs ; le sous-titre le dit.</li>
+  <li><b class="fort">La rangée « Ensemble · approché »</b> (« Le tableau par store ») : elle additionne des vues et des conversions de définitions voisines, pas identiques.</li>
+  <li><b class="fort">La note d’un graphique qui mêle deux sources</b> nomme celle qui est en échec (« Google Play : valeurs du 15 déc. à 06:00 · en échec depuis le 16 déc. »).</li>
+  <li><b class="fort">Un vrai zéro</b> (« Aucun rapport ») : une source qui dit quels jours elle couvre (Android vitals) écrit 0 pour un jour couvert sans rapport ; « Aucun rapport » reste pour les jours
+    qu’elle ne couvre pas, et pour Apple.</li>
+  <li>La légende du graphique des installations : un store sans valeur y garde sa place, écrit sans carré, avec son mot (« Google Play aucun rapport », « Google Play non branché »).</li></ul>`;
+
+/* ---------- Décisions à trancher ---------- */
+const DECISIONS_8 = [
+  ['1 · Les jours communs aux deux stores',
+   'Le tableau, le graphique empilé et le taux s’arrêtent au dernier jour publié par tous les stores qui ont des valeurs (12 déc. pour un relevé du 16) ; le sous-titre le dit.',
+   'L’App Store perd ses deux jours les plus frais tant que Google tarde, et tout recule jusqu’à 7 jours si la Play Console est lente. Variante : chaque rangée garde ses jours, et seuls « Ensemble », le graphique et le taux prennent les jours communs ; plus juste pour chaque store, mais deux fins de fenêtre dans le même tableau.'],
+  ['2 · « Ensemble · approché »',
+   'La rangée d’ensemble porte « approché » : Apple compte des vues uniques de la fiche, Google des visiteurs qui n’avaient pas l’app ; leur somme et la conversion d’ensemble mêlent deux définitions voisines.',
+   'Un mot de plus, que la maquette du lot 7 n’avait pas. Variante : une rangée « Ensemble » sans conversion (les vues et les installations seulement), mais la règle interdit le tiret, et une cellule vide se lit mal.'],
+  ['3 · Installations = « Daily User Installs » ; conversion = acquisitions ÷ visiteurs de la fiche',
+   'Les installations Android sont la colonne « Daily User Installs » du rapport stats/installs (des utilisateurs, comme les premiers téléchargements d’Apple) ; la conversion, « Store listing acquisitions » ÷ « Store listing visitors » du rapport stats/store_performance (par pays, additionnés jour par jour).',
+   '« Daily Device Installs » compte des appareils (un second téléphone compte deux fois) et colle mieux au mot « installations » ; la page des rapports groupés ne définit aucune des deux colonnes : la définition se confirme dans l’aide « Statistiques » de la Play Console et par <code>verifier:googleplay</code>. Google range sous « Other » les pays sous un seuil qu’il ne chiffre pas : l’addition par pays reste juste, le détail par pays ne nous sert pas.'],
+  ['4 · Plantages et blocages : des comptes de rapports, pas des taux',
+   'Android vitals, errorCountMetricSet : « errorReportCount » par jour, réparti par « reportType » (CRASH, ANR). Un compte, comme la carte iOS : les trois cartes se lisent ensemble.',
+   'Google juge une app sur des taux (crashRateMetricSet, anrRateMetricSet : part des utilisateurs touchés) et ses seuils de « mauvais comportement » ; un compte de rapports ne dit pas combien d’utilisateurs sont touchés (un seul appareil peut en envoyer dix). Les taux se lisent mal à cent utilisateurs (distinctUsers est arrondi à la dizaine).'],
+  ['5 · Un vrai zéro pour Android',
+   'Un jour que la fraîcheur d’Android vitals couvre, sans rapport, compte 0 ; « Aucun rapport » seulement si Android vitals n’a encore publié aucun jour.',
+   'Deux règles côte à côte dans le même groupe : iOS n’écrit jamais 0, Android si. Le lecteur peut croire que l’iPhone plante plus que l’Android, alors qu’Apple tait les petits jours.'],
+  ['6 · Une seule source « Google Play » pour l’export et Android vitals',
+   'Une source, deux lectures : si l’une échoue, Google Play est en échec (le message dit laquelle) et garde ses dernières valeurs. L’ordre des sources reste celui du design system.',
+   'Un défaut d’Android vitals (API non activée) masquerait des installations lisibles. Deux sources (« Google Play » et « Android vitals ») sépareraient les échecs, au prix d’une cinquième source dans l’ordre, le menu et les tests. <code>verifier:googleplay</code> dit déjà laquelle des deux lectures manque.'],
+  ['7 · Relire 90 jours à chaque relevé',
+   'Google garde ses fichiers mensuels : chaque relevé lit les quatre derniers mois (installations et fiche, 8 petits fichiers) et Android vitals sur 30 jours. L’historique de Google est complet dès le premier relevé, et ses corrections sont toujours reprises.',
+   'Environ 90 lignes par relevé et par store dans la base du cockpit (quelques dizaines de milliers par an), et une règle différente de l’App Store (5 derniers jours, Apple efface à 35). Lire seulement le mois en cours et le précédent suffirait au quotidien.'],
+  ['8 · « Non branché » : la raison change',
+   'Le lot 7 disait « l’app n’est pas encore publique sur Google Play ». Au lot 8, « Non branché » veut dire « aucun accès configuré » ; une app branchée mais pas encore publique, ou dont le premier export n’est pas prêt, est « Aucun rapport ».',
+   'Tant que tu n’as pas fait la manipulation, la vraie raison est la publication, et l’écran ne la dira plus. Une variable « app publique » la garderait, mais ce serait un réglage de plus à tenir à jour.'],
+  ['9 · Aucune dépendance Google : le jeton par node:crypto',
+   'Le JWT du compte de service (RS256, valable 1 h) se signe avec <code>node:crypto</code> et s’échange contre un jeton OAuth (POST oauth2.googleapis.com/token) ; Cloud Storage et l’API Reporting se lisent par <code>fetch</code>. Une soixantaine de lignes, testées avec une clé générée dans le test.',
+   '<code>google-auth-library</code> fait la même chose, éprouvée (cache, renouvellement, erreurs) ; <code>googleapis</code> pèse plusieurs dizaines de Mo. Un code d’authentification maison est un code de sécurité à relire et à maintenir.'],
+  ['10 · Un seul droit, au niveau du compte',
+   'Le compte de service reçoit le seul droit « Voir les informations sur l’application et télécharger les rapports groupés (lecture seule) », au niveau du compte développeur : les rapports groupés l’exigent « global ». Il sert aussi à Android vitals.',
+   'Au niveau du compte, il voit toutes les apps du compte développeur, pas seulement Couvrir or not. Un droit par app suffirait à Android vitals, pas au bucket.'],
+  ['11 · Jamais le message brut de Google',
+   'Le relevé n’enregistre qu’une phrase du cockpit par cas (jeton refusé, bucket refusé, API non activée, réseau), choisie sur le code HTTP : le message de Google peut contenir l’adresse du compte de service, le numéro du projet ou le nom du bucket, et la base de la démonstration finit publique.',
+   'Le diagnostic est moins précis dans la base ; <code>verifier:googleplay</code> le détaille, toujours sans identifiant.'],
+  ['12 · Les jours de Google tels qu’il les écrit',
+   'Les dates de l’export sont recopiées telles quelles ; celles d’Android vitals sont des jours de Los Angeles (seul fuseau quotidien de l’API), comme les jours du Pacifique d’Apple.',
+   'Le taux d’inscription rapproche des comptes créés comptés en jours de Paris et des installations en jours de Californie : un décalage de quelques heures à chaque bout. Il est déjà « approché ».'],
+];
+document.getElementById('decisions').insertAdjacentHTML('beforeend', DECISIONS_8.map(([q, reco, contre]) =>
+  `<div class="decision"><p class="q">${q}</p><p>${reco}</p><p class="contre">${contre}</p></div>`).join(''));
+</script>
+</body>
+</html>
