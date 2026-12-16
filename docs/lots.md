@@ -102,8 +102,8 @@ relevé quotidien à heure fixe reste au lot 9.
 
 Écrans à designer : le bouton « Relever maintenant », pendant et après le relevé.
 
-- [ ] Étant donné le rôle du cockpit, quand il tente une écriture ou une lecture des e-mails, alors la base la refuse.
-- [ ] Étant donné la vraie base, quand le relevé tourne, alors l'écran montre les mêmes chiffres qu'une requête faite à la main avec les droits du projet.
+- [x] Étant donné le rôle du cockpit, quand il tente une écriture ou une lecture des e-mails, alors la base la refuse.
+- [x] Étant donné la vraie base, quand le relevé tourne, alors l'écran montre les mêmes chiffres qu'une requête faite à la main avec les droits du projet.
 - [x] Étant donné l'écran ouvert, quand je clique sur « Relever maintenant », alors les chiffres de l'app se mettent à jour et la date du relevé change.
 
 Les deux premiers critères se prouvent sur la vraie base, par la propriétaire : `pnpm verifier:role` (critère 1 : chaque
