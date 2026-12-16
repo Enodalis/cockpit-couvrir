@@ -84,4 +84,57 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
     await depot.enregistrer("2026-12-15T06:00:00", { audience: audience(6), monetisation });
     expect((await depot.dernier())?.monetisation).toEqual(monetisation);
   });
+
+  it("rend l'historique depuis un jour, du plus ancien au plus récent, deux relevés du même jour compris", async () => {
+    const depot = await creer();
+    await depot.enregistrer("2026-12-14T15:00:00", avecAudience(audience(12)));
+    await depot.enregistrer("2026-12-13T06:00:00", avecAudience(audience(10)));
+    await depot.enregistrer("2026-12-15T06:00:00", avecAudience(audience(13)));
+    await depot.enregistrer("2026-12-14T06:00:00", avecAudience(audience(11)));
+    const historique = await depot.historique("2026-12-14");
+    expect(historique.map((r) => r.releve.faitLe)).toEqual([
+      "2026-12-14T06:00:00",
+      "2026-12-14T15:00:00",
+      "2026-12-15T06:00:00",
+    ]);
+    expect(historique.map((r) => r.audience.utilisateurs)).toEqual([11, 12, 13]);
+    expect(historique.every((r) => typeof r.releve.id === "number")).toBe(true);
+  });
+
+  it("rend dans l'historique les comptes de la monétisation de chaque relevé", async () => {
+    const depot = await creer();
+    const contenu = avecAudience(audience(5));
+    contenu.monetisation = {
+      ...contenu.monetisation,
+      chevauxAvecManquePeriode: 6,
+      chevauxAvecManqueActuel: 2,
+      useesSansRemplacante: 3,
+      usees: 8,
+      couverturesAjoutees: 4,
+      couvertures: 50,
+      chevauxAuPre: 15,
+      chevauxTondus: 5,
+    };
+    await depot.enregistrer("2026-12-15T06:00:00", contenu);
+    const [releve] = await depot.historique("2026-12-01");
+    expect(releve.audience).toEqual(audience(5));
+    expect(releve.monetisation).toEqual({
+      chevauxAvecManquePeriode: 6,
+      chevauxAvecManqueActuel: 2,
+      useesSansRemplacante: 3,
+      usees: 8,
+      couverturesAjoutees: 4,
+      couvertures: 50,
+      chevauxAuPre: 15,
+      chevauxTondus: 5,
+    });
+  });
+
+  it("rend le tout premier relevé, ou rien sans relevé", async () => {
+    const depot = await creer();
+    expect(await depot.premierReleve()).toBeNull();
+    await depot.enregistrer("2026-12-14T06:00:00", avecAudience(audience(5)));
+    await depot.enregistrer("2026-12-13T06:00:00", avecAudience(audience(4)));
+    expect((await depot.premierReleve())?.faitLe).toBe("2026-12-13T06:00:00");
+  });
 });

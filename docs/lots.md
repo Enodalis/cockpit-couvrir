@@ -70,9 +70,9 @@ Le cockpit garde un relevé par jour. Je choisis une période (7, 30 ou 90 jours
 
 Écrans à designer : le choix de période ; l'évolution d'un chiffre ; une période plus longue que l'historique.
 
-- [ ] Étant donné 30 relevés quotidiens, quand je choisis 30 jours, alors chaque chiffre montre son évolution sur 30 jours.
-- [ ] Étant donné 10 relevés seulement, quand je choisis 30 jours, alors l'évolution montre les 10 jours connus et dit que l'historique commence là.
-- [ ] Étant donné deux relevés le même jour, quand je regarde l'évolution, alors ce jour compte une seule fois, avec le dernier relevé.
+- [x] Étant donné 30 relevés quotidiens, quand je choisis 30 jours, alors chaque chiffre montre son évolution sur 30 jours.
+- [x] Étant donné 10 relevés seulement, quand je choisis 30 jours, alors l'évolution montre les 10 jours connus et dit que l'historique commence là.
+- [x] Étant donné deux relevés le même jour, quand je regarde l'évolution, alors ce jour compte une seule fois, avec le dernier relevé.
 
 ## Lot 5 · Voir la santé technique
 

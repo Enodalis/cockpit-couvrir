@@ -14,7 +14,7 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1, 2 et 3 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
+État : socle, lots 1, 2, 3 et 4 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
 `container.ts`, jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
@@ -22,7 +22,10 @@ relevé, le bloc Audience et le bloc Monétisation (dont la carte des lieux et l
 « aucun relevé ». La carte (`src/components/carte/`) projette le contour IGN de la métropole côté serveur et pose les
 points en HTML par-dessus ; elle se zoome (boutons, pincement, glisser) sans grossir les points. Les graphiques (`graphique-barres.tsx`,
 Recharts) sont immobiles et portent leurs valeurs en texte pour le lecteur d'écran ; les tests lisent ce texte, car
-Recharts ne dessine rien sous jsdom.
+Recharts ne dessine rien sous jsdom. L'évolution (lot 4) : un choix de période (7, 30 ou 90 jours, `?periode=30` dans
+l'adresse) règle le tracé et la variation de chaque carte `Chiffre`, jamais sa valeur ; `src/services/evolution.ts`
+garde un point par jour (son dernier relevé, jour à l'heure de Paris : `src/lib/horloge.ts`), l'historique commence au
+tout premier relevé. `pnpm releve:historique` écrit 90 jours de relevés tirés du jeu fictif dans une base vide.
 
 ## Commandes
 
@@ -35,6 +38,7 @@ pnpm test           # Vitest, passage unique
 pnpm test _test/data/schema.test.ts   # un seul fichier
 pnpm test -t "est vide au départ"      # par nom de test
 pnpm --silent releve                  # le relevé, réponse en JSON (sans --silent, pnpm écrit une ligne avant)
+pnpm --silent releve:historique       # 90 jours de relevés fictifs, dans une base vide seulement
 ```
 
 `pnpm releve` ouvre la base de `COCKPIT_DB_URL` (par défaut `file:data/cockpit.db`), applique les migrations et

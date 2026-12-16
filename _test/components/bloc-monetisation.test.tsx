@@ -35,7 +35,7 @@ describe("le bloc Monétisation", () => {
     render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
     expect(texte()).toContain("Usées sans remplaçante27sur 74 couvertures usées");
     expect(texte()).toContain(
-      "Couvertures ajoutées · approche du rythme d’achat42sur 30 jours, par des comptes de plus de 7 jours",
+      "Couvertures ajoutées · approche du rythme d’achat42sur 30 jours · comptes de plus de 7 jours",
     );
   });
 

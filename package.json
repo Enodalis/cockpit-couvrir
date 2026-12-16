@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "releve": "tsx src/cli/releve.ts"
+    "releve": "tsx src/cli/releve.ts",
+    "releve:historique": "tsx src/cli/historique-fictif.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

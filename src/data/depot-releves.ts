@@ -53,12 +53,53 @@ export type ContenuDuReleve = { audience: AudienceEnregistree; monetisation: Mon
 /** Le dernier relevé. `monetisation` est vide pour un relevé fait avant le lot 2. */
 export type ReleveLu = { releve: Releve; audience: AudienceEnregistree; monetisation: MonetisationEnregistree | null };
 
+/** Les comptes de la monétisation d'un relevé, sans ses répartitions : ce que l'évolution suit. */
+export type ComptesDeMonetisation = Pick<
+  MonetisationEnregistree,
+  | "chevauxAvecManquePeriode"
+  | "chevauxAvecManqueActuel"
+  | "useesSansRemplacante"
+  | "usees"
+  | "couverturesAjoutees"
+  | "couvertures"
+  | "chevauxAuPre"
+  | "chevauxTondus"
+>;
+
+/** Un relevé de l'historique : ses comptes. `monetisation` est vide pour un relevé fait avant le lot 2. */
+export type ReleveResume = { releve: Releve; audience: AudienceEnregistree; monetisation: ComptesDeMonetisation | null };
+
 export interface DepotReleves {
   /** Enregistre un relevé fait à ce moment, avec ce qu'il a calculé. */
   enregistrer(faitLe: string, contenu: ContenuDuReleve): Promise<Releve>;
   /** Le relevé le plus récent, ou null si aucun relevé n'a été fait. */
   dernier(): Promise<ReleveLu | null>;
+  /**
+   * Les relevés faits depuis ce jour (AAAA-MM-JJ) compris, du plus ancien au plus récent ; deux relevés du même jour
+   * sont rendus tous les deux (choisir le dernier est une règle de service).
+   */
+  historique(depuis: string): Promise<ReleveResume[]>;
+  /** Le tout premier relevé, ou null si aucun relevé n'a été fait. */
+  premierReleve(): Promise<Releve | null>;
 }
+
+/** Les comptes de la monétisation, tirés d'un relevé complet. */
+function comptesDe(m: MonetisationEnregistree): ComptesDeMonetisation {
+  return {
+    chevauxAvecManquePeriode: m.chevauxAvecManquePeriode,
+    chevauxAvecManqueActuel: m.chevauxAvecManqueActuel,
+    useesSansRemplacante: m.useesSansRemplacante,
+    usees: m.usees,
+    couverturesAjoutees: m.couverturesAjoutees,
+    couvertures: m.couvertures,
+    chevauxAuPre: m.chevauxAuPre,
+    chevauxTondus: m.chevauxTondus,
+  };
+}
+
+/** L'ordre des relevés : par moment, puis par ordre d'écriture. */
+const parMoment = (a: { releve: Releve }, b: { releve: Releve }) =>
+  a.releve.faitLe.localeCompare(b.releve.faitLe) || a.releve.id - b.releve.id;
 
 const NON_RENSEIGNEE = "non_renseignee";
 
@@ -116,6 +157,51 @@ export function creerDepotLibsql(base: Client): DepotReleves {
         "write",
       );
       return { id: Number(releve.lastInsertRowid), faitLe };
+    },
+
+    async historique(depuis) {
+      const resultat = await base.execute({
+        sql: `SELECT r.id, r.fait_le, a.utilisateurs, a.utilisateurs_actifs, a.chevaux,
+                     a.utilisateurs_notifs_actives, a.notifications_envoyees,
+                     m.releve_id AS avec_monetisation, m.chevaux_avec_manque_periode, m.chevaux_avec_manque_actuel,
+                     m.usees_sans_remplacante, m.usees, m.couvertures_ajoutees, m.couvertures, m.chevaux_au_pre,
+                     m.chevaux_tondus
+              FROM releves r
+              JOIN audience a ON a.releve_id = r.id
+              LEFT JOIN monetisation m ON m.releve_id = r.id
+              WHERE r.fait_le >= ?
+              ORDER BY r.fait_le, r.id`,
+        args: [depuis],
+      });
+      return resultat.rows.map((l) => ({
+        releve: { id: Number(l.id), faitLe: String(l.fait_le) },
+        audience: {
+          utilisateurs: Number(l.utilisateurs),
+          utilisateursActifs: Number(l.utilisateurs_actifs),
+          chevaux: Number(l.chevaux),
+          utilisateursNotifsActives: Number(l.utilisateurs_notifs_actives),
+          notificationsEnvoyees: Number(l.notifications_envoyees),
+        },
+        monetisation:
+          l.avec_monetisation === null
+            ? null
+            : {
+                chevauxAvecManquePeriode: Number(l.chevaux_avec_manque_periode),
+                chevauxAvecManqueActuel: Number(l.chevaux_avec_manque_actuel),
+                useesSansRemplacante: Number(l.usees_sans_remplacante),
+                usees: Number(l.usees),
+                couverturesAjoutees: Number(l.couvertures_ajoutees),
+                couvertures: Number(l.couvertures),
+                chevauxAuPre: Number(l.chevaux_au_pre),
+                chevauxTondus: Number(l.chevaux_tondus),
+              },
+      }));
+    },
+
+    async premierReleve() {
+      const resultat = await base.execute("SELECT id, fait_le FROM releves ORDER BY fait_le, id LIMIT 1");
+      const l = resultat.rows[0];
+      return l ? { id: Number(l.id), faitLe: String(l.fait_le) } : null;
     },
 
     async dernier() {
@@ -219,11 +305,22 @@ export function creerDepotEnMemoire(): DepotReleves {
       releves.push({ releve, audience: structuredClone(audience), monetisation: structuredClone(monetisation) });
       return releve;
     },
+    async historique(depuis) {
+      return [...releves]
+        .filter((r) => r.releve.faitLe >= depuis)
+        .sort(parMoment)
+        .map((r) => ({
+          releve: { ...r.releve },
+          audience: structuredClone(r.audience),
+          monetisation: r.monetisation ? comptesDe(r.monetisation) : null,
+        }));
+    },
+    async premierReleve() {
+      const premier = [...releves].sort(parMoment)[0];
+      return premier ? { ...premier.releve } : null;
+    },
     async dernier() {
-      const tries = [...releves].sort(
-        (a, b) => b.releve.faitLe.localeCompare(a.releve.faitLe) || b.releve.id - a.releve.id,
-      );
-      return tries[0] ?? null;
+      return [...releves].sort(parMoment).at(-1) ?? null;
     },
   };
 }

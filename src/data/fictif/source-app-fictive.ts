@@ -29,16 +29,68 @@ function generateur(graine: number): () => number {
   };
 }
 
-export function creerSourceAppFictive(options: { graine: number; maintenant: () => string }): SourceApp {
+/** La source fictive, qui sait aussi dire le monde tel qu'il était à un moment passé (l'historique fictif). */
+export type SourceAppFictive = SourceApp & { aLaDate(moment: string): SourceApp };
+
+/**
+ * La source fictive de l'app. `historique` (en jours, 0 par défaut) étale l'activité des comptes sur autant de jours
+ * de plus avant le relevé, pour que chaque jour d'un historique fictif ait sa propre activité.
+ */
+export function creerSourceAppFictive(options: {
+  graine: number;
+  maintenant: () => string;
+  historique?: number;
+}): SourceAppFictive {
+  // Le monde est généré une fois par moment présent : l'historique le relit pour chacun de ses jours.
+  let memoire: { moment: string; lignes: LignesApp } | undefined;
+  const monde = () => {
+    const moment = options.maintenant();
+    if (memoire?.moment !== moment) {
+      memoire = { moment, lignes: generer(options.graine, Date.parse(moment), options.historique ?? 0) };
+    }
+    return memoire.lignes;
+  };
   return {
     nom: "app",
     async lire() {
-      return generer(options.graine, Date.parse(options.maintenant()));
+      return structuredClone(monde());
+    },
+    aLaDate(moment) {
+      return { nom: "app", lire: async () => telQuIlEtait(structuredClone(monde()), Date.parse(moment)) };
     },
   };
 }
 
-function generer(graine: number, maintenant: number): LignesApp {
+/**
+ * Le monde fictif tel qu'il était à `limite` : les comptes déjà créés et ce qui leur appartient, l'activité déjà
+ * faite, les couvertures déjà saisies ; une couverture (ou un liner) retirée plus tard était encore dans le stock.
+ * L'usure d'une couverture reste celle du dernier jour : le jeu ne date pas l'usure.
+ */
+function telQuIlEtait(lignes: LignesApp, limite: number): LignesApp {
+  const passe = (date: string) => Date.parse(date) <= limite;
+  const comptes = lignes.comptes.filter((c) => passe(c.creeLe));
+  const ids = new Set(comptes.map((c) => c.id));
+  const aSonCompte = (ligne: { userId: string }) => ids.has(ligne.userId);
+  const pasEncoreRetiree = <T extends { retireeLe: string | null }>(x: T): T =>
+    x.retireeLe !== null && !passe(x.retireeLe) ? { ...x, retireeLe: null } : x;
+  const couvertures = lignes.couvertures.filter((c) => aSonCompte(c) && passe(c.creeLe)).map(pasEncoreRetiree);
+  const idsCouvertures = new Set(couvertures.map((c) => c.id));
+  return {
+    comptes,
+    chevaux: lignes.chevaux.filter(aSonCompte),
+    jetons: lignes.jetons.filter(aSonCompte),
+    envois: lignes.envois.filter((e) => aSonCompte(e) && passe(e.passeLe)),
+    evaluations: lignes.evaluations.filter((e) => aSonCompte(e) && passe(e.reponduLe)),
+    ecarts: lignes.ecarts.filter((e) => aSonCompte(e) && passe(e.reponduLe)),
+    lieux: lignes.lieux.filter(aSonCompte),
+    changementsPorte: lignes.changementsPorte.filter((p) => aSonCompte(p) && passe(p.porteLe)),
+    couvertures,
+    liners: lignes.liners.filter((l) => idsCouvertures.has(l.couvertureId)).map(pasEncoreRetiree),
+    conseils: lignes.conseils.filter((c) => aSonCompte(c) && passe(c.calculeeLe)),
+  };
+}
+
+function generer(graine: number, maintenant: number, historique: number): LignesApp {
   const hasard = generateur(graine);
   const entre = (min: number, max: number) => min + Math.floor(hasard() * (max - min + 1));
   const probable = (p: number) => hasard() < p;
@@ -75,6 +127,10 @@ function generer(graine: number, maintenant: number): LignesApp {
   for (let i = 0; i < NOMBRE_DE_COMPTES; i++) {
     const userId = identifiant();
     const ageDuCompte = hasard() * 400;
+    // Avec un historique, une fenêtre d'activité de `jours` s'allonge d'autant, sans remonter avant la création du
+    // compte, et le nombre d'actions suit sa longueur. Sans historique, le jeu reste celui des lots 1 à 3.
+    const fenetre = (jours: number) => (historique > 0 ? Math.min(jours + historique, ageDuCompte) : jours);
+    const combien = (n: number, jours: number) => (historique > 0 ? Math.round((n * fenetre(jours)) / jours) : n);
     lignes.comptes.push({ id: userId, creeLe: new Date(maintenant - ageDuCompte * JOUR).toISOString() });
 
     const tirage = hasard();
@@ -95,10 +151,10 @@ function generer(graine: number, maintenant: number): LignesApp {
     for (let t = 0; t < telephones; t++) lignes.jetons.push({ userId, actives: notifsActives });
 
     if (notifsActives && chevaux.length > 0) {
-      for (let n = entre(0, 8); n > 0; n--) {
+      for (let n = combien(entre(0, 8), 45); n > 0; n--) {
         const groupe = identifiant();
         const reel = probable(0.9);
-        const passeLe = ilYA(0, 45);
+        const passeLe = ilYA(0, fenetre(45));
         for (let t = 0; t < telephones; t++) lignes.envois.push({ id: identifiant(), userId, groupe, reel, passeLe });
       }
     }
@@ -110,24 +166,24 @@ function generer(graine: number, maintenant: number): LignesApp {
     }
 
     if (probable(0.35)) {
-      for (let n = entre(1, 4); n > 0; n--) {
+      for (let n = combien(entre(1, 4), 45); n > 0; n--) {
         const confort = parmi<NiveauDeConfort>(["trop_chaud", "bien_chaud", "adapte", "tiede", "froid"], [8, 18, 52, 15, 7]);
-        lignes.evaluations.push({ id: identifiant(), userId, confort, reponduLe: ilYA(0, 45) });
+        lignes.evaluations.push({ id: identifiant(), userId, confort, reponduLe: ilYA(0, fenetre(45)) });
       }
     }
     if (probable(0.15)) {
-      for (let n = entre(1, 2); n > 0; n--) {
+      for (let n = combien(entre(1, 2), 45); n > 0; n--) {
         const motif = parmi<MotifDEcart>(["trop_chaud", "trop_froid", "autre"], [48, 34, 18]);
-        lignes.ecarts.push({ id: identifiant(), userId, motif, reponduLe: ilYA(0, 45) });
+        lignes.ecarts.push({ id: identifiant(), userId, motif, reponduLe: ilYA(0, fenetre(45)) });
       }
     }
     if (chevaux.length > 0 && probable(0.5)) {
-      for (let n = entre(1, 6); n > 0; n--) {
+      for (let n = combien(entre(1, 6), 60); n > 0; n--) {
         lignes.changementsPorte.push({
           id: identifiant(),
           userId,
           origine: probable(0.9) ? "choix" : "retrait_du_stock",
-          porteLe: ilYA(0, 60),
+          porteLe: ilYA(0, fenetre(60)),
         });
       }
     }
@@ -170,7 +226,8 @@ function generer(graine: number, maintenant: number): LignesApp {
     for (const chevalId of chevaux) {
       const manqueHabituel = probable(0.18) ? manqueAuHasard() : null;
       const dernierJour = probable(0.05) ? -10 : 1;
-      for (let d = 1 - JOURS_DE_CONSEILS; d <= dernierJour; d++) {
+      const premierJour = historique > 0 ? Math.max(1 - JOURS_DE_CONSEILS - historique, -Math.floor(ageDuCompte)) : 1 - JOURS_DE_CONSEILS;
+      for (let d = premierJour; d <= dernierJour; d++) {
         const mentions: MentionDuConseil[] = [];
         if (manqueHabituel && probable(0.5)) mentions.push(manqueHabituel);
         if (probable(0.003)) mentions.push(manqueAuHasard());

@@ -1,6 +1,6 @@
 import { CarteDesLieux } from "@/components/carte/carte-des-lieux";
 import { placer, tracerContour } from "@/components/carte/projection";
-import { Chiffre } from "@/components/chiffre";
+import { Chiffre, evolutionDe } from "@/components/chiffre";
 import { entier, pourcentage } from "@/components/format";
 import { GraphiqueBarres } from "@/components/graphique-barres";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
@@ -13,6 +13,7 @@ import {
 } from "@/components/libelles";
 import { SurTitre } from "@/components/sur-titre";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import type { VueEvolution } from "@/services/evolution";
 import type { VueMonetisation } from "@/services/monetisation";
 
 /** Les marques présentes dans les stocks : une liste classée (une vingtaine de marques ne tiennent pas en barres). */
@@ -61,8 +62,17 @@ function OuSontLesUtilisateurs({ lieux }: { lieux: VueMonetisation["lieux"] }) {
   );
 }
 
-/** Le bloc Monétisation (lots 2 et 3), d'après docs/designs/lot-2.html et lot-3.html. */
-export function BlocMonetisation({ monetisation: m }: { monetisation: VueMonetisation }) {
+/**
+ * Le bloc Monétisation (lots 2 et 3), d'après docs/designs/lot-2.html et lot-3.html ; l'évolution de chaque chiffre
+ * (lot 4, docs/designs/lot-4.html). Les graphiques et la carte restent au dernier relevé.
+ */
+export function BlocMonetisation({
+  monetisation: m,
+  evolution,
+}: {
+  monetisation: VueMonetisation;
+  evolution?: VueEvolution | null;
+}) {
   return (
     <section aria-labelledby="bloc-monetisation">
       <h2 id="bloc-monetisation" className="mt-8 mb-3 font-heading text-lg font-semibold tracking-tight text-foin">
@@ -74,11 +84,13 @@ export function BlocMonetisation({ monetisation: m }: { monetisation: VueMonetis
           libelle="Chevaux avec un manque"
           valeur={entier(m.chevauxAvecManque)}
           complement={`sur 30 jours, sur ${entier(m.chevaux)} chevaux`}
+          evolution={evolutionDe(evolution, "chevauxAvecManque")}
         />
         <Chiffre
           libelle="Avec un manque aujourd’hui"
           valeur={entier(m.chevauxAvecManqueAujourdhui)}
           complement="au dernier relevé"
+          evolution={evolutionDe(evolution, "chevauxAvecManqueAujourdhui")}
         />
       </GroupeDeChiffres>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -103,12 +115,14 @@ export function BlocMonetisation({ monetisation: m }: { monetisation: VueMonetis
           libelle="Usées sans remplaçante"
           valeur={entier(m.useesSansRemplacante)}
           complement={`sur ${entier(m.usees)} couvertures usées`}
+          evolution={evolutionDe(evolution, "useesSansRemplacante")}
         />
         <Chiffre
           libelle="Couvertures ajoutées"
           mention="approche du rythme d’achat"
           valeur={entier(m.couverturesAjoutees.valeur)}
-          complement="sur 30 jours, par des comptes de plus de 7 jours"
+          complement="sur 30 jours · comptes de plus de 7 jours"
+          evolution={evolutionDe(evolution, "couverturesAjoutees")}
         />
       </GroupeDeChiffres>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -127,11 +141,13 @@ export function BlocMonetisation({ monetisation: m }: { monetisation: VueMonetis
           libelle="Au pré"
           valeur={pourcentage(m.auPre.part)}
           complement={`${entier(m.auPre.nombre)} chevaux sur ${entier(m.chevaux)} · ${entier(m.auBox)} au box`}
+          evolution={evolutionDe(evolution, "auPre")}
         />
         <Chiffre
           libelle="Tondus"
           valeur={pourcentage(m.tondus.part)}
           complement={`${entier(m.tondus.nombre)} chevaux sur ${entier(m.chevaux)}`}
+          evolution={evolutionDe(evolution, "tondus")}
         />
       </GroupeDeChiffres>
 
