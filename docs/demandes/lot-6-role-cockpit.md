@@ -74,6 +74,6 @@ S'y ajoute `pg_database_size(current_database())`, qui ne demande que le droit d
 
 ## Ce que ça change pour l'app
 
-Rien pour l'app installée : **aucun build, aucune mise à jour sur les magasins**. C'est une migration de base,
+Rien pour l'app installée : **aucun build, aucune mise à jour sur les stores**. C'est une migration de base,
 appliquée en production par `supabase db push`, une commande de production que le pipeline de `app-couvertures`
 soumet à la confirmation de sa propriétaire.

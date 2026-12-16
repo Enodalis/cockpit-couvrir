@@ -23,8 +23,8 @@ Un dossier de présentation pour les marques (« book ») n'est pas l'objet du c
 **Audience et conversion**
 
 * le nombre total d'utilisateurs (comptes créés) ;
-* les installations par magasin (App Store, Google Play), lues dans les consoles des magasins ;
-* la conversion de la fiche de l'app dans chaque magasin : vues de la fiche, puis installations ;
+* les installations par store (App Store, Google Play), lues dans les consoles des stores ;
+* la conversion de la fiche de l'app dans chaque store : vues de la fiche, puis installations ;
 * 🟡 le taux d'inscription : installations, puis comptes créés. Les deux chiffres ne viennent pas de la même
   source : c'est une approximation, affichée comme telle ;
 * le nombre de chevaux ;
@@ -57,24 +57,28 @@ Un dossier de présentation pour les marques (« book ») n'est pas l'objet du c
 **Santé technique**
 
 * les erreurs remontées par l'app (par jour, par version, par plateforme, par origine) ;
-* les plantages natifs et les blocages, lus dans les consoles des magasins : l'app ne les voit pas ;
+* les plantages natifs et les blocages, lus dans les consoles des stores : l'app ne les voit pas ;
 * les tâches planifiées du serveur : leurs derniers passages et leurs échecs ;
 * les échecs de réception de la météo (sans météo, l'app n'alerte plus) ;
 * l'état de la base : 🟡 sa taille, rapportée à la limite de l'offre gratuite ;
 * la date de la dernière sauvegarde de la base sur le NAS.
 
 🟡 Chaque chiffre se lit au jour du dernier relevé et dans son évolution au fil du temps. L'historique est
-celui que le cockpit garde lui-même : les erreurs de l'app s'effacent au bout de 15 jours, et les magasins
+celui que le cockpit garde lui-même : les erreurs de l'app s'effacent au bout de 15 jours, et les stores
 livrent un rapport par jour.
 
 ### L'écran
 
-🟡 Un seul écran, en trois blocs dans cet ordre : Audience et conversion, Monétisation, Santé technique.
-Un choix de période (7, 30 ou 90 jours) s'applique aux évolutions. L'écran dit la date du dernier relevé ; un
-chiffre qui ne vient pas de ce relevé le dit.
+Trois sections, une adresse chacune, réunies par un menu (décidé le 16/12/2026 sur la maquette du lot 7 : l'écran
+unique devenait trop long, surtout au téléphone ; livré au lot 12) : **Téléchargements** (les stores, puis les
+inscriptions), **Dans l'app** (comptes, notifications, monétisation), **Monitoring** (la santé technique). Jusqu'au
+lot 12, un seul écran, en trois blocs dans cet ordre : Audience et conversion, Monétisation, Santé technique.
+Chaque section garde le même en-tête : la date du dernier relevé et l'état de l'écran ; le menu dit, en mots, quelle
+section a une source en échec. Un choix de période (7, 30 ou 90 jours) s'applique aux évolutions, là où une
+évolution en dépend. Un chiffre qui ne vient pas du dernier relevé le dit.
 
 🟡 Les chiffres sont relevés une fois par jour, à heure fixe. Un bouton « Relever maintenant » relance le
-relevé des données de l'app ; les chiffres des magasins, eux, ne changent qu'une fois par jour.
+relevé des données de l'app ; les chiffres des stores, eux, ne changent qu'une fois par jour.
 
 ## Deux versions, un seul code
 
@@ -118,7 +122,7 @@ relevé des données de l'app ; les chiffres des magasins, eux, ne changent qu'u
 * **Aucun compte n'est exclu des chiffres** : les comptes de test (les miens, ceux des testeurs, le compte de
   démonstration de la revue Apple) y entrent comme les autres. Une exclusion pourra s'ajouter plus tard, sur la
   version personnelle seule (voir « Hors périmètre »).
-* **L'écran ne lit que la base du cockpit**, jamais la base de l'app ni les magasins directement.
+* **L'écran ne lit que la base du cockpit**, jamais la base de l'app ni les stores directement.
 * 🟡 La base du cockpit ne garde que des **agrégats** (comptes, répartitions, points par commune), aucune
   ligne qui désigne un utilisateur.
 * La base du cockpit est en SQLite sur le VPS, et sur Turso pour la démonstration. Seule la couche données
@@ -137,7 +141,7 @@ relevé des données de l'app ; les chiffres des magasins, eux, ne changent qu'u
     `pipeline` ; le travail se voit dans le code évalué.
   * Grafana, écarté pour la v1 : pas de démonstration possible sur Vercel, presque rien à évaluer (de la
     configuration), un second outil à tenir sur le VPS. Il ne dispense pas du programme de relevé : il ne
-    lit ni les magasins ni l'historique effacé. Il reste une piste pour la partie technique si elle grandit.
+    lit ni les stores ni l'historique effacé. Il reste une piste pour la partie technique si elle grandit.
   * Loki, écarté : aucun journal à collecter aujourd'hui (les erreurs de l'app sont des lignes de table, les
     journaux de Supabase restent chez Supabase).
   * Evidence (pages en SQL et Markdown), écarté : le code évalué serait surtout du SQL, et la bascule
@@ -158,7 +162,7 @@ Un seul utilisateur.
 Le cockpit ne fait que lire : il n'écrit jamais dans la base de l'app et ne change rien à l'app installée.
 Le seul changement qu'il demande est côté serveur : la création de son rôle en lecture seule, par une migration
 du dépôt de l'app (une story de son pipeline). En attendant ce rôle, le cockpit se construit sur le jeu fictif.
-Les accès aux magasins sont créés par moi : un compte de service Google Cloud relié à la Play Console, une clé
+Les accès aux stores sont créés par moi : un compte de service Google Cloud relié à la Play Console, une clé
 API App Store Connect (au rôle qu'exigent les rapports d'analyse, à vérifier).
 Ses seuls services hébergés sont le VPS, Vercel et Turso, en offre gratuite ; tout passage à une offre payante
 se décide avant.
@@ -196,8 +200,9 @@ Relevé et données
 * J'ouvre le cockpit depuis le navigateur de mon PC (volcano) et de mon téléphone (S21 FE) ; il n'est
   joignable depuis aucune adresse publique.
 * Tant que Google Play n'est pas branché, l'écran le dit au lieu d'afficher zéro.
-* Je vois les trois blocs et chacun des chiffres listés dans « Ce que le cockpit montre ».
-* Les chiffres approchés (taux d'inscription, actifs, rythme d'ajout, répartition par magasin) portent leur
+* Je vois les trois sections (les trois blocs, jusqu'au lot 12) et chacun des chiffres listés dans « Ce que le
+  cockpit montre » ; depuis n'importe quelle section, je sais quelle source est en échec.
+* Les chiffres approchés (taux d'inscription, actifs, rythme d'ajout, répartition par store) portent leur
   mention.
 * La carte place chaque point au centre de sa commune.
 * Je clique sur « Relever maintenant » : les chiffres de l'app se mettent à jour.
