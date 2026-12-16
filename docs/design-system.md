@@ -426,6 +426,20 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 - **En-tête** : un `SurTitre` (le nom du produit), le titre de l'écran (Archivo 700, 27), et à droite — dessous sur
   le téléphone — **la date du dernier relevé** (Inter 14, `brume`, l'heure en `foin`) : « Dernier relevé le 15 déc. à
   **06:00** ». Elle vaut pour tous les chiffres de l'écran.
+- **« Relever maintenant »** (lot 6, version personnelle seulement) : un `Button` calme (44 de haut), dans l'en-tête, à
+  16 à droite de la date du dernier relevé qu'il change ; sur le téléphone, 12 sous la date, aligné à gauche. Il est au
+  même endroit dans tous les états de l'écran. Une **ligne de retour** vient 8 sous le bouton (Inter 14, alignée sur
+  lui, annoncée au lecteur d'écran) :
+  - **en cours** (règle du `Button` en cours) : le bouton à 0,4, non pressable, même libellé ; la ligne en `brume` :
+    « Relevé en cours : lecture de la base de l'app. », puis après 10 secondes « Toujours en cours. La base de l'app
+    répond lentement. » Les chiffres ne bougent pas avant le retour ;
+  - **relevé** (« Retours après action ») : « Relevé à **14:32** : les chiffres de l'app sont à jour. », en `brume`,
+    l'heure en `foin` ; la date de l'en-tête et les chiffres changent ;
+  - **relevé sans la base de l'app** : « Relevé à 14:32, sans la base de l'app. », en `foin` (un échec sous un
+    bouton) ; l'état « source en échec » dit le reste ;
+  - **relevé impossible** (rien n'a été écrit) : « Le relevé n'a pas pu tourner. Réessayez dans un moment. », en
+    `foin`.
+  La ligne reste tant que la page est ouverte et s'efface à la pression suivante. Jamais de message technique.
 - **En démonstration** (lot 10) : le `SurTitre` nomme la version, « Couvrir or not · démonstration », et 8 sous le
   titre vient **la mention** : « **Données fictives** : les chiffres sont générés. » (Inter 400, 14, `brume`, le
   fragment « Données fictives » en `foin`). Elle vaut pour tous les chiffres, comme la date du dernier relevé : sur
@@ -451,11 +465,12 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   Inscriptions, Notifications. Santé technique (lot 11) : Météo, Erreurs de l'app, Tâches planifiées, Base et
   sauvegarde.
 - **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois.
-  - **Aucun relevé** : « Aucun relevé pour l'instant. » · « Lancez **pnpm releve** pour faire le premier. » En
+  - **Aucun relevé** : « Aucun relevé pour l'instant. » · « **Relever maintenant** fait le premier. » En
     démonstration, sans recours : « Aucun relevé pour l'instant. » · « La base de démonstration n'a pas encore été
     remplie. »
   - **Relevé en retard** : « Le relevé du jour n'a pas tourné. » · « Dernier relevé le 14 déc. à **06:00**. »,
-    puis le geste qui le relance, en `Button` calme, quand il existe. Jamais en démonstration (base fixe).
+    Le geste qui le relance est « Relever maintenant », dans l'en-tête : aucun second bouton sous le bloc. Jamais en
+    démonstration (base fixe).
   - **Source en échec** : « L'App Store n'a pas répondu. » · « Ses chiffres datent du 13 déc. à **06:00** ; les
     autres sources sont à jour. » La fin de la phrase (« ; les autres sources sont à jour ») ne s'écrit que si une
     autre source l'est ; sinon la phrase s'arrête à la date.

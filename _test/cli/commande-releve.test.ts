@@ -49,7 +49,8 @@ describe("pnpm releve, de bout en bout", () => {
     const url = pathToFileURL(fichier).href;
     const tsx = path.join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
     const { stdout } = await promisify(execFile)(process.execPath, [tsx, "src/cli/releve.ts"], {
-      env: { ...process.env, COCKPIT_DB_URL: url },
+      // Jamais la vraie base de l’app : le jeu fictif, quel que soit l’environnement de la machine.
+      env: { ...process.env, COCKPIT_DB_URL: url, COCKPIT_MODE: "demonstration", COCKPIT_APP_DB_URL: "" },
     });
     const reponse = JSON.parse(stdout);
     expect(reponse.sources).toEqual([

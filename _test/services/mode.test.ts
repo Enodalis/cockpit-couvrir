@@ -1,5 +1,5 @@
 // Couche service : le mode du cockpit (lot 10). La démonstration ne lit que le jeu fictif, sur une base fixe ; la
-// version personnelle lira la vraie base de l'app dès le lot 6.
+// version personnelle lit la vraie base de l'app (lot 6), ou rien : jamais le jeu fictif.
 import { describe, expect, it, vi } from "vitest";
 import { reglagesDuMode, sourceDeLAppDuMode } from "@/services/mode";
 
@@ -18,8 +18,10 @@ describe("le mode du cockpit", () => {
     expect(fictive).not.toHaveBeenCalled();
   });
 
-  it("en version personnelle, garde le jeu fictif tant que la vraie source n'est pas branchée (lot 6)", () => {
-    expect(sourceDeLAppDuMode("personnel", { fictive: () => "fictive" })).toBe("fictive");
+  it("en version personnelle sans accès à la vraie base, la source n'est pas branchée : jamais le jeu fictif (lot 6)", () => {
+    const fictive = vi.fn(() => "fictive");
+    expect(sourceDeLAppDuMode("personnel", { fictive })).toBeNull();
+    expect(fictive).not.toHaveBeenCalled();
   });
 
   it("en démonstration, la base est fixe et l'écran porte la mention ; la version personnelle, non", () => {

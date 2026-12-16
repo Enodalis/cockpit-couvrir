@@ -5,12 +5,14 @@ import { EtatDegrade } from "@/components/etat-degrade";
 import { dateEtHeure } from "@/components/format";
 import { SOURCES } from "@/components/libelles";
 import { incidentDe, jamaisReleveeDepuis } from "@/components/note-d-incident";
+import { ReleverMaintenant } from "@/components/relever-maintenant";
 import { SelecteurDePeriode } from "@/components/selecteur-de-periode";
 import { SurTitre } from "@/components/sur-titre";
 import type { VueAudience } from "@/services/audience";
 import type { EtatDeLEcran, VueEcran } from "@/services/etat-des-sources";
 import type { VueEvolution } from "@/services/evolution";
 import type { VueMonetisation } from "@/services/monetisation";
+import type { IssueDuReleve } from "@/services/releve-a-la-demande";
 import type { VueSante } from "@/services/sante";
 
 /** La date du dernier relevé, dans l'en-tête : elle vaut pour tous les chiffres de l'écran. */
@@ -43,12 +45,26 @@ function MentionDeDemonstration() {
 }
 
 /** L'état de l'écran, sous l'en-tête : un seul EtatDegrade à la fois (design system, « L'écran du cockpit »). */
-function EtatDeLEcranVu({ etat, demonstration }: { etat: EtatDeLEcran; demonstration: boolean }) {
+function EtatDeLEcranVu({
+  etat,
+  demonstration,
+  avecBouton,
+}: {
+  etat: EtatDeLEcran;
+  demonstration: boolean;
+  /** « Relever maintenant » est dans l'en-tête (lot 6) : l'état « aucun relevé » le nomme. */
+  avecBouton: boolean;
+}) {
   switch (etat.etat) {
     case "aucun_releve":
       // La démonstration est une base fixe : un visiteur ne peut pas lancer le relevé, la phrase dit ce qui manque.
-      return demonstration ? (
-        <EtatDegrade titre="Aucun relevé pour l’instant.">La base de démonstration n’a pas encore été remplie.</EtatDegrade>
+      if (demonstration) {
+        return <EtatDegrade titre="Aucun relevé pour l’instant.">La base de démonstration n’a pas encore été remplie.</EtatDegrade>;
+      }
+      return avecBouton ? (
+        <EtatDegrade titre="Aucun relevé pour l’instant.">
+          <span className="text-foin">Relever maintenant</span> fait le premier.
+        </EtatDegrade>
       ) : (
         <EtatDegrade titre="Aucun relevé pour l’instant.">
           Lancez <span className="text-foin">pnpm releve</span> pour faire le premier.
@@ -79,8 +95,8 @@ function EtatDeLEcranVu({ etat, demonstration }: { etat: EtatDeLEcran; demonstra
 }
 
 /**
- * L'écran du cockpit, d'après docs/designs/lot-1.html à lot-10.html : l'en-tête et la date du dernier relevé (et, en
- * démonstration, la mention « données fictives »), l'état de l'écran, le sélecteur de période, puis les blocs dans un
+ * L'écran du cockpit, d'après docs/designs/lot-1.html à lot-11.html : l'en-tête et la date du dernier relevé (et, en
+ * démonstration, la mention « données fictives » ; en version personnelle, « Relever maintenant », lot 6), l'état de l'écran, le sélecteur de période, puis les blocs dans un
  * ordre fixe. Sans relevé : un seul EtatDegrade, aucun chiffre.
  */
 export function EcranCockpit({
@@ -90,6 +106,7 @@ export function EcranCockpit({
   sante = null,
   ecran,
   demonstration = false,
+  releverMaintenant,
 }: {
   audience: VueAudience | null;
   monetisation: VueMonetisation | null;
@@ -100,12 +117,17 @@ export function EcranCockpit({
   ecran?: VueEcran;
   /** La démonstration en ligne : le jeu fictif, sur une base fixe (lot 10). */
   demonstration?: boolean;
+  /** « Relever maintenant » (lot 6), version personnelle seulement : jamais affiché en démonstration. */
+  releverMaintenant?: () => Promise<IssueDuReleve>;
 }) {
   const dernierReleve = ecran ? ecran.dernierReleve : (audience?.faitLe ?? null);
   const etat: EtatDeLEcran = ecran ? ecran.etat : audience ? { etat: "a_jour" } : { etat: "aucun_releve" };
   // Les chiffres des blocs viennent de la base de l'app : son incident est écrit sur chacun.
   const incident = incidentDe(ecran?.sources.app);
   const jamais = jamaisReleveeDepuis(ecran?.sources.app);
+  const date = dernierReleve ? <DernierReleve faitLe={dernierReleve} /> : null;
+  // La démonstration est une base fixe : jamais de bouton, même si une action est passée.
+  const bouton = !demonstration && releverMaintenant ? releverMaintenant : null;
   return (
     <main className="mx-auto w-full max-w-ecran px-4 py-6 sm:px-8 sm:py-8">
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -114,11 +136,15 @@ export function EcranCockpit({
           <h1 className="font-heading text-titre font-bold tracking-tight text-foin">Cockpit</h1>
           {demonstration ? <MentionDeDemonstration /> : null}
         </div>
-        {dernierReleve ? <DernierReleve faitLe={dernierReleve} /> : null}
+        {bouton ? (
+          <ReleverMaintenant action={bouton}>{date}</ReleverMaintenant>
+        ) : (
+          date
+        )}
       </header>
       {etat.etat === "a_jour" ? null : (
         <div className="mt-8">
-          <EtatDeLEcranVu etat={etat} demonstration={demonstration} />
+          <EtatDeLEcranVu etat={etat} demonstration={demonstration} avecBouton={bouton !== null} />
         </div>
       )}
       {etat.etat === "aucun_releve" ? null : (

@@ -92,15 +92,24 @@ La date de la dernière sauvegarde ne se lit que sur le VPS : sa carte reste « 
 
 ## Lot 6 · Brancher la base de l'app
 
-Prérequis : le rôle en lecture seule du cockpit est créé dans la base de l'app (story du dépôt
-`app-couvertures`). Le relevé lit la vraie base.
-Le bouton « Relever maintenant » relance le relevé des données de l'app.
+Prérequis : le rôle en lecture seule du cockpit est créé dans la base de l'app (story s29 du dépôt
+`app-couvertures`, en production) : `cockpit_lecture`, qui ne lit que quinze vues du schéma `cockpit`, limitées aux
+colonnes demandées (`docs/demandes/lot-6-role-cockpit.md`). En version personnelle (`COCKPIT_MODE=personnel`), le
+relevé lit la vraie base par `COCKPIT_APP_DB_URL` ; sans cette variable, la source de l'app est « non branchée ». La
+démonstration ne construit jamais la vraie source.
+Le bouton « Relever maintenant » relance le relevé des données de l'app ; il n'existe qu'en version personnelle. Le
+relevé quotidien à heure fixe reste au lot 9.
 
 Écrans à designer : le bouton « Relever maintenant », pendant et après le relevé.
 
-- [ ] Étant donné le rôle du cockpit, quand il tente une écriture ou une lecture des e-mails, alors la base la refuse.
-- [ ] Étant donné la vraie base, quand le relevé tourne, alors l'écran montre les mêmes chiffres qu'une requête faite à la main avec les droits du projet.
-- [ ] Étant donné l'écran ouvert, quand je clique sur « Relever maintenant », alors les chiffres de l'app se mettent à jour et la date du relevé change.
+- [x] Étant donné le rôle du cockpit, quand il tente une écriture ou une lecture des e-mails, alors la base la refuse.
+- [x] Étant donné la vraie base, quand le relevé tourne, alors l'écran montre les mêmes chiffres qu'une requête faite à la main avec les droits du projet.
+- [x] Étant donné l'écran ouvert, quand je clique sur « Relever maintenant », alors les chiffres de l'app se mettent à jour et la date du relevé change.
+
+Les deux premiers critères se prouvent sur la vraie base, par la propriétaire : `pnpm verifier:role` (critère 1 : chaque
+essai « conforme ») et `pnpm verifier:releve`, juste après un relevé (critère 2 : chaque chiffre « égal »). Les tests
+les rejouent sur une base PGlite fictive, aux droits du rôle, sans jamais toucher la vraie base. Captures du bouton :
+`docs/designs/captures/lot-6-*.png`.
 
 ## Lot 7 · Brancher l'App Store
 

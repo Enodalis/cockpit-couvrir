@@ -9,8 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "releve": "tsx src/cli/releve.ts",
-    "releve:historique": "tsx src/cli/historique-fictif.ts"
+    "releve": "tsx --env-file-if-exists=.env.local src/cli/releve.ts",
+    "releve:historique": "tsx src/cli/historique-fictif.ts",
+    "verifier:releve": "tsx --env-file-if-exists=.env.local src/cli/verifier-releve.ts",
+    "verifier:role": "tsx --env-file-if-exists=.env.local src/cli/verifier-role.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -18,6 +20,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "next": "16.5.1",
+    "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.8.0",
@@ -25,6 +28,8 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

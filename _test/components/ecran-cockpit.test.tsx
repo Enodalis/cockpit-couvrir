@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Présentation : l'écran du cockpit et son bloc Audience (lot 1), d'après la maquette docs/designs/lot-1.html.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EcranCockpit } from "@/components/ecran-cockpit";
 import type { VueAudience } from "@/services/audience";
@@ -186,5 +186,38 @@ describe("la démonstration (lot 10)", () => {
     expect(screen.getByText("Couvrir or not")).toBeTruthy();
     expect(texte()).not.toContain("Données fictives");
     expect(texte()).not.toContain("démonstration");
+  });
+});
+
+describe("« Relever maintenant » dans l'en-tête (lot 6)", () => {
+  const releve = async () => ({ issue: "releve" as const, faitLe: "2026-12-16T14:32:00" });
+
+  it("en version personnelle, le bouton suit la date du dernier relevé", () => {
+    render(
+      <EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} sante={VUE_SANTE} ecran={VUE_ECRAN} releverMaintenant={releve} />,
+    );
+    const entete = screen.getByRole("banner");
+    expect(within(entete).getByRole("button", { name: "Relever maintenant" })).toBeTruthy();
+    expect((entete.textContent ?? "").replace(/[  ]/g, " ")).toMatch(/Dernier relevé le .*Relever maintenant/);
+  });
+
+  it("sans aucun relevé, l'état de l'écran nomme le bouton, qui fait le premier", () => {
+    render(<EcranCockpit audience={null} monetisation={null} releverMaintenant={releve} />);
+    expect(screen.getByRole("button", { name: "Relever maintenant" })).toBeTruthy();
+    expect(texte()).toContain("Relever maintenant fait le premier.");
+    expect(texte()).not.toContain("pnpm releve");
+  });
+
+  it("en retard, aucun second bouton sous l'état de l'écran", () => {
+    const ecran: VueEcran = { ...VUE_ECRAN, etat: { etat: "en_retard", dernierReleve: "2026-12-14T06:00:00" } };
+    render(<EcranCockpit audience={VUE} monetisation={null} ecran={ecran} releverMaintenant={releve} />);
+    expect(screen.getAllByRole("button", { name: "Relever maintenant" })).toHaveLength(1);
+  });
+
+  it("en démonstration, jamais de bouton, même si une action est passée", () => {
+    render(
+      <EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} sante={VUE_SANTE} ecran={VUE_ECRAN} demonstration releverMaintenant={releve} />,
+    );
+    expect(screen.queryByRole("button", { name: "Relever maintenant" })).toBeNull();
   });
 });

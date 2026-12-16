@@ -3,7 +3,11 @@
 
 import { type Base, ouvrirBase } from "@/data/base";
 import { lireConfiguration } from "@/data/configuration";
+import { creerControleDesComptes } from "@/data/controle-des-comptes";
+import { creerControleDuRole } from "@/data/controle-du-role";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
+import { creerSourceAppPostgres } from "@/data/sources/app-postgres";
+import { connexionPostgres } from "@/data/sources/connexion-postgres";
 import { maintenantAParis } from "@/lib/horloge";
 import { type ServiceAudience, creerServiceAudience } from "./audience";
 import { type ServiceEvolution, creerServiceEvolution } from "./evolution";
@@ -12,7 +16,9 @@ import { type ServiceMonetisation, creerServiceMonetisation } from "./monetisati
 import { type ServiceEcran, creerServiceEcran } from "./etat-des-sources";
 import { reglagesDuMode, sourceDeLAppDuMode } from "./mode";
 import { type ServiceReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
+import { type ServiceReleveALaDemande, creerReleveALaDemande } from "./releve-a-la-demande";
 import { type ServiceSante, creerServiceSante } from "./sante";
+import { type ServiceVerification, creerServiceVerification } from "./verification";
 
 /** La graine du jeu fictif : la même graine rend toujours le même jeu. */
 const GRAINE_DU_JEU_FICTIF = 2026;
@@ -38,28 +44,58 @@ const RELEVE_QUOTIDIEN = { heurePrevue: "06:00", margeMinutes: 60 };
 /** La limite de taille de la base de l'app dans l'offre gratuite de Supabase : 500 Mo, comptés en mébioctets. */
 const LIMITE_BASE_OFFRE_GRATUITE_OCTETS = 500 * 1024 * 1024;
 
+/** La connexion à la vraie base de l'app (COCKPIT_APP_DB_URL), seulement en version personnelle ; sinon rien. */
+function connexionALApp() {
+  const { mode, appDbUrl } = lireConfiguration();
+  return mode === "personnel" && appDbUrl ? () => connexionPostgres(appDbUrl) : null;
+}
+
 /**
- * Le service du relevé. La démonstration ne lit que le jeu fictif ; jusqu'au lot 6, la version personnelle aussi. La
- * sauvegarde ne se lit que sur le VPS, au lot 9.
+ * Le service du relevé. La démonstration ne lit que le jeu fictif ; la version personnelle lit la vraie base de l'app
+ * (lot 6), ou la dit non branchée sans COCKPIT_APP_DB_URL. La sauvegarde ne se lit que sur le VPS, au lot 9.
  */
 export async function getServiceReleve(): Promise<ServiceReleve> {
+  const connexion = connexionALApp();
+  const app = sourceDeLAppDuMode(mode(), {
+    // Le même monde fictif que l'historique fictif : le relevé du jour prolonge l'historique sans saut.
+    fictive: () =>
+      creerSourceAppFictive({
+        graine: GRAINE_DU_JEU_FICTIF,
+        maintenant: maintenantAParis,
+        historique: JOURS_D_HISTORIQUE_FICTIF,
+      }),
+    ...(connexion ? { reelle: () => creerSourceAppPostgres({ connexion, maintenant: maintenantAParis }) } : {}),
+  });
   return creerServiceReleve({
     depot: (await ouvrir()).releves,
-    sources: [
-      // Le même monde fictif que l'historique fictif : le relevé du jour prolonge l'historique sans saut.
-      sourceDeLApp(
-        sourceDeLAppDuMode(mode(), {
-          fictive: () =>
-            creerSourceAppFictive({
-              graine: GRAINE_DU_JEU_FICTIF,
-              maintenant: maintenantAParis,
-              historique: JOURS_D_HISTORIQUE_FICTIF,
-            }),
-        }),
-      ),
-      sourceNonBranchee("sauvegarde"),
-    ],
+    sources: [app ? sourceDeLApp(app) : sourceNonBranchee("app"), sourceNonBranchee("sauvegarde")],
     maintenant: maintenantAParis,
+  });
+}
+
+let releveALaDemande: ServiceReleveALaDemande | undefined;
+
+/**
+ * « Relever maintenant » (lot 6) : un seul service pour le processus, qui fait attendre une seconde demande pendant
+ * un relevé. La démonstration refuse, sans construire le relevé.
+ */
+export async function getServiceReleveALaDemande(): Promise<ServiceReleveALaDemande> {
+  return (releveALaDemande ??= creerReleveALaDemande({
+    releve: getServiceReleve,
+    demonstration: reglagesDuMode(mode()).demonstration,
+  }));
+}
+
+/**
+ * Les vérifications du lot 6 (pnpm verifier:releve, pnpm verifier:role), sur la vraie base de l'app par le rôle du
+ * cockpit. Sans accès, ou en démonstration, elles disent la base non branchée.
+ */
+export async function getServiceVerification(): Promise<ServiceVerification> {
+  const connexion = connexionALApp();
+  return creerServiceVerification({
+    depot: (await ouvrir()).releves,
+    controleDesComptes: connexion ? creerControleDesComptes(connexion) : null,
+    controleDuRole: connexion ? creerControleDuRole(connexion) : null,
   });
 }
 

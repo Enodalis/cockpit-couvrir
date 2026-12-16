@@ -4,7 +4,27 @@
 > (`/ztp-flow` ou `/ztp-intent`) : ce dépôt n'accepte de changement que par ses commandes `/ztp-*`.
 > Ce texte décrit le besoin ; la story, son plan et sa migration appartiennent à `app-couvertures`.
 
-## Le besoin
+## La forme livrée (story s29 de `app-couvertures`, en production le 16/12/2026)
+
+La demande est servie sous une autre forme que les droits par colonne décrits plus bas, pour le même résultat :
+
+- **Le rôle `cockpit_lecture`**, sans mot de passe dans la migration (posé à la main par la propriétaire), limité à
+  deux connexions, avec `default_transaction_read_only = on` (une seconde ceinture : la barrière, ce sont les droits).
+- **Quinze vues dans un schéma dédié `cockpit`**, une par table de la liste, chacune limitée aux colonnes demandées :
+  `cockpit.users`, `cockpit.chevaux`, `cockpit.jetons_notifications`, `cockpit.envois_notifications`,
+  `cockpit.evaluations`, `cockpit.ecarts_au_conseil`, `cockpit.etat_porte`, `cockpit.couvertures`, `cockpit.liners`,
+  `cockpit.recommandations`, `cockpit.lieux`, `cockpit.erreurs_app`, `cockpit.meteo_receptions`, `cockpit.job`,
+  `cockpit.job_run_details`. Les vues lisent toutes les lignes ; le schéma `cockpit` n'est pas exposé par l'API.
+- **Le rôle ne lit que ces vues** (`usage` sur `cockpit`, `select` sur les quinze) : aucun droit sur `public`, `auth`,
+  `cron`, donc ni `auth.users.email` ni aucune autre colonne. S'y ajoute `pg_database_size(current_database())`.
+- **Risque résiduel, accepté côté app** : comme tout rôle de Supabase, il hérite de `PUBLIC` quelques écritures hors
+  des données de l'app (tables temporaires, gros objets, file de `pg_net`). Le lecteur du cockpit ouvre chaque relevé
+  dans une transaction `read only`, qui les refuse aussi.
+- **La connexion** : la chaîne du pooler de Supabase (mode session), dans `COCKPIT_APP_DB_URL`, sur le VPS seulement.
+
+Le lecteur du cockpit (`src/data/sources/`) ne lit donc que le schéma `cockpit`, jamais `public`, `auth` ni `cron`.
+
+## Le besoin (la demande d'origine)
 
 Le cockpit (dépôt `cockpit-couvrir`) relève chaque jour des **comptes agrégés** sur la base Supabase de l'app :
 audience, monétisation, santé technique. Il lui faut un rôle Postgres **dédié, en lecture seule**, qui ne lit que

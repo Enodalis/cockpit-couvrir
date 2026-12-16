@@ -1,17 +1,17 @@
 // Couche service : le mode du cockpit (lot 10). La démonstration ne lit que le jeu fictif, sur une base fixe remplie une
-// fois : ni relevé en retard, ni relevé à la demande. La version personnelle lit la vraie base de l'app dès le lot 6 ;
-// d'ici là, elle garde le jeu fictif.
+// fois : ni relevé en retard, ni relevé à la demande. La version personnelle lit la vraie base de l'app (lot 6) ; sans
+// accès configuré, sa source n'est pas branchée : jamais le jeu fictif, qu'on prendrait pour de vrais chiffres.
 
 import type { ModeDuCockpit } from "@/data/configuration";
 
 export type { ModeDuCockpit };
 
 /**
- * La source de l'app selon le mode. Les fabriques ne sont appelées qu'au besoin : la démonstration ne construit
- * jamais la vraie source.
+ * La source de l'app selon le mode, ou rien quand elle n'est pas branchée. Les fabriques ne sont appelées qu'au besoin :
+ * la démonstration ne construit jamais la vraie source, la version personnelle jamais le jeu fictif.
  */
-export function sourceDeLAppDuMode<S>(mode: ModeDuCockpit, fabriques: { fictive: () => S; reelle?: () => S }): S {
-  if (mode === "personnel" && fabriques.reelle) return fabriques.reelle();
+export function sourceDeLAppDuMode<S>(mode: ModeDuCockpit, fabriques: { fictive: () => S; reelle?: () => S }): S | null {
+  if (mode === "personnel") return fabriques.reelle ? fabriques.reelle() : null;
   return fabriques.fictive();
 }
 
