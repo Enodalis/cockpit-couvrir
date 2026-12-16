@@ -27,10 +27,13 @@ export function Legende({
   series,
   enAvant = null,
   surSurvol,
+  sansCouleur = [],
 }: {
   series: SerieDeLegende[];
   enAvant?: string | null;
   surSurvol?: (cle: string | null) => void;
+  /** Des noms écrits sans carré : une série qui garde sa place sans rien tracer (un store non branché, lot 7). */
+  sansCouleur?: string[];
 }) {
   return (
     <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-brume" aria-hidden="true">
@@ -48,6 +51,9 @@ export function Legende({
           <span className={cn("size-2.5 rounded-xs", CARRES[s.couleur])} />
           {s.nom}
         </li>
+      ))}
+      {sansCouleur.map((nom) => (
+        <li key={nom}>{nom}</li>
       ))}
     </ul>
   );

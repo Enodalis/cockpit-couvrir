@@ -113,21 +113,40 @@ les rejouent sur une base PGlite fictive, aux droits du rôle, sans jamais touch
 
 ## Lot 7 · Brancher l'App Store
 
-Prérequis : une clé API App Store Connect, créée par moi. Le relevé lit les installations, la conversion de la
-fiche (vues, puis installations) et les plantages iOS. Le taux d'inscription s'affiche. Google Play apparaît
-« non branché ».
+Prérequis : une clé API App Store Connect d'équipe, créée par moi, et une demande de rapports d'analyse continue
+(ONGOING) faite une fois par `pnpm appstore:demander` (une écriture dans App Store Connect, jamais dans l'app ; elle
+demande le rôle Admin, la lecture quotidienne seulement « Sales and Reports »). Le relevé lit les rapports d'analyse
+d'Apple : les vues de la fiche, les premiers téléchargements (les « installations ») et les plantages iOS, jour par
+jour ; il relit les cinq derniers jours à chaque passage, car Apple les corrige, et garde lui-même l'historique (Apple
+efface ses rapports au bout de 35 jours). Le taux d'inscription s'affiche, « approché ». Google Play apparaît « non
+branché ». La démonstration ne construit jamais la vraie source.
 
-Écrans à designer : installations et conversion par magasin ; un magasin non branché.
+Écrans à designer : installations et conversion par store ; un store non branché. Maquette validée :
+`docs/designs/lot-7.html`. Un groupe « Stores » (un tableau par store, un graphique des installations par jour où les
+stores s'additionnent) entre Comptes et Inscriptions ; le taux d'inscription à côté des nouveaux utilisateurs ; un
+groupe « Plantages » dans la santé technique. Les chiffres des stores sont des valeurs de la période, arrêtées au
+dernier jour publié. Un jour sans rapport d'Apple n'est jamais un zéro : « Aucun rapport ».
+
+Le premier critère se prouve sur la vraie source par la propriétaire : `pnpm verifier:appstore` (l'état et la forme de
+la lecture, jamais une clé ni une valeur).
 
 - [ ] Étant donné les rapports d'App Store Connect, quand le relevé tourne, alors je vois les installations iOS, les vues de la fiche, la conversion et les plantages.
-- [ ] Étant donné Google Play non branché, quand j'ouvre l'écran, alors sa place dit « non branché » au lieu d'afficher zéro.
-- [ ] Étant donné les installations et les comptes, quand j'ouvre l'écran, alors je vois le taux d'inscription avec la mention « approché ».
+- [x] Étant donné Google Play non branché, quand j'ouvre l'écran, alors sa place dit « non branché » au lieu d'afficher zéro.
+- [x] Étant donné les installations et les comptes, quand j'ouvre l'écran, alors je vois le taux d'inscription avec la mention « approché ».
+
+Le premier critère est écrit et testé sur des réponses fictives d'App Store Connect ; il reste décoché jusqu'à sa preuve
+sur la vraie source, par la propriétaire, une fois la demande de rapports faite (`pnpm appstore:demander`) et les
+premiers rapports publiés (1 à 2 jours) : `pnpm verifier:appstore` sort sans erreur, puis `pnpm releve`. Captures :
+`docs/designs/captures/lot-7-*.png`.
 
 ## Lot 8 · Brancher Google Play
 
 Prérequis : l'app est publique sur Google Play ; un compte de service Google Cloud relié à la Play Console, créé
 par moi. Le relevé lit les installations et la conversion de la fiche dans l'export de la Play Console, les
-plantages et les blocages dans son API de suivi de qualité.
+plantages et les blocages dans son API de suivi de qualité. Il reprend le bloc par store du lot 7
+(`docs/designs/lot-7.html`, « Au lot 8 ») : Google Play prend sa rangée, une rangée « Ensemble » s'ajoute, le
+graphique des installations cumule les deux stores (App Store `serie-1`, Google Play `serie-2`), le taux
+d'inscription compte les deux.
 
 - [ ] Étant donné l'export de la Play Console, quand le relevé tourne, alors je vois les installations Android, les vues de la fiche et la conversion, à côté de celles de l'App Store.
 - [ ] Étant donné l'API de suivi de qualité, quand le relevé tourne, alors je vois les plantages et les blocages Android.
@@ -185,3 +204,23 @@ La démonstration est une base fixe : après la fusion, la base Turso est vidée
 - [x] Étant donné la souris sur une carte de chiffre, une ligne de tableau, une barre ou un segment du sélecteur, quand je la survole, alors l'élément réagit sans bouger ; ce qui s'atteint au clavier réagit pareil au focus ; aucune information n'est donnée par le survol seul.
 - [x] Étant donné des erreurs Android et aucune erreur iOS, quand j'ouvre le bloc, alors Android garde sa couleur (`serie-2`) dans chaque graphique ; un grammage a le même pas de la rampe dans les trois graphiques de grammages ; et chaque sorte de manque garde sa couleur de série, quel que soit son nombre.
 - [x] Étant donné la base du cockpit, quand le relevé tourne, alors elle garde des nombres de comptes créés par jour, jamais un compte.
+
+## Lot 12 · Trois sections et un menu
+
+Décidé le 16/12/2026 sur la maquette du lot 7 (`docs/designs/lot-7.html`, section 6) : après le lot 7, l'écran unique
+mesure environ 6 800 px sur PC et 11 500 px au téléphone. Le cockpit passe à trois sections, une adresse chacune :
+**Téléchargements** (`/telechargements` : les stores, puis les inscriptions), **Dans l'app** (`/app` : comptes,
+notifications, monétisation), **Monitoring** (`/monitoring` : la santé technique, plantages compris). `/` mène à la
+première ; `?periode=` se garde d'une section à l'autre. Sur PC, un menu latéral (shadcn `Sidebar`) ; sur le téléphone,
+la barre d'onglets du design system, en libellés. Chaque section garde l'en-tête (date du dernier relevé, mention de
+démonstration ou « Relever maintenant », état de l'écran) ; le sélecteur de période n'est que là où une évolution en
+dépend (pas sur Monitoring). Une section qu'une source en échec nourrit le dit dans le menu, en mots. Livré après le
+lot 7, avant le lot 8.
+
+Écrans à designer : le menu sur PC et sur le téléphone, ses états (section active, source en échec), d'après la
+variante validée de la maquette du lot 7 ; ses ajouts entrent dans `docs/design-system.md` dans ce lot.
+
+- [ ] Étant donné le cockpit, quand j'ouvre `/telechargements`, `/app` ou `/monitoring`, alors je vois la section et son en-tête, et `/` mène à Téléchargements.
+- [ ] Étant donné l'App Store en échec, quand j'ouvre « Dans l'app », alors l'état de l'écran le dit en tête, et le menu dit « App Store en échec » sur Téléchargements et sur Monitoring.
+- [ ] Étant donné 7 jours choisis, quand je passe d'une section à l'autre, alors la période reste 7 jours.
+- [ ] Étant donné le téléphone (360 px), quand j'ouvre une section, alors la barre d'onglets reste en bas, sans défilement horizontal.

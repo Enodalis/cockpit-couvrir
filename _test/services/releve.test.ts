@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
 import { type SourceDuReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "@/services/releve";
+import type { SourceAppStore } from "@/data/sources/app-store";
+import { sourceDeLAppStore } from "@/services/stores";
 import { MAINTENANT, cheval, compte, couverture, erreur, lignesVides } from "../fixtures/lignes-app";
 
 const sourceFactice: SourceApp = {
@@ -89,5 +91,33 @@ describe("le relevé", () => {
     const bavarde: SourceApp = { nom: "app", lire: async () => Promise.reject(new Error("x".repeat(500))) };
     const reponse = await creerServiceReleve({ depot, sources: [sourceDeLApp(bavarde)], maintenant: () => MAINTENANT }).relever();
     expect(reponse.sources[0]).toEqual({ nom: "app", etat: "en échec", message: "x".repeat(200) });
+  });
+  it("étant donné l'App Store en échec, relève la base de l'app et enregistre l'échec de l'App Store (lot 7)", async () => {
+    const depot = creerDepotEnMemoire();
+    const appStoreEnPanne: SourceAppStore = { nom: "app_store", lire: async () => Promise.reject(new Error("App Store Connect a répondu 503.")) };
+    const reponse = await creerServiceReleve({
+      depot,
+      sources: [sourceDeLApp(sourceFactice), sourceDeLAppStore(appStoreEnPanne, depot), sourceNonBranchee("google_play")],
+      maintenant: () => MAINTENANT,
+    }).relever();
+    expect(reponse.sources).toEqual([
+      { nom: "app", etat: "relevée" },
+      { nom: "app_store", etat: "en échec", message: "App Store Connect a répondu 503." },
+      { nom: "google_play", etat: "non branchée" },
+    ]);
+    expect((await depot.dernier())?.audience.utilisateurs).toBe(2);
+  });
+
+  it("réunit dans un relevé les jours de deux stores, sans que l'un efface l'autre (lot 8)", async () => {
+    const depot = creerDepotEnMemoire();
+    const store = (nom: "app_store" | "google_play", n: number): SourceDuReleve => ({
+      nom,
+      relever: async () => ({ stores: { [nom]: { jours: [{ jour: "2026-12-13", vuesFiche: 4 * n, telechargements: n, telechargementsDepuisLaFiche: n }], plantages: [] } } }),
+    });
+    await creerServiceReleve({ depot, sources: [store("app_store", 3), store("google_play", 2)], maintenant: () => MAINTENANT }).relever();
+    expect((await depot.historiqueStores("2026-12-01")).jours.map((j) => [j.store, j.telechargements])).toEqual([
+      ["app_store", 3],
+      ["google_play", 2],
+    ]);
   });
 });

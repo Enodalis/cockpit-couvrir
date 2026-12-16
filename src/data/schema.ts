@@ -118,6 +118,28 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, jour)
      )`,
   ],
+  // 7 · lot 7 : les jours publiés par les stores, recopiés à chaque relevé (le store corrige ses derniers jours et
+  // efface ses rapports au bout de 35 jours), et leurs plantages par version. Des comptes par jour, jamais un
+  // utilisateur ; un jour non publié n'a pas de ligne.
+  [
+    `CREATE TABLE stores_par_jour (
+       releve_id                    INTEGER NOT NULL REFERENCES releves (id),
+       store                        TEXT    NOT NULL,
+       jour                         TEXT    NOT NULL,
+       vues_fiche                   INTEGER NOT NULL,
+       telechargements              INTEGER NOT NULL,
+       telechargements_depuis_fiche INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, store, jour)
+     )`,
+    `CREATE TABLE plantages_par_jour (
+       releve_id INTEGER NOT NULL REFERENCES releves (id),
+       store     TEXT    NOT NULL,
+       jour      TEXT    NOT NULL,
+       version   TEXT    NOT NULL,
+       plantages INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, store, jour, version)
+     )`,
+  ],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

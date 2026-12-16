@@ -1,7 +1,7 @@
 // Couche service : l'état de chaque source et l'état de l'écran (lot 5).
 import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
-import { creerServiceEcran, etatDeLEcran, etatDeSource } from "@/services/etat-des-sources";
+import { SOURCES, creerServiceEcran, etatDeLEcran, etatDeSource } from "@/services/etat-des-sources";
 import { avecAudience } from "../fixtures/releve";
 
 const AUDIENCE = { utilisateurs: 1, utilisateursActifs: 0, chevaux: 0, utilisateursNotifsActives: 0, notificationsEnvoyees: 0 };
@@ -170,6 +170,8 @@ describe("la vue de l'écran", () => {
       etat: { etat: "source_en_echec", source: "app", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00", autresAJour: false },
       sources: {
         app: { etat: "en_echec", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00" },
+        app_store: null,
+        google_play: null,
         sauvegarde: { etat: "non_branchee" },
       },
     });
@@ -177,6 +179,22 @@ describe("la vue de l'écran", () => {
 
   it("dit qu'aucun relevé n'a été fait sur une base vide", async () => {
     const vue = await creerServiceEcran(creerDepotEnMemoire(), { maintenant: () => "2026-12-15T09:00:00", ...REGLAGES }).lire();
-    expect(vue).toEqual({ dernierReleve: null, etat: { etat: "aucun_releve" }, sources: { app: null, sauvegarde: null } });
+    expect(vue).toEqual({
+      dernierReleve: null,
+      etat: { etat: "aucun_releve" },
+      sources: { app: null, app_store: null, google_play: null, sauvegarde: null },
+    });
+  });
+  it("dit les sources dans l'ordre : la base de l'app, l'App Store, Google Play, la sauvegarde (lot 7)", () => {
+    expect(SOURCES).toEqual(["app", "app_store", "google_play", "sauvegarde"]);
+    const echec = { etat: "en_echec" as const, depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00" };
+    expect(
+      etatDeLEcran({
+        dernierReleve: "2026-12-15T06:00:00",
+        sources: { app: { etat: "a_jour" }, app_store: echec, google_play: { etat: "non_branchee" }, sauvegarde: echec },
+        maintenant: "2026-12-15T09:00:00",
+        ...REGLAGES,
+      }),
+    ).toEqual({ etat: "source_en_echec", source: "app_store", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00", autresAJour: true });
   });
 });

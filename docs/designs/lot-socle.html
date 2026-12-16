@@ -253,7 +253,7 @@ const survol = c => c.insertAdjacentHTML('beforeend', '<p class="mention-survol"
 })();
 
 (function installations() {
-  const c = carteGraph('Installations par jour', 'Par magasin, sur 14 jours');
+  const c = carteGraph('Installations par jour', 'Par store, sur 14 jours');
   c.insertAdjacentHTML('beforeend', `<div class="legende"><span style="--c:var(--serie-1)">App Store</span><span style="--c:var(--serie-2)">Google Play</span></div>`);
   const W=520, H=180, gx=28, gb=24, gr=88, max=10;
   const s=el('svg',{viewBox:`0 0 ${W} ${H}`},zone(c));

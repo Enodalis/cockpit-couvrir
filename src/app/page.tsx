@@ -6,6 +6,7 @@ import {
   getServiceEvolution,
   getServiceMonetisation,
   getServiceSante,
+  getServiceStores,
   getReglagesDuMode,
 } from "@/services/container";
 
@@ -15,12 +16,13 @@ export const dynamic = "force-dynamic";
 /** La période des évolutions se lit dans l'adresse (`?periode=7`) ; le service la vérifie (30 jours par défaut). */
 export default async function Page({ searchParams }: { searchParams: Promise<{ periode?: string | string[] }> }) {
   const { periode } = await searchParams;
-  const [audience, monetisation, evolution, sante, ecran] = await Promise.all([
+  const [audience, monetisation, evolution, sante, ecran, stores] = await Promise.all([
     getServiceAudience().then((s) => s.lire()),
     getServiceMonetisation().then((s) => s.lire()),
     getServiceEvolution().then((s) => s.lire(periode)),
     getServiceSante().then((s) => s.lire()),
     getServiceEcran().then((s) => s.lire()),
+    getServiceStores().then((s) => s.lire(periode)),
   ]);
   const { demonstration } = getReglagesDuMode();
   return (
@@ -30,6 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       evolution={evolution}
       sante={sante}
       ecran={ecran}
+      stores={stores}
       demonstration={demonstration}
       // « Relever maintenant » (lot 6) : la version personnelle seulement.
       releverMaintenant={demonstration ? undefined : releverMaintenant}

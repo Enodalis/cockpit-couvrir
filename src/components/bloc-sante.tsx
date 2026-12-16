@@ -3,6 +3,7 @@ import { dateEtHeure, entier, jourCourt, megaoctets, pourcentage } from "@/compo
 import { GraphiqueBarres } from "@/components/graphique-barres";
 import { GraphiqueParJour } from "@/components/graphique-par-jour";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
+import { GroupePlantages } from "@/components/groupe-stores";
 import {
   COULEURS_DES_MOTIFS_METEO,
   COULEURS_DES_PLATEFORMES,
@@ -13,8 +14,10 @@ import {
 } from "@/components/libelles";
 import { incidentDe, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
 import { TableauTaches } from "@/components/tableau-taches";
+import type { EtatsDesStores } from "@/components/tableau-stores";
 import type { EtatDeSourceVu } from "@/services/etat-des-sources";
 import type { VueSante } from "@/services/sante";
+import type { VueStores } from "@/services/stores";
 
 type Props = {
   sante: VueSante | null;
@@ -22,6 +25,9 @@ type Props = {
   app: EtatDeSourceVu | null;
   /** L'état de la sauvegarde : branchée au lot 9. */
   sauvegarde: EtatDeSourceVu | null;
+  /** Les stores (lot 7), pour les plantages, et l'état de chacun. */
+  stores?: VueStores | null;
+  etatsDesStores?: EtatsDesStores;
 };
 
 const TITRE = (
@@ -76,7 +82,7 @@ function PasEncoreReleve({ depuis }: { depuis: string }) {
  * (comptées à part : ce sont deux sources), les tâches planifiées, la base et sa sauvegarde. Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la
  * date de ses valeurs.
  */
-export function BlocSante({ sante, app }: Props) {
+export function BlocSante({ sante, app, stores = null, etatsDesStores = {} }: Props) {
   if (!sante) return app?.etat === "pas_encore_relevee" ? <PasEncoreReleve depuis={app.depuis} /> : null;
 
   const { carte: note, graphique: noteGraphique } = notesDe(incidentDe(app));
@@ -183,6 +189,8 @@ export function BlocSante({ sante, app }: Props) {
           series={series}
         />
       </div>
+
+      {stores ? <GroupePlantages vue={stores} etats={etatsDesStores} /> : null}
 
       <GroupeDeChiffres titre="Tâches planifiées">
         <Chiffre

@@ -6,8 +6,8 @@ import type { OrigineDErreur, PlateformeDErreur, StatutDeReception } from "./sou
 
 export type { OrigineDErreur, PlateformeDErreur };
 
-/** Une source du relevé. */
-export type NomDeSource = "app" | "sauvegarde";
+/** Une source du relevé : la base de l'app, les stores (lots 7 et 8), la sauvegarde (lot 9). */
+export type NomDeSource = "app" | "app_store" | "google_play" | "sauvegarde";
 
 /** Ce qu'il est advenu d'une source à un relevé. */
 export type EtatDeReleve = "relevee" | "non_branchee" | "en_echec";

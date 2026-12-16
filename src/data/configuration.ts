@@ -4,12 +4,34 @@
 //
 // Lot 6 : l'adresse de la base de l'app (le pooler de Supabase, rôle `cockpit_lecture`) se lit dans
 // COCKPIT_APP_DB_URL, sans valeur par défaut. Absente, la source de l'app n'est pas branchée.
+//
+// Lot 7 : l'accès à App Store Connect se lit dans quatre variables, toutes nécessaires (ASC_ISSUER_ID, ASC_KEY_ID,
+// ASC_PRIVATE_KEY_PATH, ASC_APP_ID). Il en manque une : l'App Store n'est pas branché. Le fichier de la clé (.p8) n'est
+// lu qu'au moment de signer, par le lecteur.
 
 export type ModeDuCockpit = "demonstration" | "personnel";
 
-export type Configuration = { mode: ModeDuCockpit; appDbUrl: string | null };
+/** L'accès à App Store Connect : la clé d'équipe (émetteur, identifiant, chemin du fichier .p8) et l'app. */
+export type AccesAppStore = { issuerId: string; keyId: string; cheminCle: string; appId: string };
+
+export type Configuration = { mode: ModeDuCockpit; appDbUrl: string | null; appStore: AccesAppStore | null };
+
+/** Une variable renseignée, ou rien. */
+const valeur = (texte: string | undefined) => (texte?.trim() ? texte.trim() : null);
+
+function lireAccesAppStore(env: Record<string, string | undefined>): AccesAppStore | null {
+  const issuerId = valeur(env.ASC_ISSUER_ID);
+  const keyId = valeur(env.ASC_KEY_ID);
+  const cheminCle = valeur(env.ASC_PRIVATE_KEY_PATH);
+  const appId = valeur(env.ASC_APP_ID);
+  return issuerId && keyId && cheminCle && appId ? { issuerId, keyId, cheminCle, appId } : null;
+}
 
 export function lireConfiguration(env: Record<string, string | undefined> = process.env): Configuration {
   const appDbUrl = env.COCKPIT_APP_DB_URL?.trim() ? env.COCKPIT_APP_DB_URL : null;
-  return { mode: env.COCKPIT_MODE === "personnel" ? "personnel" : "demonstration", appDbUrl };
+  return {
+    mode: env.COCKPIT_MODE === "personnel" ? "personnel" : "demonstration",
+    appDbUrl,
+    appStore: lireAccesAppStore(env),
+  };
 }

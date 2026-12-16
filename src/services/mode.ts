@@ -7,13 +7,17 @@ import type { ModeDuCockpit } from "@/data/configuration";
 export type { ModeDuCockpit };
 
 /**
- * La source de l'app selon le mode, ou rien quand elle n'est pas branchée. Les fabriques ne sont appelées qu'au besoin :
- * la démonstration ne construit jamais la vraie source, la version personnelle jamais le jeu fictif.
+ * Une source selon le mode, ou rien quand elle n'est pas branchée. Les fabriques ne sont appelées qu'au besoin : la
+ * démonstration ne construit jamais la vraie source, la version personnelle jamais le jeu fictif. La même règle vaut
+ * pour la base de l'app (lot 6) et pour les stores (lot 7).
  */
-export function sourceDeLAppDuMode<S>(mode: ModeDuCockpit, fabriques: { fictive: () => S; reelle?: () => S }): S | null {
+export function sourceDuMode<S>(mode: ModeDuCockpit, fabriques: { fictive: () => S; reelle?: () => S }): S | null {
   if (mode === "personnel") return fabriques.reelle ? fabriques.reelle() : null;
   return fabriques.fictive();
 }
+
+/** La source de l'app selon le mode (lot 6) : la règle commune à toutes les sources. */
+export const sourceDeLAppDuMode = sourceDuMode;
 
 /** Ce que le mode change à l'écran : la mention de démonstration, et la base fixe (jamais de relevé en retard). */
 export function reglagesDuMode(mode: ModeDuCockpit): { demonstration: boolean; baseFixe: boolean } {

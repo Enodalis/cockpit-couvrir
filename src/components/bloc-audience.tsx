@@ -2,10 +2,13 @@ import { Chiffre, evolutionDe } from "@/components/chiffre";
 import { entier, pourcentage, uneDecimale } from "@/components/format";
 import { GraphiqueCourbes } from "@/components/graphique-courbes";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
+import { CarteTauxDInscription, GroupeStores } from "@/components/groupe-stores";
 import { type Incident, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
 import { SurTitre } from "@/components/sur-titre";
+import type { EtatsDesStores } from "@/components/tableau-stores";
 import type { VueAudience } from "@/services/audience";
 import type { VueEvolution } from "@/services/evolution";
+import type { VueStores } from "@/services/stores";
 
 const TITRE = (
   <h2 id="bloc-audience" className="mt-8 mb-3 font-heading text-lg font-semibold tracking-tight text-foin">
@@ -57,19 +60,24 @@ function NouveauxUtilisateurs({ evolution, note }: { evolution: VueEvolution; no
 /**
  * Le bloc Audience et conversion (lot 1), d'après docs/designs/lot-1.html ; l'évolution de chaque chiffre (lot 4) ;
  * la note d'incident quand la base de l'app est en échec, et ses cartes sans valeur quand elle n'a jamais répondu
- * (lot 5).
+ * (lot 5) ; les stores entre Comptes et Inscriptions, et le taux d'inscription à côté des nouveaux utilisateurs (lot 7).
  */
 export function BlocAudience({
   audience,
   evolution,
   incident,
   jamaisReleveeDepuis,
+  stores = null,
+  etatsDesStores = {},
 }: {
   audience: VueAudience | null;
   evolution?: VueEvolution | null;
   incident?: Incident | null;
   /** La base de l'app n'a jamais répondu : depuis quand. */
   jamaisReleveeDepuis?: string | null;
+  /** Les stores (lot 7) et l'état de chacun. */
+  stores?: VueStores | null;
+  etatsDesStores?: EtatsDesStores;
 }) {
   if (!audience) return jamaisReleveeDepuis ? <AudiencePasEncoreRelevee depuis={jamaisReleveeDepuis} /> : null;
   const { utilisateurs, utilisateursActifs, chevaux, notificationsActivees } = audience;
@@ -129,9 +137,11 @@ export function BlocAudience({
           note={note}
         />
       </GroupeDeChiffres>
-      {evolution ? (
+      {stores ? <GroupeStores vue={stores} etats={etatsDesStores} /> : null}
+      {evolution || stores ? (
         <GroupeDeChiffres titre="Inscriptions">
-          <NouveauxUtilisateurs evolution={evolution} note={note} />
+          {evolution ? <NouveauxUtilisateurs evolution={evolution} note={note} /> : null}
+          {stores ? <CarteTauxDInscription vue={stores} etats={etatsDesStores} /> : null}
         </GroupeDeChiffres>
       ) : null}
       <GroupeDeChiffres titre="Notifications">

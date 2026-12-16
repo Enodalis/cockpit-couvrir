@@ -60,11 +60,14 @@ describe("pnpm releve, de bout en bout", () => {
     const tsx = path.join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
     const { stdout } = await promisify(execFile)(process.execPath, [tsx, "src/cli/releve.ts"], {
       // Jamais la vraie base de l’app : le jeu fictif, quel que soit l’environnement de la machine.
-      env: { ...process.env, COCKPIT_DB_URL: url, COCKPIT_MODE: "demonstration", COCKPIT_APP_DB_URL: "" },
+      env: { ...process.env, COCKPIT_DB_URL: url, COCKPIT_MODE: "demonstration", COCKPIT_APP_DB_URL: "", ASC_ISSUER_ID: "" },
     });
     const reponse = JSON.parse(stdout);
+    // Lot 7 : l'App Store fictif est relevé ; Google Play attend le lot 8.
     expect(reponse.sources).toEqual([
       { nom: "app", etat: "relevée" },
+      { nom: "app_store", etat: "relevée" },
+      { nom: "google_play", etat: "non branchée" },
       { nom: "sauvegarde", etat: "non branchée" },
     ]);
     expect(reponse.faitLe).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);

@@ -80,7 +80,10 @@ export function creerServiceReleve({ depot, sources, maintenant }: DependancesDu
         etat: i.etat,
         message: i.etat === "en_echec" ? i.message : null,
       }));
-      await depot.enregistrer(faitLe, Object.assign({ etats }, ...issues.map((i) => i.partie)));
+      // Les stores se réunissent : chacun apporte les siens, sans effacer ceux d'un autre (lots 7 et 8).
+      const stores = Object.assign({}, ...issues.map((i) => (i.partie as PartieDuReleve).stores ?? {}));
+      const contenu: ContenuDuReleve = Object.assign({ etats }, ...issues.map((i) => i.partie));
+      await depot.enregistrer(faitLe, Object.keys(stores).length > 0 ? { ...contenu, stores } : contenu);
 
       return {
         faitLe,
