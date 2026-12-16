@@ -30,3 +30,6 @@ pnpm-debug.log*
 
 # Worktrees des sous-agents
 .claude/worktrees/
+
+# Lien local vers le projet Vercel
+.vercel
