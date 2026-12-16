@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 6 · Brancher la base de l'app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md) — aucun jeton ajouté */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --foin:#EDE4D2; --brume:#96A3AF;
+    --serie-1:#4A7FB8; --serie-2:#E6C85A; --serie-3:#D9614A; --serie-4:#9CC8E6;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .statut { display:inline-block; margin-left:8px; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); font-weight:500; }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:960px; }
+  .composants code, ul.notes code { color:var(--foin); font-size:13px; }
+  ul.notes { margin:8px 0 0 18px; color:var(--brume); font-size:14px; max-width:960px; }
+  ul.notes li { margin-bottom:4px; }
+
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .cadre .explication { font-size:14px; color:var(--brume); padding:12px 16px 16px; border-top:1px dashed var(--nuit-trait); }
+
+  /* En-tête de l'écran (lot 1, revu au lot 10), avec « Relever maintenant » */
+  .entete { display:flex; justify-content:space-between; align-items:flex-end; gap:12px 16px; flex-wrap:wrap; }
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .releve { display:flex; flex-direction:column; align-items:flex-end; }
+  .releve .rangee { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px 16px; }
+  .date-releve { font-size:14px; color:var(--brume); }
+  .date-releve b, .historique b, .note b, .retour b { color:var(--foin); font-weight:400; }
+  .cadre-tel .releve { align-items:flex-start; width:100%; }
+  .cadre-tel .releve .rangee { flex-direction:column; align-items:flex-start; gap:12px; }
+
+  /* Button, variante calme (design system « Button ») — shadcn Button */
+  .bouton-calme { height:44px; padding:0 16px; display:inline-grid; place-items:center; border:1px solid var(--nuit-trait); border-radius:8px; background:var(--nuit-carte); color:var(--foin); font:600 16px Archivo; letter-spacing:-0.02em; white-space:nowrap; position:relative; }
+  .bouton-calme.en-cours { opacity:0.4; }
+  .bouton-plein { height:52px; padding:0 20px; display:inline-grid; place-items:center; border-radius:8px; background:var(--foin); color:var(--nuit); font:600 16px Archivo; letter-spacing:-0.02em; white-space:nowrap; }
+  /* La ligne sous le bouton : la raison de l'attente (brume), le retour du geste (brume, l'heure en foin), l'échec (foin) */
+  .retour { font-size:14px; color:var(--brume); margin-top:8px; text-align:right; position:relative; }
+  .retour.echec { color:var(--foin); }
+  .cadre-tel .retour { text-align:left; }
+
+  /* Sélecteur de période — shadcn ToggleGroup (lot 10) */
+  .periode { margin-top:24px; display:flex; flex-direction:column; align-items:flex-end; }
+  .periode .rangee { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:4px 12px; }
+  .periode .libelle-groupe { font-size:14px; color:var(--brume); }
+  .segments { display:flex; gap:4px; }
+  .segment { min-height:44px; padding:0 12px; display:grid; place-items:center; font-size:14px; font-weight:500; color:var(--brume); border:1px solid transparent; border-radius:8px; white-space:nowrap; }
+  .segment.actif { color:var(--foin); background:var(--nuit-haute); border-color:var(--nuit-trait); }
+
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+  .suite { font-size:14px; color:var(--brume); margin-top:16px; }
+
+  /* Chiffre — shadcn Card, avec son tracé (lot 4) */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; position:relative; }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .ligne-valeur { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:8px; }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+  .chiffre .absent { font-size:16px; font-weight:500; color:var(--brume); margin-top:12px; }
+  .chiffre .note { font-size:14px; line-height:1.35; color:var(--brume); margin-top:auto; padding-top:8px; }
+  .trace { display:block; flex:none; width:136px; height:40px; overflow:visible; }
+
+  /* EtatDegrade — shadcn Alert */
+  .etat-degrade { background:var(--nuit-haute); border-radius:10px; padding:12px 16px; margin-top:32px; position:relative; }
+  .etat-degrade .p1 { font-size:16px; color:var(--foin); }
+  .etat-degrade .p2 { font-size:14px; color:var(--brume); margin-top:4px; }
+  .etat-degrade .p2 b { color:var(--foin); font-weight:400; }
+
+  .etats { display:flex; flex-wrap:wrap; gap:32px; margin-top:24px; align-items:flex-start; }
+
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; position:relative; }
+  .annot::before { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; white-space:nowrap; z-index:1; text-transform:none; letter-spacing:normal; font-weight:400; font-family:Inter; }
+  .annot.dessous::before { top:auto; bottom:-22px; }
+  .annot.a-gauche::before { right:auto; left:6px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 6 · maquette validée</p>
+  <h1 class="planche">Brancher la base de l'app</h1>
+  <p class="texte-2" style="max-width:900px;margin-top:8px">Le seul écran du lot : <span class="fort">« Relever maintenant »</span>, qui relance le relevé de la
+  base de l'app depuis l'écran. Il n'existe que dans la <span class="fort">version personnelle</span> (<code class="fort">COCKPIT_MODE=personnel</code>) :
+  la démonstration est une base fixe, sans bouton (lot 10). Valeurs du jeu fictif ; relevé du matin le 16 déc. à 06:00, relevé à la demande à 14:32.
+  Les pointillés nomment le composant.</p>
+  <ul class="notes">
+    <li><b class="fort">Où</b> : dans l'en-tête, à droite de la date du dernier relevé, qu'il change ; sur le téléphone, sous la date. Le geste et ce qu'il change
+      sont côte à côte, et le bouton ne bouge jamais d'un état de l'écran à l'autre.</li>
+    <li><b class="fort">Quoi</b> : un <code>Button</code> <b class="fort">calme</b> (contour <code>nuit-trait</code>, libellé Archivo 600 16 <code>foin</code>, 44 de haut). L'écran sert à lire :
+      le relevé tourne seul chaque matin, le bouton est un recours, pas l'action principale.</li>
+    <li><b class="fort">Pendant le relevé</b> (règle « <code>Button</code> — en cours ») : le bouton garde sa place, sa taille et son libellé, passe à 0,4 et n'est plus pressable ;
+      la raison s'écrit 8 dessous, Inter 14 <code>brume</code> : « Relevé en cours : lecture de la base de l'app. » Au-delà de 10 secondes : « Toujours en cours. La base
+      de l'app répond lentement. » Le reste de l'écran ne bouge pas : les chiffres restent ceux du matin jusqu'au retour.</li>
+    <li><b class="fort">Après un relevé réussi</b> (règle « Retours après action ») : en ligne, sous le bouton, jamais en toast, avec le verbe du bouton : « Relevé à
+      <b class="fort">14:32</b> : les chiffres de l'app sont à jour. » La date de l'en-tête passe à 14:32 ; les cartes montrent leurs nouvelles valeurs et leur variation.</li>
+    <li><b class="fort">Après un échec de la base de l'app</b> : le relevé a tourné (l'en-tête dit 14:32) mais sans elle. Sous le bouton, en <code>foin</code> (un échec sous un bouton
+      reste en <code>foin</code>) : « Relevé à 14:32, sans la base de l'app. » L'état de l'écran du lot 5 dit le reste, sans changement : l'<code>EtatDegrade</code> « La base
+      de l'app n'a pas répondu. » et la note d'incident de chaque carte. Le message technique n'est jamais à l'écran (il est dans la réponse de <code>pnpm releve</code>).</li>
+    <li>La ligne sous le bouton reste tant que la page est ouverte ; elle s'efface à la pression suivante, remplacée par celle de l'attente.</li>
+  </ul>
+  <p class="composants">Composants : le bouton en shadcn <code>Button</code> (déjà dans <code>src/components/ui/</code>, variante calme, comme le zoom de la carte) ; la ligne sous le bouton
+  en paragraphe (texte seul, annoncé au lecteur d'écran par une région <code>aria-live="polite"</code>) ; date du relevé et sur-titres comme aux lots 1 et 10 ; sélecteur de période
+  en <code>ToggleGroup</code> ; chiffres en <code>Chiffre</code> (shadcn <code>Card</code>) ; états de l'écran en <code>EtatDegrade</code> (shadcn <code>Alert</code>). Aucun jeton ni composant ajouté.</p>
+
+  <h2 class="section">1 · Le bouton dans l'écran</h2>
+  <p class="texte-2" style="max-width:900px">Au repos, l'écran à jour. Seul l'en-tête change ; les blocs sont ceux des lots précédents (lot 11 compris).</p>
+  <div class="cadres" id="ecran"></div>
+
+  <h2 class="section">2 · Les quatre états, au PC</h2>
+  <p class="texte-2" style="max-width:900px">Au repos, pendant le relevé, après un relevé réussi, après un échec de la base de l'app. La première ligne de cartes montre ce qui change.</p>
+  <div class="cadres" id="etats-pc"></div>
+
+  <h2 class="section">3 · Les quatre états, au téléphone</h2>
+  <p class="texte-2" style="max-width:900px">Sous la date, aligné à gauche comme le titre ; la ligne de retour dessous. Le sélecteur reste à droite (lot 10).</p>
+  <div class="etats" id="etats-tel"></div>
+
+  <h2 class="section">4 · Avec les autres états <span class="statut">texte du design system à revoir</span></h2>
+  <p class="texte-2" style="max-width:900px">Le bouton est le même dans tous les états de l'écran. Deux phrases du design system changent dans la version personnelle, parce que le geste
+  existe désormais : l'état « aucun relevé » nomme le bouton au lieu de <code class="fort">pnpm releve</code>, et l'état « relevé en retard » ne porte pas de second bouton sous son bloc
+  (le design system l'y prévoyait « quand il existe ») : le geste est déjà juste au-dessus. Un relevé qui n'a pas pu tourner du tout (base du cockpit injoignable) se dit sous le bouton.</p>
+  <div class="etats" id="autres"></div>
+
+  <h2 class="section">5 · Options écartées</h2>
+  <p class="texte-2" style="max-width:900px">Pour mémoire, au téléphone.</p>
+  <div class="etats" id="ecartees"></div>
+</div>
+
+<script>
+/* ---------- Jeu fictif : 30 relevés quotidiens jusqu'au 16 déc. ---------- */
+function hasard(graine) { let a = graine; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function serie(fin, pente, pas, graine) {
+  const h = hasard(graine), v = new Array(30); let marche = 0;
+  for (let i = 29; i >= 0; i--) { v[i] = Math.round(fin - pente * (29 - i) + marche); marche += (h() - .5) * 2 * pas; }
+  v[29] = fin; return v;
+}
+// Au matin du 16 déc. ; après le relevé de 14:32, le point du jour est remplacé (un jour compte une fois, avec son dernier relevé).
+const MATIN = { utilisateurs: serie(248, .65, .5, 1), actifs: serie(131, .3, 1.2, 2), chevaux: serie(391, .8, .6, 3) };
+const APRES = { utilisateurs: [...MATIN.utilisateurs.slice(0, 29), 249], actifs: [...MATIN.actifs.slice(0, 29), 133], chevaux: [...MATIN.chevaux.slice(0, 29), 393] };
+const CHIFFRES = {
+  utilisateurs: { libelle:'Utilisateurs', complement:'comptes créés' },
+  actifs: { libelle:'Utilisateurs actifs · approché', complement:'sur 30 jours' },
+  chevaux: { libelle:'Chevaux', complement: s => `${(s.chevaux[29] / s.utilisateurs[29]).toFixed(1).replace('.', ',')} par utilisateur` },
+};
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const n = document.createElementNS(SVGNS, t); for (const k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; };
+const montages = []; let compteur = 0;
+const signe = x => x > 0 ? '+' : x < 0 ? '−' : '';
+
+/** Le tracé du lot 4 : trait 2 brume, le dernier relevé en disque foin. */
+function trace(conteneur, valeurs) {
+  const W = 136, H = 40, bas = Math.min(...valeurs), haut = Math.max(...valeurs);
+  const ampli = Math.max(haut - bas, valeurs[29] * .1), min = (bas + haut) / 2 - ampli / 2;
+  const X = i => i * W / 29, Y = v => 4 + (H - 8) * (1 - (v - min) / ampli);
+  const s = el('svg', { class:'trace', viewBox:`0 0 ${W} ${H}`, 'aria-hidden':'true' }, conteneur);
+  el('path', { d: valeurs.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' '), fill:'none', style:'stroke:var(--brume)', 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }, s);
+  el('circle', { cx:X(29), cy:Y(valeurs[29]), r:3, style:'fill:var(--foin)' }, s);
+}
+
+/** Une carte de chiffre, sans tracé depuis le lot 11 (les courbes des comptes le portent) ; `incident` remplace la variation par la note du lot 5. */
+function carte(cle, S, { incident = '', annot = '' } = {}) {
+  const c = CHIFFRES[cle], v = S[cle], id = 'm' + (compteur++), d = v[29] - v[0];
+  const note = incident || `<b>${signe(d)}${Math.abs(d)}</b> en 30 jours`;
+  return `<div class="chiffre${annot ? ' annot' : ''}" ${annot ? `data-composant="${annot}"` : ''} id="${id}"><div class="libelle">${c.libelle}</div>
+    <div class="ligne-valeur"><div class="valeur">${v[29]}</div></div>
+    <div class="complement">${typeof c.complement === 'function' ? c.complement(S) : c.complement}</div><div class="note">${note}</div></div>`;
+}
+
+/* ---------- Les états du bouton ---------- */
+const INCIDENT = 'Valeur du 16 déc. à <b>06:00</b> · en échec depuis le 16 déc.';
+const ETATS = {
+  repos:    { titre:'Au repos', heure:'06:00', S:MATIN, retour:'' },
+  enCours:  { titre:'Pendant le relevé', heure:'06:00', S:MATIN, enCours:true, retour:'Relevé en cours : lecture de la base de l’app.' },
+  lent:     { titre:'Pendant le relevé · après 10 s', heure:'06:00', S:MATIN, enCours:true, retour:'Toujours en cours. La base de l’app répond lentement.' },
+  reussi:   { titre:'Après un relevé réussi', heure:'14:32', S:APRES, retour:'Relevé à <b>14:32</b> : les chiffres de l’app sont à jour.' },
+  echec:    { titre:'Après un échec de la base de l’app', heure:'14:32', S:MATIN, echec:true, retour:'Relevé à 14:32, sans la base de l’app.', incident:INCIDENT,
+              degrade:['La base de l’app n’a pas répondu.', 'Ses chiffres datent du 16 déc. à <b>06:00</b>.'] },
+  impossible: { titre:'Le relevé n’a pas pu tourner', heure:'06:00', S:MATIN, echec:true, retour:'Le relevé n’a pas pu tourner. Réessayez dans un moment.' },
+};
+
+const annot = (nom, classes = '') => nom ? ` annot ${classes}" data-composant="${nom}` : '';
+
+/** L'en-tête de la version personnelle : sur-titre, titre, date du dernier relevé, bouton et ligne de retour. */
+function entete(e, { annoter = false, date = true } = {}) {
+  const retour = e.retour ? `<p class="retour${e.echec ? ' echec' : ''}${annot(annoter ? 'ligne de retour · aria-live' : '', 'dessous')}" aria-live="polite">${e.retour}</p>` : '';
+  return `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div>
+    <div class="releve"><div class="rangee">${date ? `<p class="date-releve">Dernier relevé le 16 déc. à <b>${e.heure}</b></p>` : ''}
+      <span style="position:relative;display:inline-block;border-radius:8px" class="${annot(annoter ? (e.enCours ? 'Button · variante calme, en cours (0,4)' : 'Button · variante calme') : '')}"><span class="bouton-calme${e.enCours ? ' en-cours' : ''}" role="button" ${e.enCours ? 'aria-disabled="true"' : ''}>Relever maintenant</span></span></div>
+      ${retour}</div></div>`;
+}
+const degrade = e => e.degrade ? `<div class="etat-degrade"><div class="p1">${e.degrade[0]}</div><div class="p2">${e.degrade[1]}</div></div>` : '';
+const selecteur = () => `<div class="periode"><div class="rangee"><span class="libelle-groupe">Évolutions sur</span>
+  <div class="segments"><span class="segment">7 jours</span><span class="segment actif">30 jours</span><span class="segment">90 jours</span></div></div></div>`;
+const comptes = (l, e, a = '') => `<h2 class="bloc-titre">Audience et conversion</h2><p class="sur-titre groupe-titre premier">Comptes</p>
+  <p class="suite" style="margin:0 0 16px">… les courbes des comptes (lot 11), telles quelles${e.incident ? ', avec leur note' : ''} …</p>
+  <div class="grille ${l === 'pc' ? 'g3' : 'g1'}">${carte('utilisateurs', e.S, { incident: e.incident, annot: a })}${l === 'pc' ? carte('actifs', e.S, { incident: e.incident }) + carte('chevaux', e.S, { incident: e.incident }) : ''}</div>
+  <p class="suite">… le reste de l’écran, tel quel${e.incident ? ', chaque carte de l’app avec sa note' : ''} …</p>`;
+
+const cadre = (l, contenu, explication = '', titre = '') => `<div class="cadre cadre-${l}"><p class="sur-titre">${titre || (l === 'pc' ? 'PC · 1 120 px' : 'Téléphone · 360 px')}</p>
+  <div class="ecran">${contenu}</div>${explication ? `<p class="explication">${explication}</p>` : ''}</div>`;
+const titreCadre = (t, contenu, explication) => `<div><p class="sur-titre" style="margin-bottom:8px">${t}</p>${cadre('tel', contenu, explication)}</div>`;
+
+/* ---------- 1 · L'écran ---------- */
+['pc', 'tel'].forEach(l => document.getElementById('ecran').insertAdjacentHTML('beforeend',
+  cadre(l, `${entete(ETATS.repos, { annoter: l === 'pc' })}${selecteur()}${comptes(l, ETATS.repos, '')}`)));
+
+/* ---------- 2 · Au PC ---------- */
+const explications = {
+  repos: 'Le bouton à droite de la date qu’il change. Aucune ligne dessous.',
+  enCours: 'Opacité 0,4, plus pressable, même libellé, même place. La raison dessous, en brume. Les chiffres restent ceux de 06:00. Au-delà de 10 s, la phrase devient « Toujours en cours. La base de l’app répond lentement. ».',
+  reussi: 'La date passe à 14:32 ; les cartes montrent leurs nouvelles valeurs, et le point du jour des courbes est remplacé. Le retour en ligne, l’heure en foin.',
+  echec: 'Le relevé a tourné à 14:32, sans la base de l’app. La ligne sous le bouton en foin ; l’EtatDegrade et les notes d’incident sont ceux du lot 5. Le bouton est de nouveau pressable.',
+};
+['repos', 'enCours', 'reussi', 'echec'].forEach(k => document.getElementById('etats-pc').insertAdjacentHTML('beforeend',
+  cadre('pc', `${entete(ETATS[k], { annoter: k === 'enCours' || k === 'echec' })}${degrade(ETATS[k])}${selecteur()}${comptes('pc', ETATS[k])}`, explications[k], `PC · 1 120 px · ${ETATS[k].titre}`)));
+
+/* ---------- 3 · Au téléphone ---------- */
+['repos', 'enCours', 'reussi', 'echec'].forEach(k => document.getElementById('etats-tel').insertAdjacentHTML('beforeend',
+  titreCadre(ETATS[k].titre, `${entete(ETATS[k])}${degrade(ETATS[k])}${selecteur()}${comptes('tel', ETATS[k])}`)));
+
+/* ---------- 4 · Avec les autres états ---------- */
+const autres = document.getElementById('autres');
+autres.insertAdjacentHTML('beforeend', titreCadre('Aucun relevé',
+  `${entete(ETATS.repos, { date: false })}<div class="etat-degrade"><div class="p1">Aucun relevé pour l’instant.</div><div class="p2"><b>Relever maintenant</b> fait le premier.</div></div>`,
+  'Version personnelle, base du cockpit vide. Avant : « Lancez <b class="fort">pnpm releve</b> pour faire le premier. » (la commande reste, pour le VPS). Ni date, ni sélecteur, ni chiffre.'));
+autres.insertAdjacentHTML('beforeend', titreCadre('Relevé en retard',
+  `${entete({ ...ETATS.repos, heure:'06:00' }).replace('16 déc.', '15 déc.')}<div class="etat-degrade"><div class="p1">Le relevé du jour n’a pas tourné.</div><div class="p2">Dernier relevé le 15 déc. à <b>06:00</b>.</div></div>${selecteur()}`,
+  'Aucun second bouton sous le bloc : le geste est juste au-dessus, au même endroit que dans tous les états. Un relevé réussi fait disparaître le bloc.'));
+autres.insertAdjacentHTML('beforeend', titreCadre('Le relevé n’a pas pu tourner',
+  `${entete(ETATS.impossible)}${selecteur()}${comptes('tel', ETATS.impossible)}`,
+  'La base du cockpit est injoignable : rien n’a été écrit. La date et les chiffres ne changent pas ; la phrase, en foin, dit quoi faire. Elle s’efface à la pression suivante.'));
+autres.insertAdjacentHTML('beforeend', titreCadre('En démonstration',
+  `<div class="entete"><div><p class="sur-titre">Couvrir or not · démonstration</p><h1>Cockpit</h1></div></div>
+   <div style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px"><p class="date-releve"><b>Données fictives</b> : les chiffres sont générés.</p><p class="date-releve">Dernier relevé le 15 déc. à <b>06:00</b></p></div>${selecteur()}`,
+  'Sans changement (lot 10) : pas de bouton. Côté serveur, l’action refuse aussi de relever en démonstration, même appelée sans le bouton.'));
+
+/* ---------- 5 · Options écartées ---------- */
+const ecartees = document.getElementById('ecartees');
+ecartees.insertAdjacentHTML('beforeend', titreCadre('A · Dans la rangée du sélecteur',
+  `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div><p class="date-releve">Dernier relevé le 16 déc. à <b>06:00</b></p></div>
+   <div class="periode" style="align-items:stretch"><span class="bouton-calme" style="align-self:flex-start;margin-bottom:12px">Relever maintenant</span>
+   <div class="rangee"><span class="libelle-groupe">Évolutions sur</span><div class="segments"><span class="segment">7 jours</span><span class="segment actif">30 jours</span><span class="segment">90 jours</span></div></div></div>`,
+  'Le bouton s’éloigne de la date qu’il change, et se lit comme un réglage des évolutions, ce qu’il n’est pas.'));
+ecartees.insertAdjacentHTML('beforeend', titreCadre('B · Seulement sous « relevé en retard »',
+  `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div><p class="date-releve">Dernier relevé le 15 déc. à <b>06:00</b></p></div>
+   <div class="etat-degrade"><div class="p1">Le relevé du jour n’a pas tourné.</div><div class="p2">Dernier relevé le 15 déc. à <b>06:00</b>.</div></div>
+   <div style="margin-top:16px"><span class="bouton-calme">Relever maintenant</span></div>`,
+  'Le critère du lot veut le geste sur l’écran ouvert, à jour ou non : un relevé à 14:32, après une correction dans l’app, se fait aussi un jour à jour.'));
+ecartees.insertAdjacentHTML('beforeend', titreCadre('C · Bouton plein',
+  `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div>
+   <div class="releve" style="align-items:flex-start;width:100%"><p class="date-releve">Dernier relevé le 16 déc. à <b>06:00</b></p><span class="bouton-plein" style="margin-top:12px">Relever maintenant</span></div></div>${selecteur()}`,
+  'Le foin plein attire l’œil en permanence sur un écran fait pour lire, pour un geste rare : le relevé du matin tourne seul.'));
+
+montages.forEach(m => m());
+</script>
+</body>
+</html>

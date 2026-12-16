@@ -92,9 +92,13 @@ La date de la dernière sauvegarde ne se lit que sur le VPS : sa carte reste « 
 
 ## Lot 6 · Brancher la base de l'app
 
-Prérequis : le rôle en lecture seule du cockpit est créé dans la base de l'app (story du dépôt
-`app-couvertures`). Le relevé lit la vraie base.
-Le bouton « Relever maintenant » relance le relevé des données de l'app.
+Prérequis : le rôle en lecture seule du cockpit est créé dans la base de l'app (story s29 du dépôt
+`app-couvertures`, en production) : `cockpit_lecture`, qui ne lit que quinze vues du schéma `cockpit`, limitées aux
+colonnes demandées (`docs/demandes/lot-6-role-cockpit.md`). En version personnelle (`COCKPIT_MODE=personnel`), le
+relevé lit la vraie base par `COCKPIT_APP_DB_URL` ; sans cette variable, la source de l'app est « non branchée ». La
+démonstration ne construit jamais la vraie source.
+Le bouton « Relever maintenant » relance le relevé des données de l'app ; il n'existe qu'en version personnelle. Le
+relevé quotidien à heure fixe reste au lot 9.
 
 Écrans à designer : le bouton « Relever maintenant », pendant et après le relevé.
 
