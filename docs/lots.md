@@ -150,3 +150,28 @@ sur la démonstration en ligne, après le déploiement : https://cockpit-couvrir
 - [x] Étant donné le déploiement Vercel, quand j'inspecte ses variables, alors aucune clé de production n'y figure.
 - [x] Étant donné le dépôt, historique compris, quand je cherche les identifiants et références du projet Supabase, les adresses de comptes et toute donnée réelle, alors je n'en trouve aucune.
 - [x] Étant donné la bascule de SQLite à Turso, quand je regarde le diff, alors seule la couche données a changé.
+
+## Lot 11 · Lire l'écran d'un coup d'œil
+
+Les utilisateurs, les utilisateurs actifs et les chevaux se lisent ensemble, en courbes, dans un seul graphique plus
+grand, sur la période choisie ; leurs trois cartes perdent leur petit tracé. Une carte dit combien de comptes ont été
+créés pendant cette période, dans un groupe « Inscriptions ». Dans la santé technique, la météo passe en tête ; les
+erreurs de l'app et les échecs de réception de la météo restent comptés à part (deux sources, deux auteurs). L'écran
+réagit au survol de la souris (au toucher sur le téléphone), sans que rien d'essentiel n'en dépende. Les graphiques
+sont moins monochromes, sans couleur décorative : une couleur dit quelle série, quel rang dans un ordre ou quel état.
+
+Écrans à designer : le graphique des comptes et son survol ; la carte « Nouveaux utilisateurs » ; le bloc Santé
+technique réordonné ; les états de survol et de focus des cartes, des barres, des tableaux et du sélecteur ; les
+couleurs des graphiques. Maquette : `docs/designs/lot-11.html`.
+
+La démonstration est une base fixe : après la fusion, la base Turso est vidée puis remplie de nouveau une fois
+(`pnpm releve:historique`), pour porter le nombre de comptes créés par jour.
+
+- [ ] Étant donné 90 relevés quotidiens, quand je choisis 30 jours, alors un seul graphique montre en courbes, sur un seul axe, les utilisateurs, les utilisateurs actifs (« approché ») et les chevaux des 30 derniers jours, chaque courbe nommée à son bout avec sa dernière valeur.
+- [ ] Étant donné ce graphique, quand je survole un jour (ou le touche sur le téléphone, ou l'atteins au clavier), alors une infobulle donne sa date et les trois valeurs de ce jour.
+- [ ] Étant donné des comptes créés le 12 déc., le 20 nov. et le 1er oct., et un dernier relevé le 16 déc., quand je choisis 7, 30 puis 90 jours, alors « Nouveaux utilisateurs » vaut 1, 2 puis 3, et dit sa période.
+- [ ] Étant donné 10 relevés seulement, quand je choisis 90 jours, alors « Nouveaux utilisateurs » compte tout de même les comptes créés sur 90 jours : leur date de création vient de la base de l'app, pas de l'historique du cockpit.
+- [ ] Étant donné le bloc Santé technique, quand je l'ouvre, alors le groupe Météo vient en premier, et les erreurs de l'app et les échecs de réception de la météo restent comptés à part.
+- [ ] Étant donné la souris sur une carte de chiffre, une ligne de tableau, une barre ou un segment du sélecteur, quand je la survole, alors l'élément réagit sans bouger ; ce qui s'atteint au clavier réagit pareil au focus ; aucune information n'est donnée par le survol seul.
+- [ ] Étant donné des erreurs Android et aucune erreur iOS, quand j'ouvre le bloc, alors Android garde sa couleur (`serie-2`) dans chaque graphique ; et un grammage a le même pas de la rampe dans les deux graphiques de grammages.
+- [ ] Étant donné la base du cockpit, quand le relevé tourne, alors elle garde des nombres de comptes créés par jour, jamais un compte.

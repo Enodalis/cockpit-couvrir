@@ -16,16 +16,18 @@ Sombre, monochrome. **La couleur est réservée à la donnée.** Un seul thème 
 | `nuit-haute` | `#1B242F` | Surface soulevée : feuilles, champs, blocs d'état |
 | `nuit-carte` | `#1B242F` | Fond d'une carte. Même valeur que `nuit-haute`, déclarée à part |
 | `nuit-trait` | `#2A3644` | Filets, bordures, séparateurs |
+| `nuit-survol` | `#222D39` | Fond d'un élément survolé : carte de chiffre, rangée de tableau, colonne d'un graphique en barres. Jamais un état |
 | `foin` | `#EDE4D2` | Texte principal et action principale. Blanc chaud, jamais pur |
 | `brume` | `#96A3AF` | Texte secondaire |
 | `erreur` | `#F47C74` | Le message d'un champ manquant ou faux, et lui seul |
 
-**Contrastes** (WCAG 2.x) : `foin`/`nuit` 13,98:1 · `brume`/`nuit` 6,85:1 · `erreur`/`nuit` 6,71:1.
+**Contrastes** (WCAG 2.x) : `foin`/`nuit` 13,98:1 · `brume`/`nuit` 6,85:1 · `erreur`/`nuit` 6,71:1 ·
+`brume`/`nuit-survol` 5,43:1 · `foin`/`nuit-survol` 11,07:1.
 
 ### L'échelle d'état
 
-Cinq couleurs. Elles disent un **état de confort thermique**, ou servent de **palette des séries** (voir plus bas),
-et rien d'autre.
+Cinq couleurs. Elles disent un **état de confort thermique**, et rien d'autre (lot 11 : la palette des séries a ses
+propres valeurs).
 
 | État | Jeton | Valeur | Lecture | Contraste sur `nuit` |
 |---|---|---|---|---|
@@ -43,25 +45,51 @@ et rien d'autre.
 
 ### La palette des séries
 
-Dans un graphique, quatre jetons disent **quelle série**. Ils renvoient aux couleurs de l'échelle d'état.
+Dans un graphique, quatre jetons disent **quelle série**. Depuis le lot 11, ils ont leurs propres valeurs, détachées
+de l'échelle d'état : une série ne se lit plus comme « bien chaud » ou « trop chaud ». Seul `serie-1` garde la valeur
+de `froid` (le seul bleu qui passe, et la couleur d'une série seule sur tout l'écran).
 
-| Ordre | Jeton | Renvoie à | Valeur |
-|---|---|---|---|
-| 1 | `serie-1` | `froid` | `#4A7FB8` |
-| 2 | `serie-2` | `bien-chaud` | `#E6C85A` |
-| 3 | `serie-3` | `trop-chaud` | `#D9614A` |
-| 4 | `serie-4` | `tiede` | `#9CC8E6` |
-| au-delà | « Autres » | `brume` | `#96A3AF` |
+| Ordre | Jeton | Valeur |
+|---|---|---|
+| 1 | `serie-1` | `#4A7FB8` |
+| 2 | `serie-2` | `#C69612` |
+| 3 | `serie-3` | `#C24838` |
+| 4 | `serie-4` | `#36B3A2` |
+| au-delà | « Autres » : `brume` | `#96A3AF` |
 
-- **Ordre fixe**, attribué dans l'ordre, jamais en boucle. Une série garde sa couleur quand une autre disparaît.
+- **Ordre fixe**, attribué dans l'ordre, jamais en boucle. **La couleur suit l'entité, jamais son rang** : une série
+  garde sa couleur quand une autre disparaît, et une entité qui revient dans plusieurs graphiques y a partout la même
+  (les plateformes : iOS `serie-1`, Android `serie-2`, web `serie-3`).
 - **Une seule série** : `serie-1`, sans légende ; le titre la nomme.
 - **Quatre séries au plus** ; au-delà, les plus petites se regroupent en « Autres ».
-- `adapte` n'est pas une série : trop proche d'un gris et de `bien-chaud`.
-- Un graphique d'**états de confort** (évaluations, écarts au conseil) emploie l'échelle avec son sens : chaque
+- Un graphique d'**états de confort** (évaluations, écarts au conseil) emploie l'échelle d'état avec son sens : chaque
   couleur y est un cran, « Autre » y est en `brume`.
-- Séparation contrôlée sur `nuit-carte` : ΔE ≥ 20 entre voisines pour un œil daltonien, ≥ 25 en vision normale ;
-  contraste ≥ 3:1. `bien-chaud` et `tiede` sont plus clairs que la plage recommandée, et `tiede` est peu saturé :
-  il vient en dernier.
+- **Validée** (`validate_palette.js --mode dark --surface #1B242F --pairs all`, skill dataviz) : clarté OKLCH entre
+  0,48 et 0,70, chroma ≥ 0,10, pire paire pour un œil daltonien ΔE 14,0 (deutan, `serie-2`/`serie-3`), en vision
+  normale ΔE 16,5 (`serie-1`/`serie-4`), contraste ≥ 3:1 sur `nuit-carte`. L'ancienne palette (les couleurs d'état)
+  échouait : `bien-chaud` et `tiede` trop clairs, `tiede` trop gris ; foncer `bien-chaud` dans la bande le confondait
+  avec `trop-chaud` (ΔE 14,6 < 15).
+
+### La rampe
+
+Cinq jetons disent **quel rang dans un ordre** : une grandeur ordonnée dont chaque valeur garde toujours son pas (le
+grammage d'une couverture). Une seule teinte, violette : ni une série, ni un état.
+
+| Pas | Jeton | Valeur |
+|---|---|---|
+| 1 | `rampe-1` | `#694B96` |
+| 2 | `rampe-2` | `#8668B6` |
+| 3 | `rampe-3` | `#A388D2` |
+| 4 | `rampe-4` | `#C0ABE9` |
+| 5 | `rampe-5` | `#DDCFFA` |
+
+- Du plus petit, sombre, au plus grand, clair. **Les grammages** : 0–50 g `rampe-1`, 100–150 g `rampe-2`, 200–250 g
+  `rampe-3`, 300–350 g `rampe-4`, 400 g et plus `rampe-5` ; un grammage a le même pas dans tous les graphiques. Une
+  catégorie hors de l'ordre (la polaire, sans grammage) est en `brume`.
+- Jamais pour un rang qui change (la dernière version, le premier du classement) : la couleur suivrait le rang, pas
+  la chose.
+- **Validée** (`validate_palette.js --ordinal --mode dark --surface #1B242F`) : une teinte (écart 1°), clarté
+  croissante, pas ≥ 0,06, le pas le plus sombre à 2,27:1 sur `nuit-carte`.
 
 ### Couleurs de donnée — teintes de couverture
 
@@ -343,6 +371,14 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
     part), jamais un mot à la place du chiffre. Un seul relevé : « Évolution dès le prochain relevé », jamais « +0 ».
   - Une note d'incident (non branché, source en échec, pas encore relevé) prend la place de la variation ; une carte
     sans valeur n'a ni tracé ni variation.
+  - **Une carte dont la courbe est dans un graphique du même groupe n'a pas de tracé** (lot 11 : Utilisateurs,
+    Utilisateurs actifs et Chevaux, sous les « Courbes de comptes ») ; elle garde sa variation.
+- **Valeur de la période** (lot 11, seule exception à « la période ne règle jamais la valeur ») : une carte peut compter
+  ce qui s'est passé pendant la période choisie (« Nouveaux utilisateurs », les comptes créés). Sa valeur suit le
+  sélecteur ; son complément nomme la période (« comptes créés en 30 jours ») ; elle n'a ni tracé ni variation. Sa
+  valeur ne dépend pas de la longueur de l'historique : elle se compte au dernier relevé.
+- **Survol** (souris seulement) : le fond passe à `nuit-survol`, rien d'autre. Une carte ne se focalise pas : elle ne
+  mène nulle part.
 - **Ne jamais** : une couleur de l'échelle ou d'une série, une flèche de tendance colorée, un chiffre sans libellé.
 
 ### `PisteHoraire`
@@ -401,15 +437,18 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   « 7 jours », « 30 jours » (le défaut), « 90 jours », 4 entre deux : 44 de haut au moins, remplissage latéral 12,
   libellés Inter 500, 14, `brume`, sans fond ni contour ; le segment actif en `foin`, sur `nuit-haute`, contour 1
   `nuit-trait`, arrondi 8. Quand la ligne ne tient pas (téléphone), « Évolutions sur » passe au-dessus, à droite
-  lui aussi. Pressé 0,7 ; focus contour 3 `brume` décalé de 2 ; annoncé comme un groupe de radios, « Période des
-  évolutions ». **Exception au `ChoixVisible`**, qui interdit le segment horizontal : elle vaut pour ce sélecteur
+  lui aussi. Un segment inactif survolé passe en `foin`, sans fond. Pressé 0,7 ; focus contour 3 `brume` décalé de 2 ;
+  annoncé comme un groupe de radios, « Période des évolutions ». **Exception au `ChoixVisible`**, qui interdit le segment horizontal : elle vaut pour ce sélecteur
   seul. Les options ne portent pas de dates. Quand l'historique commence après le début de la période choisie, une
   ligne le dit une fois, 4 sous les segments, alignée à droite (Inter 14, `brume`, la date en `foin`) :
   « L'historique commence le **6 déc.** » ; sinon, aucune ligne. La période règle **le tracé et la variation** des cartes `Chiffre`, jamais leur valeur ni la fenêtre d'un
-  chiffre « sur 30 jours » ; les graphiques de répartition et la carte restent au dernier relevé. Elle se garde dans
-  l'adresse (`?periode=30`).
+  chiffre « sur 30 jours » (une exception : la carte « valeur de la période », voir `Chiffre`), et les « Courbes de
+  comptes » ; les graphiques de répartition et la carte restent au dernier relevé. Elle se garde dans l'adresse
+  (`?periode=30`).
 - **Blocs** dans un ordre fixe, chacun sous son titre (Archivo 600, 18, 32 au-dessus, 12 dessous), ses chiffres
-  regroupés par thème (voir « Grille »).
+  regroupés par thème (voir « Grille »). Audience : Comptes (les « Courbes de comptes », puis leurs trois cartes),
+  Inscriptions, Notifications. Santé technique (lot 11) : Météo, Erreurs de l'app, Tâches planifiées, Base et
+  sauvegarde.
 - **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois.
   - **Aucun relevé** : « Aucun relevé pour l'instant. » · « Lancez **pnpm releve** pour faire le premier. » En
     démonstration, sans recours : « Aucun relevé pour l'instant. » · « La base de démonstration n'a pas encore été
@@ -427,11 +466,23 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 
 ### Graphiques
 
-- **Couleurs** : la palette des séries (voir « Jetons »). Le texte d'un graphique reste en `foin` et `brume`,
-  jamais dans la couleur d'une série.
+- **Couleurs** (lot 11) : une couleur dit **quelle série** (la palette des séries), **quel rang dans un ordre** (la
+  rampe) ou **quel état** (l'échelle d'état, dans un graphique d'états seulement). Sinon, une seule couleur :
+  `serie-1`. Jamais une couleur par catégorie nominale d'une seule série (les sortes de manque, les motifs d'échec :
+  le nom sous la barre l'identifie déjà), jamais une couleur décorative. Le nom reste toujours écrit (légende, bout de
+  courbe, sous la barre) : la couleur ne porte jamais seule l'identité. Le texte d'un graphique reste en `foin` et
+  `brume`, jamais dans la couleur d'une série.
 - **Barres** : bout arrondi 4 du côté de la valeur, ancrées à la ligne de base ; 2 de surface entre deux segments
   empilés. Une répartition sur une échelle ordonnée (les grammages) se lit en **barres verticales**, les valeurs de
-  l'échelle en abscisse par ordre croissant, le nombre sur l'axe vertical.
+  l'échelle en abscisse par ordre croissant, le nombre sur l'axe vertical, chaque barre dans le pas de la rampe de sa
+  valeur. **Barres empilées à total écrit** (lot 11 : les erreurs par version et par origine, empilées par plateforme) :
+  le total au-dessus de la pile, la répartition dans l'infobulle.
+- **Courbes de comptes** (lot 11) : plusieurs comptes de même unité sur la période choisie (Utilisateurs, Utilisateurs
+  actifs, Chevaux). Un seul axe, depuis 0 ; pleine largeur ; tracé de 260 de haut sur PC, 196 sur le téléphone. Au
+  bout de chaque courbe, son nom court (Inter 12 `brume`) et sa dernière valeur (Archivo 600 13 `foin`) : une ligne
+  sur PC, deux sur le téléphone, écartées pour ne pas se chevaucher ; c'est la seule valeur écrite sur une courbe. Un
+  jour sans relevé coupe la courbe ; un historique plus court laisse la gauche vide. Focalisable : ← → parcourent les
+  jours, l'infobulle suit.
 - **Lignes** : trait 2 ; sous le survol, un point de 8 cerné de 2 de surface, et un curseur vertical 1 `brume`.
 - **Grille et axes** : filets 1 `nuit-trait`, horizontaux seulement ; graduations en Archivo 12, `brume`,
   tabulaires.
@@ -439,6 +490,10 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   quatre séries, le nom est aussi écrit au bout de chaque ligne.
 - **Valeurs** : écrites au-dessus ou au bout des barres quand elles sont peu nombreuses ; jamais un chiffre sur
   chaque point d'une courbe.
+- **Survol** (lot 11, souris ; toucher pour ce qui donne une information) : sur une courbe, le curseur, un point par
+  série et l'infobulle du jour ; survoler un nom de la légende met sa courbe en avant, les autres à 0,3. Sur une
+  barre à valeur écrite, les autres passent à 0,4 et son libellé en `foin`, sans infobulle. Sur une colonne d'un
+  graphique à axe, une bande `nuit-survol` derrière elle, et l'infobulle.
 - **Infobulle** — seulement sur un graphique dont les chiffres ne se lisent pas déjà : au survol, au toucher sur
   le téléphone. Surface `nuit-haute`, contour 1 `nuit-trait`, arrondi 8, remplissage 8 × 12 ; le titre (le jour,
   la catégorie) en Inter 500 14 `foin`, puis une ligne par série : le carré de sa couleur, son nom en `brume`, sa
@@ -446,14 +501,14 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 - **Source en échec** : le graphique garde ses dernières valeurs ; sous son sous-titre, une seconde ligne
   (Inter 14 `brume`, l'heure en `foin`) porte la note du `Chiffre` : « Valeurs du 14 déc. à **06:00** · en échec
   depuis le 15 déc. ». Même règle pour un tableau.
-- **Ne jamais** : deux axes verticaux, une couleur d'état pour une série qui n'est pas un état, une série colorée
-  par son rang.
+- **Ne jamais** : deux axes verticaux, une couleur d'état hors d'un graphique d'états, une série colorée par son
+  rang, une couleur par barre d'une seule série nominale.
 
 ### Tableaux
 
 - Un tableau (shadcn `Table`) sur une carte : en-têtes Inter 500 14 `brume`, cellules Inter 14 `brume`, la
   première colonne en `foin`, le nombre principal en Archivo 600 `foin`, tabulaire, aligné à droite ; un filet 1
-  `nuit-trait` entre deux rangées, aucun fond alterné.
+  `nuit-trait` entre deux rangées, aucun fond alterné. Une rangée survolée prend le fond `nuit-survol` (lot 11).
 - **Sur le téléphone, il se replie en lignes**, sans rien réordonner : une ligne par rangée, le nom en `foin`, puis
   les colonnes écrites en phrases `brume` (« Passée le 15 déc. à 05:00 · 8 fois par jour »), un filet 1
   `nuit-trait` entre deux lignes.
@@ -517,8 +572,9 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 | **Source indisponible** | On dit ce qui manque et depuis quand, et on n'affirme rien à la place |
 | **Hors connexion** | Lecture du dernier état connu, et file d'attente en écriture : un changement noté sans réseau ne se perd jamais |
 | **Liste vide** | Invitation à agir, avec le bouton |
+| **Survol** | Souris seulement (`hover: hover`). Un changement de fond (`nuit-survol`), d'encre (`brume` vers `foin`) ou d'opacité (les voisins à 0,4 ou 0,3) ; jamais un déplacement, une ombre ni un agrandissement. Rien ne se dit au survol seul : ce qu'il montre est écrit ailleurs, ou s'obtient au toucher et au clavier |
 | **Pressé** | Opacité 0,7, pas de déplacement |
-| **Focus clavier** | Contour 3 px `brume`, décalé de 2 px. Toujours visible. Jamais une encre de l'échelle |
+| **Focus clavier** | Contour 3 px `brume`, décalé de 2 px. Toujours visible. Jamais une encre de l'échelle. Un élément focalisable montre au focus ce que la souris montre au survol |
 | **Désactivé** | Opacité 0,4, et la raison dite à côté |
 | **En cours (envoi)** | Voir `Button` |
 | **Champ en erreur** | Voir `Input` |
@@ -546,6 +602,8 @@ Rien n'est affirmé tant que la donnée n'est pas lue : ni invitation, ni rappel
 
 - **Un seul mouvement orchestré** : le repère de la bande d'état glisse vers sa nouvelle zone (900 ms).
 - Une attente volontaire **dit ce qu'elle apprend**, jamais une barre qui ne mesure rien.
+- Un changement de survol se fond en 120 ms au plus, sur la couleur et l'opacité seulement ; aucun fondu si le
+  mouvement réduit est demandé.
 - Tout le reste est immobile. Le mouvement réduit est respecté partout.
 
 ### Micro-copie

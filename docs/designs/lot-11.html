@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 11 · La courbe des comptes, les nouveaux utilisateurs, le survol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md). Un jeton proposé par ce lot : --nuit-survol (à valider). */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --nuit-survol:#222D39; /* PROPOSÉ */
+    --foin:#EDE4D2; --brume:#96A3AF;
+    /* Palette des séries, détachée de l'échelle d'état (PROPOSÉ ; serie-1 garde sa valeur) — validée : validate_palette.js --mode dark --surface #1B242F --pairs all */
+    --serie-1:#4A7FB8; --serie-2:#C69612; --serie-3:#C24838; --serie-4:#36B3A2;
+    /* Rampe ordonnée, une teinte (PROPOSÉ) — validée : validate_palette.js --ordinal */
+    --rampe-1:#694B96; --rampe-2:#8668B6; --rampe-3:#A388D2; --rampe-4:#C0ABE9; --rampe-5:#DDCFFA;
+    --froid:#4A7FB8; --tiede:#9CC8E6; --adapte:#E4DAC6; --bien-chaud:#E6C85A; --trop-chaud:#D9614A;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  h3.sous-section { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 8px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .statut { display:inline-block; margin-left:8px; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); font-weight:500; }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:960px; }
+  .composants code, ul.notes code, .encadre code { color:var(--foin); font-size:13px; }
+  ul.notes { margin:8px 0 0 18px; color:var(--brume); font-size:14px; max-width:980px; }
+  ul.notes li { margin-bottom:6px; }
+  .encadre { border:1px dashed var(--nuit-trait); border-radius:10px; padding:16px 20px; margin-top:16px; max-width:1120px; font-size:14px; color:var(--brume); }
+  .encadre h4 { font-family:Archivo; font-weight:600; font-size:16px; color:var(--foin); margin:12px 0 4px; }
+  .encadre h4:first-child { margin-top:0; }
+  .encadre p + p { margin-top:6px; }
+  .encadre ul { margin:4px 0 0 18px; }
+  .encadre li { margin-bottom:4px; }
+  .decision { border-top:1px solid var(--nuit-trait); padding:12px 0; }
+  .decision:first-of-type { border-top:0; padding-top:0; }
+  .decision .q { color:var(--foin); font-weight:500; }
+  .contre { color:var(--brume); }
+  .contre::before { content:"Contre · "; color:var(--foin); }
+
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .cadre .explication { font-size:14px; color:var(--brume); padding:12px 16px 16px; border-top:1px dashed var(--nuit-trait); }
+
+  /* En-tête de l'écran (lot 10) */
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .ligne-mention { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 16px; margin-top:8px; }
+  .mention, .date-releve { font-size:14px; color:var(--brume); position:relative; }
+  .mention b, .date-releve b, .historique b, .note b, .sous b, .infobulle b { color:var(--foin); font-weight:400; }
+
+  /* Sélecteur de période — shadcn ToggleGroup (lot 10) ; survol d'un segment inactif : texte foin (PROPOSÉ) */
+  .periode { margin-top:24px; position:relative; display:flex; flex-direction:column; align-items:flex-end; }
+  .periode .rangee { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:4px 12px; }
+  .periode .libelle-groupe { font-size:14px; color:var(--brume); }
+  .segments { display:flex; gap:4px; }
+  .segment { min-height:44px; padding:0 12px; display:grid; place-items:center; font-size:14px; font-weight:500; color:var(--brume); border:1px solid transparent; border-radius:8px; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; transition:color 120ms; }
+  .segment.actif { color:var(--foin); background:var(--nuit-haute); border-color:var(--nuit-trait); cursor:default; }
+  .segment:not(.actif):hover, .segment.survol { color:var(--foin); }
+  .historique { font-size:14px; color:var(--brume); margin-top:4px; text-align:right; }
+
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g2 { grid-template-columns:repeat(2, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+  .espace { margin-top:16px; }
+
+  /* Chiffre — shadcn Card ; survol : fond nuit-survol (PROPOSÉ), sans déplacement ni ombre */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; position:relative; transition:background-color 120ms; }
+  @media (hover:hover) { .chiffre:hover { background:var(--nuit-survol); } }
+  .chiffre.survol { background:var(--nuit-survol); }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .ligne-valeur { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:8px; position:relative; }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+  .chiffre .absent { font-size:16px; font-weight:500; color:var(--brume); margin-top:12px; }
+  .chiffre .note { font-size:14px; line-height:1.35; color:var(--brume); margin-top:auto; padding-top:8px; }
+  .trace { display:block; flex:none; width:136px; height:40px; overflow:visible; cursor:crosshair; }
+
+  /* Graphiques — shadcn ChartContainer + Recharts */
+  .graphique { background:var(--nuit-carte); border-radius:10px; padding:16px; position:relative; }
+  .graphique h3 { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+  .graphique svg { display:block; width:100%; height:auto; overflow:visible; margin-top:12px; }
+  .legende { display:flex; gap:4px 16px; flex-wrap:wrap; font-size:14px; color:var(--brume); margin-top:8px; }
+  .legende span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .legende.active span { cursor:default; transition:color 120ms, opacity 120ms; }
+  .legende.active span:hover, .legende.active span.survol { color:var(--foin); }
+  .axe { font-family:Archivo; font-size:12px; fill:var(--brume); font-variant-numeric:tabular-nums; }
+  .etiq { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+  .bout-nom { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .bout-val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+
+  /* Courbes des comptes (PROPOSÉ) : une série mise en avant, les autres à 0,3 */
+  .zone-courbes { position:relative; border-radius:8px; outline:none; }
+  .zone-courbes:focus-visible, .zone-courbes.focus { outline:3px solid var(--brume); outline-offset:2px; }
+  .zone-courbes .serie { transition:opacity 120ms; }
+  .zone-courbes.emphase .serie { opacity:.3; }
+  .zone-courbes.emphase .serie.en-avant { opacity:1; }
+
+  /* Barres à valeurs écrites : la barre survolée reste, les autres à 0,4 ; son libellé passe en foin (PROPOSÉ) */
+  .barres-ecrites .b { transition:opacity 120ms; }
+  .barres-ecrites:hover .b, .barres-ecrites.survol .b { opacity:.4; }
+  .barres-ecrites .b:hover, .barres-ecrites .b.survol { opacity:1; }
+  .barres-ecrites .b:hover .etiq, .barres-ecrites .b.survol .etiq { fill:var(--foin); }
+  /* Barres par jour : une bande nuit-survol derrière le jour survolé, et l'infobulle existante */
+  .par-jour .bande { fill:transparent; transition:fill 120ms; }
+  .par-jour .jour:hover .bande, .par-jour .jour.survol .bande { fill:var(--nuit-survol); }
+
+  /* Infobulle des graphiques (design system) */
+  .infobulle { position:absolute; z-index:5; min-width:180px; background:var(--nuit-haute); border:1px solid var(--nuit-trait); border-radius:8px; padding:8px 12px; font-size:14px; pointer-events:none; }
+  .infobulle .titre { font-weight:500; color:var(--foin); margin-bottom:4px; }
+  .infobulle .ligne { white-space:nowrap; display:flex; justify-content:space-between; align-items:center; gap:16px; color:var(--brume); }
+  .infobulle .ligne span:first-child::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .infobulle .ligne span:last-child { font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; }
+
+  /* Tableaux — shadcn Table ; survol d'une rangée : fond nuit-survol (PROPOSÉ) */
+  .tableau { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  .tableau th { text-align:left; font-weight:500; color:var(--brume); padding:0 12px 8px 0; }
+  .tableau td { padding:8px 12px 8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); vertical-align:top; transition:background-color 120ms; }
+  .tableau td:first-child { padding-left:8px; } .tableau th:first-child { padding-left:8px; }
+  .tableau td:last-child, .tableau th:last-child { padding-right:8px; }
+  .tableau tr:first-child td { border-top:0; }
+  .tableau thead + tbody tr:first-child td { border-top:1px solid var(--nuit-trait); }
+  @media (hover:hover) { .tableau tbody tr:hover td { background:var(--nuit-survol); } }
+  .tableau tbody tr.survol td { background:var(--nuit-survol); }
+  .tableau .nom { color:var(--foin); }
+  .tableau b { color:var(--foin); font-weight:400; }
+  .tableau .n { text-align:right; font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; }
+  .tableau th.n { font-family:Inter; font-weight:500; color:var(--brume); }
+  .tableau .part { text-align:right; font-variant-numeric:tabular-nums; width:56px; }
+  .tableau.marques td { padding-top:6px; padding-bottom:6px; }
+  .tableau.marques td.n { width:56px; }
+  .lignes { margin-top:12px; font-size:14px; }
+  .lignes > div { padding:8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); }
+  .lignes > div:first-child { border-top:0; }
+  .lignes .nom { color:var(--foin); }
+  .lignes b { color:var(--foin); font-weight:400; }
+  .avertissement { font-size:14px; color:var(--brume); margin-top:12px; }
+
+  /* La carte des lieux (lot 3) */
+  .fenetre-carte { position:relative; overflow:hidden; margin-top:12px; aspect-ratio:620/610; border-radius:8px; }
+  .fenetre-carte svg { margin-top:0 !important; position:absolute; inset:0; width:100%; height:100%; }
+  .point { position:absolute; border-radius:999px; background:var(--serie-1); border:2px solid var(--nuit-carte); transform:translate(-50%,-50%); }
+  .zoom { display:flex; justify-content:flex-end; gap:12px; margin-top:12px; }
+  .bouton-calme { height:44px; width:44px; display:grid; place-items:center; border:1px solid var(--nuit-trait); border-radius:8px; color:var(--foin); font:600 20px Archivo; }
+
+  .etats { display:flex; flex-wrap:wrap; gap:32px; margin-top:24px; align-items:flex-start; }
+  .barre-rayee { text-decoration:line-through; text-decoration-color:var(--brume); }
+
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; }
+  .annot::before { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; white-space:nowrap; z-index:1; text-transform:none; letter-spacing:normal; font-weight:400; font-family:Inter; }
+  .annot.dessous::before { top:auto; bottom:-22px; }
+  .annot.a-gauche::before { right:auto; left:6px; }
+  .annot.a-droite::before { right:auto; left:calc(100% + 12px); top:50%; transform:translateY(-50%); }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 11 · maquette validée · couleurs des graphiques à valider (section 6)</p>
+  <h1 class="planche">La courbe des comptes, les nouveaux utilisateurs, la météo d'abord, le survol</h1>
+  <p class="texte-2" style="max-width:960px;margin-top:8px">Le jeu fictif de la démonstration, tel qu'il est en ligne : dernier relevé le 16 déc. à 20:49,
+  90 relevés (du 18 sept. au 16 déc.), <span class="fort">248</span> utilisateurs, <span class="fort">133</span> actifs, <span class="fort">386</span> chevaux.
+  Les pointillés nomment le composant. <span class="fort">La maquette se survole</span> : passez la souris sur la courbe, la légende, les cartes, les barres, les lignes du tableau
+  et les segments du sélecteur ; la courbe se parcourt aussi au clavier (Tab, puis ← →).</p>
+
+  <div class="encadre" id="entree-lot">
+    <h4>L'entrée du lot dans docs/lots.md <span class="statut">écrite, avec un critère pour les couleurs</span></h4>
+    <p class="fort">## Lot 11 · Lire l'écran d'un coup d'œil</p>
+    <p>Les utilisateurs, les utilisateurs actifs et les chevaux se lisent ensemble, en courbes, dans un seul graphique plus grand, sur la période choisie. Une carte
+    dit combien de comptes ont été créés pendant cette période. Dans la santé technique, la météo passe en tête. L'écran réagit au survol de la souris (au toucher
+    sur le téléphone), sans que rien d'essentiel n'en dépende.</p>
+    <p>Écrans à designer : le graphique des comptes et son survol ; la carte « Nouveaux utilisateurs » ; le bloc Santé technique réordonné ; les états de survol et
+    de focus des cartes, des barres, des tableaux et du sélecteur.</p>
+    <p>La démonstration est une base fixe : elle est vidée puis remplie de nouveau une fois (<code>pnpm releve:historique</code>), pour porter les dates de création
+    des comptes.</p>
+    <ul>
+      <li>[ ] Étant donné 90 relevés quotidiens, quand je choisis 30 jours, alors un seul graphique montre en courbes, sur un seul axe, les utilisateurs, les utilisateurs actifs (« approché ») et les chevaux des 30 derniers jours, chaque courbe nommée à son bout avec sa dernière valeur.</li>
+      <li>[ ] Étant donné ce graphique, quand je survole un jour (ou le touche sur le téléphone, ou l'atteins au clavier), alors une infobulle donne sa date et les trois valeurs de ce jour.</li>
+      <li>[ ] Étant donné des comptes créés le 12 déc., le 20 nov. et le 1er oct., et un dernier relevé le 16 déc., quand je choisis 7, 30 puis 90 jours, alors « Nouveaux utilisateurs » vaut 1, 2 puis 3, et dit sa période.</li>
+      <li>[ ] Étant donné 10 relevés seulement, quand je choisis 90 jours, alors « Nouveaux utilisateurs » compte tout de même les comptes créés sur 90 jours : leur date de création vient de la base de l'app, pas de l'historique du cockpit.</li>
+      <li>[ ] Étant donné le bloc Santé technique, quand je l'ouvre, alors le groupe Météo vient en premier, et les erreurs de l'app et les échecs de réception de la météo restent comptés à part.</li>
+      <li>[ ] Étant donné la souris sur une carte de chiffre, une ligne de tableau, une barre ou un segment du sélecteur, quand je la survole, alors l'élément réagit sans bouger ; ce qui s'atteint au clavier réagit pareil au focus ; aucune information n'est donnée par le survol seul.</li>
+      <li>[ ] Étant donné la base du cockpit, quand le relevé tourne, alors elle garde des nombres de comptes créés par jour, jamais un compte.</li>
+    </ul>
+  </div>
+
+  <div class="encadre" id="decisions">
+    <h4>Les décisions <span class="statut">validées le 16 déc. · l'argument contre reste pour mémoire</span></h4>
+  </div>
+
+  <h2 class="section">1 · L'écran entier, 30 jours</h2>
+  <p class="texte-2" style="max-width:960px">L'audience s'ouvre sur le graphique des comptes ; ses trois cartes gardent valeur et variation, sans tracé. Un groupe « Inscriptions » porte la
+  carte des nouveaux utilisateurs (le lot 7 y ajoutera les installations et le taux d'inscription). La monétisation ne change pas, hors du survol. La santé technique
+  commence par la météo.</p>
+  <div class="cadres" id="ecran"></div>
+
+  <h2 class="section">2 · Le graphique des comptes <span class="statut">nouveau</span></h2>
+  <p class="texte-2" style="max-width:960px">Shadcn <code style="color:var(--foin)">ChartContainer</code> + Recharts <code style="color:var(--foin)">LineChart</code>, immobile
+  (<code style="color:var(--foin)">isAnimationActive={false}</code>). Un seul axe, depuis 0 : ce sont trois comptes. Trait 2, couleurs <code style="color:var(--foin)">serie-1</code>
+  à <code style="color:var(--foin)">serie-3</code> dans l'ordre fixe ; la légende au-dessus ; au bout de chaque courbe, son nom court en <code style="color:var(--foin)">brume</code>
+  et sa dernière valeur en <code style="color:var(--foin)">foin</code> (c'est la valeur de la carte). Le reste suit le lot 4 : l'axe horizontal est la période, un jour sans relevé
+  coupe la courbe, un historique plus court laisse la gauche vide.</p>
+  <h3 class="sous-section">Selon la période, et ses états</h3>
+  <div class="etats" id="courbes-etats"></div>
+  <h3 class="sous-section">Survol, toucher, clavier</h3>
+  <div class="etats" id="courbes-survol"></div>
+
+  <h2 class="section">3 · Les nouveaux utilisateurs <span class="statut">nouveau · exception à la règle du lot 4</span></h2>
+  <p class="texte-2" style="max-width:960px">La valeur est le nombre de comptes créés pendant la période choisie. Le relevé lit déjà la date de création de chaque compte
+  (<code style="color:var(--foin)">comptes.creeLe</code>, <code style="color:var(--foin)">src/data/sources/app.ts</code>) : le nombre se compte dans le dernier relevé, sans dépendre
+  de la longueur de l'historique du cockpit. Pas de tracé ni de variation : le complément nomme la période.</p>
+  <div class="etats" id="nouveaux"></div>
+
+  <h2 class="section">4 · La santé technique : la météo d'abord</h2>
+  <p class="texte-2" style="max-width:960px">Ordre des groupes : Météo, Erreurs de l'app, Tâches planifiées, Base et sauvegarde. Rien d'autre ne change dans le bloc (écran entier, section 1).</p>
+  <div class="encadre" id="preuve-meteo"></div>
+  <div class="etats" id="sante-ecartee"></div>
+
+  <h2 class="section">5 · Le survol, état par état</h2>
+  <p class="texte-2" style="max-width:960px">Chaque état figé, à côté de son repos. Transitions de 120 ms sur la couleur et l'opacité seulement, coupées si le mouvement réduit est demandé ;
+  jamais un déplacement, une ombre ou un agrandissement. Les fonds de survol ne s'appliquent qu'à une souris (<code style="color:var(--foin)">@media (hover: hover)</code>, le
+  comportement de la variante <code style="color:var(--foin)">hover:</code> de Tailwind 4) : un doigt ne laisse pas une carte « allumée ».</p>
+  <div class="etats" id="survols"></div>
+
+  <h2 class="section">6 · Les couleurs des graphiques <span class="statut">à valider</span></h2>
+  <p class="texte-2" style="max-width:960px">Moins monochrome, sans couleur décorative : une couleur dit toujours <span class="fort">quelle série</span> ou
+  <span class="fort">quel rang dans un ordre</span>, et les couleurs d'état ne servent plus qu'aux états. Le nom reste écrit sous chaque barre : la couleur ne porte
+  jamais seule l'identité. Chaque palette est passée au validateur du skill dataviz, en sombre, sur <code style="color:var(--foin)">nuit-carte</code>.</p>
+  <div class="encadre" id="couleurs-regles"></div>
+  <h3 class="sous-section">Avant, après</h3>
+  <div class="etats" id="couleurs-avant-apres"></div>
+  <h3 class="sous-section">Pistes écartées</h3>
+  <div class="etats" id="couleurs-ecartees"></div>
+
+  <h2 class="section">7 · Options écartées</h2>
+  <p class="texte-2" style="max-width:960px">Pour mémoire, au téléphone ; chacune garde son argument.</p>
+  <div class="etats" id="ecartees"></div>
+</div>
+
+<script>
+const CONTOUR = "M504.3,231.8L503.5,232.3L501.7,232.4L500.0,231.8L498.5,232.5L499.0,234.8L497.9,235.1L496.7,235.9L496.6,237.5L495.8,237.5L495.5,238.6L494.5,239.3L494.2,240.2L495.8,240.4L498.8,239.9L499.5,239.4L501.0,240.1L501.5,241.0L500.9,242.0L499.7,242.8L498.8,243.9L496.8,244.3L497.3,246.8L496.7,247.6L494.4,249.3L493.4,251.5L491.1,253.5L489.6,254.1L488.7,254.7L488.7,255.7L487.8,255.8L486.7,257.1L487.6,258.2L487.1,258.7L485.5,259.4L484.4,261.1L482.8,261.5L481.8,262.1L479.8,262.7L479.0,262.5L477.0,264.8L476.4,265.1L477.7,267.4L477.5,269.6L476.8,270.7L476.5,272.5L477.4,273.3L476.1,275.2L474.9,275.6L474.8,276.2L472.9,277.7L470.5,278.9L468.2,281.4L466.1,283.4L464.2,284.8L463.6,285.6L464.6,286.7L465.4,287.4L463.6,289.4L463.0,291.1L462.1,292.1L462.6,293.4L461.7,294.9L463.1,295.3L465.9,297.7L464.0,300.8L463.9,301.9L463.2,302.5L464.1,304.4L463.2,305.2L462.7,304.7L460.5,305.2L459.2,306.2L458.3,306.4L457.7,307.6L458.8,308.2L457.4,311.3L458.5,310.7L461.0,310.9L461.2,310.2L462.8,310.2L464.2,310.9L466.1,309.8L466.6,308.7L468.6,307.0L470.2,306.5L471.5,304.9L471.4,304.2L469.8,304.6L468.6,302.9L469.0,301.5L470.2,298.8L471.3,297.8L472.9,297.5L473.4,298.5L474.7,299.3L475.6,298.2L477.8,297.4L478.4,296.3L479.6,295.5L480.9,296.1L482.6,295.7L484.5,295.5L488.0,295.4L490.7,296.2L491.3,296.9L489.9,298.4L490.5,299.7L491.9,300.8L492.3,301.6L493.6,302.6L493.2,304.3L492.7,304.6L491.2,307.1L491.5,308.4L490.8,309.6L490.9,311.0L491.7,311.5L495.0,311.9L494.4,313.4L494.7,314.1L494.0,316.0L494.6,316.5L496.0,315.2L497.1,316.1L498.4,318.6L499.3,319.0L500.0,320.1L499.8,321.3L500.5,321.6L500.8,323.4L499.9,323.9L499.2,324.9L499.3,325.7L498.7,326.6L497.1,327.1L496.6,327.9L494.9,328.1L494.0,328.0L491.8,328.5L491.2,329.7L491.6,330.1L491.2,331.9L491.4,334.9L493.0,337.0L495.3,337.9L495.2,338.5L496.4,339.5L497.7,339.1L499.1,339.9L498.6,340.8L498.2,342.8L498.9,343.6L498.7,346.2L499.3,347.0L499.1,347.7L500.8,348.2L500.9,349.3L503.0,349.8L503.6,351.8L505.1,352.5L506.4,353.4L505.7,354.8L505.5,356.0L504.6,356.7L504.4,357.8L503.6,357.9L503.9,359.8L504.5,360.7L504.6,362.1L503.3,363.1L501.7,364.8L501.1,363.9L499.9,364.5L497.7,364.9L497.2,366.6L496.3,367.1L494.9,367.2L494.4,367.9L494.8,369.0L493.0,369.6L491.6,368.4L489.8,367.7L488.6,369.1L487.5,368.6L486.3,368.9L486.0,369.8L484.3,370.7L484.2,371.1L485.6,372.8L485.4,374.0L486.0,375.8L488.1,375.8L488.8,376.1L489.1,377.1L488.6,377.5L489.6,378.7L489.2,380.3L489.1,382.5L489.9,382.6L491.3,384.2L493.6,385.7L495.6,386.0L496.4,385.0L498.0,385.9L499.3,386.3L499.8,387.9L499.0,389.2L500.0,390.8L500.0,392.0L500.8,393.3L501.7,393.6L502.1,395.5L501.4,395.6L500.0,394.9L498.5,395.1L497.4,396.2L497.0,397.0L497.6,398.7L497.0,399.2L496.4,400.6L496.3,401.8L495.6,402.6L494.1,403.1L493.2,404.3L493.7,406.3L494.3,407.3L495.3,407.9L495.5,408.8L496.5,409.5L496.5,410.1L494.8,410.6L494.9,413.3L494.6,414.1L496.0,414.7L496.1,415.6L497.5,417.0L497.3,417.8L498.8,418.7L498.9,420.4L499.4,421.3L500.6,422.0L501.9,421.5L503.5,422.4L504.7,423.3L505.4,423.0L507.2,424.3L507.8,425.2L508.5,424.9L509.0,425.8L510.2,426.8L512.6,426.6L513.4,428.1L514.6,427.8L516.1,428.2L516.2,427.6L517.4,427.7L519.2,426.7L521.3,426.5L522.1,426.1L523.6,426.3L524.8,424.7L526.4,424.9L525.8,426.1L525.7,427.3L526.0,428.2L527.6,430.2L527.6,431.2L527.0,432.6L525.6,433.2L525.8,435.1L525.1,436.5L523.4,437.6L522.9,437.5L521.9,438.6L521.4,440.0L521.4,441.0L519.5,441.8L518.8,443.0L519.8,446.4L520.2,447.3L518.6,448.5L518.1,449.5L517.4,448.9L515.5,450.4L515.6,451.0L514.0,451.4L513.5,451.1L512.5,451.7L512.1,452.6L510.9,453.2L510.4,452.7L508.8,453.0L508.1,454.6L507.3,455.6L506.8,454.8L505.4,455.1L504.6,456.1L504.0,458.9L503.9,460.5L503.1,459.9L501.8,460.4L501.3,461.2L499.6,461.1L498.0,461.3L497.1,462.0L496.6,463.0L497.3,463.7L496.9,464.9L496.4,465.2L496.0,466.8L495.3,467.2L494.7,468.1L493.3,468.0L493.4,468.9L492.1,468.8L490.4,469.3L489.7,468.4L488.4,469.5L488.4,470.4L487.7,471.7L487.5,473.0L486.3,473.3L485.7,474.5L482.4,476.9L482.5,477.7L483.9,477.7L484.7,477.1L485.6,477.6L486.2,476.8L487.0,477.5L486.7,478.2L485.6,479.2L485.9,481.1L484.8,482.3L483.9,483.7L482.8,482.2L481.3,482.1L478.9,484.2L477.5,484.0L475.3,484.4L473.9,485.1L473.5,486.0L473.7,487.8L472.4,487.7L471.8,486.8L470.1,486.0L468.8,486.4L467.4,486.2L466.3,486.8L465.5,487.8L465.1,489.4L465.4,491.4L463.8,490.7L464.4,490.2L464.2,488.5L462.2,488.0L460.4,488.5L460.1,487.5L459.4,487.0L456.8,486.8L456.0,485.8L455.1,486.4L455.8,488.0L454.0,489.1L453.4,490.3L452.3,490.1L451.3,488.5L451.7,486.8L450.1,486.2L450.4,485.4L448.2,485.1L447.9,484.5L447.0,484.7L446.0,482.6L445.3,482.1L444.1,482.2L443.2,483.6L441.9,482.8L440.4,480.7L439.6,481.5L437.3,480.8L434.8,480.7L433.7,481.0L432.8,480.6L433.1,479.7L434.1,478.8L433.8,477.4L433.0,476.6L433.8,474.9L432.1,472.3L431.0,472.1L429.4,473.4L428.0,474.0L426.3,473.7L425.9,474.0L420.7,473.9L420.0,473.1L420.2,472.4L418.2,469.7L417.9,468.3L416.5,467.9L415.5,468.7L413.8,469.4L413.2,471.3L414.2,472.1L413.4,473.7L412.5,473.9L410.6,472.9L407.9,472.7L405.7,472.9L402.7,472.1L401.8,471.4L401.5,470.5L402.7,469.8L402.5,468.0L401.7,467.3L399.9,466.6L397.9,466.5L395.3,467.1L394.5,466.8L388.5,466.3L385.9,465.6L384.4,464.6L384.0,463.5L384.8,462.1L383.3,460.8L381.5,460.7L379.7,461.0L378.0,461.7L375.6,463.0L373.3,464.8L371.2,467.4L368.3,468.9L368.3,469.7L367.0,470.2L365.8,470.2L363.4,472.4L361.6,474.5L359.7,477.2L358.0,476.9L356.5,476.2L354.8,476.5L353.1,477.3L349.9,479.7L349.0,480.7L346.4,483.4L345.0,485.5L343.1,489.0L342.3,490.8L341.1,495.3L341.0,497.1L341.8,497.8L341.1,502.4L340.9,504.6L340.9,508.6L340.8,511.7L340.8,514.7L341.2,516.5L341.3,519.1L341.6,519.8L342.8,520.6L343.6,520.5L344.9,521.1L344.3,521.7L344.7,523.1L345.5,523.3L345.6,524.4L346.3,525.7L344.2,525.6L342.8,526.3L341.3,524.6L341.0,523.6L339.9,523.9L338.9,523.5L338.1,524.0L337.2,523.1L336.3,524.4L333.9,524.1L333.0,524.4L332.0,525.5L331.3,526.7L330.3,527.1L329.5,526.3L328.0,526.6L326.3,527.5L325.6,528.5L326.3,531.2L323.8,530.9L322.5,530.2L321.6,530.5L321.0,531.6L319.4,531.1L318.7,531.3L318.1,530.2L316.7,529.1L316.8,528.4L313.4,527.4L311.7,526.1L311.1,526.5L309.7,525.6L309.3,526.1L307.5,526.9L305.7,526.4L304.6,527.1L304.0,528.8L303.0,529.3L302.8,530.0L300.4,530.4L298.9,530.0L297.9,528.3L297.8,526.4L297.1,526.1L296.9,524.7L296.1,525.1L294.9,524.9L294.7,524.3L293.4,523.9L293.2,523.3L291.6,522.6L290.0,522.8L288.7,522.4L288.5,521.0L288.9,519.1L289.6,518.2L290.9,517.7L290.4,517.3L288.5,516.8L289.0,515.5L286.8,514.8L285.9,515.1L284.9,514.4L283.7,514.6L282.9,514.3L282.0,513.1L281.4,513.0L279.5,513.6L278.7,513.2L278.3,514.5L278.6,515.3L277.7,516.1L277.1,516.0L276.3,514.7L276.0,513.0L275.0,512.1L275.1,511.3L273.7,510.4L273.8,509.5L272.5,509.0L270.6,509.6L269.6,509.5L268.6,508.8L268.2,509.2L266.0,509.8L264.8,508.7L264.6,507.2L263.8,506.2L262.3,505.6L258.8,505.4L257.9,504.3L256.5,505.2L253.9,503.1L251.6,502.3L251.0,502.5L249.0,501.8L247.9,501.0L245.9,502.4L246.3,503.2L246.4,504.3L245.3,505.6L245.5,506.7L246.8,509.9L246.4,511.0L243.8,510.5L243.0,510.7L240.7,510.2L240.3,510.9L238.7,510.4L237.0,511.0L235.6,510.6L235.3,509.6L233.9,509.0L232.6,510.1L232.4,511.4L231.3,511.9L230.2,510.6L230.0,509.5L228.6,509.4L227.8,508.7L226.6,508.3L226.0,509.0L225.0,509.1L224.0,509.8L223.2,509.4L221.4,510.6L220.6,510.3L219.2,511.3L217.2,510.8L216.8,509.4L215.5,509.1L213.2,504.8L212.5,505.4L210.1,504.1L208.5,502.5L207.1,501.7L206.8,502.4L205.7,502.5L204.9,503.8L203.9,504.6L203.2,504.2L201.8,504.8L199.2,503.1L198.6,503.9L198.7,504.7L197.9,505.0L197.6,505.9L196.8,505.6L196.9,504.2L195.9,504.4L195.5,502.7L193.7,501.4L192.5,499.7L191.7,500.0L190.6,499.3L190.2,498.1L190.6,497.5L189.6,494.9L188.1,495.1L187.2,495.8L185.0,495.9L183.7,495.2L181.8,495.7L179.6,494.3L179.4,493.6L176.3,492.9L175.1,491.7L174.3,492.4L173.0,490.9L172.4,491.1L170.5,489.8L169.8,490.5L169.1,490.4L168.3,489.4L167.3,489.0L167.7,487.6L168.5,486.1L166.8,486.5L165.8,487.7L166.0,488.4L165.5,491.3L162.0,490.3L160.8,488.3L160.9,487.7L163.1,485.6L163.1,484.3L163.6,483.7L163.6,482.7L164.3,481.9L164.4,478.3L163.2,477.1L162.1,477.5L159.9,476.6L159.5,476.0L157.1,476.3L157.4,476.9L156.6,478.5L155.4,478.4L154.5,476.5L154.8,475.6L153.0,474.8L151.9,474.9L150.5,475.9L149.4,473.0L148.2,472.6L148.2,471.3L149.2,471.2L154.1,469.3L155.6,467.9L157.2,464.9L157.8,464.2L158.7,462.3L160.0,459.8L161.3,457.0L162.0,454.5L162.2,451.8L163.3,446.4L164.7,440.1L166.2,431.9L167.0,427.5L168.6,416.5L169.5,407.9L169.6,405.1L169.3,403.3L170.6,401.6L171.5,398.9L171.5,397.9L172.0,396.7L173.2,396.5L174.0,397.5L176.4,397.8L177.0,397.5L179.0,397.3L178.7,395.8L177.4,393.9L175.4,391.9L175.0,391.8L173.0,390.0L172.5,391.0L172.7,391.8L170.9,393.9L170.2,395.5L169.8,397.8L169.2,398.3L169.6,393.7L170.7,385.5L171.5,377.6L172.1,370.8L173.2,359.7L173.3,356.3L173.3,353.2L173.6,351.4L173.4,349.7L174.2,347.4L175.7,345.6L176.0,344.4L177.2,344.5L178.1,345.9L178.1,347.3L179.5,348.4L180.7,350.1L182.3,351.3L183.8,353.0L186.1,355.1L187.5,356.8L188.9,360.2L189.6,362.6L190.0,366.0L192.3,372.4L193.5,374.1L195.3,376.1L196.0,374.6L194.2,372.7L193.5,370.8L192.9,369.7L192.8,367.2L192.1,364.3L191.5,360.5L190.9,358.0L190.3,355.6L189.4,353.4L187.6,350.3L185.7,348.1L182.4,345.2L181.1,344.7L179.9,343.5L179.9,342.3L179.3,341.5L177.7,341.0L176.5,339.9L175.0,339.5L173.4,338.0L171.3,336.6L170.2,336.1L170.0,331.7L171.3,330.8L172.0,331.2L174.4,330.3L173.4,328.1L173.5,327.0L174.7,327.3L175.6,326.4L176.7,324.0L176.6,322.7L177.1,321.9L175.7,319.6L177.1,319.3L177.6,318.4L177.0,316.1L176.1,315.9L175.6,313.6L175.1,313.1L174.5,311.6L172.8,310.9L172.5,310.1L171.4,310.5L170.7,309.4L171.7,307.7L171.7,306.6L172.8,306.0L174.0,304.8L174.1,304.3L175.2,303.8L174.5,301.0L173.0,300.5L171.6,300.7L171.9,301.6L171.4,302.2L171.4,303.5L168.4,301.0L165.9,299.2L165.0,298.8L163.7,299.3L162.6,298.9L161.1,299.1L160.2,296.9L159.6,296.0L158.3,295.3L157.7,295.5L155.3,295.0L151.4,292.8L149.5,291.5L148.6,290.4L147.2,290.3L146.9,288.6L145.5,283.7L144.1,282.2L142.1,278.9L141.1,278.9L140.4,277.2L136.9,273.6L134.1,271.6L133.5,267.4L134.9,267.3L135.6,265.6L137.4,263.8L138.6,260.5L140.5,259.3L139.5,257.4L138.4,256.7L137.6,255.5L135.2,254.6L133.5,254.5L132.6,253.9L131.2,253.8L130.7,253.4L130.7,252.2L133.1,251.4L133.4,248.9L132.5,247.5L132.9,247.1L132.9,245.4L132.3,244.7L129.9,246.2L129.0,247.1L127.7,247.3L126.2,246.2L125.0,244.9L123.8,244.7L122.1,245.9L121.5,245.4L119.2,244.5L119.7,241.9L118.9,240.2L117.4,239.3L118.4,238.8L120.4,237.1L121.7,236.3L121.4,235.0L120.6,235.3L119.8,234.5L120.2,233.5L119.7,232.6L122.1,232.2L121.1,231.3L119.1,230.5L118.0,230.7L117.7,231.3L115.6,231.1L115.6,230.2L113.7,229.7L113.7,230.3L112.5,232.2L111.2,231.7L108.4,232.3L108.0,232.8L105.8,232.1L105.9,231.3L104.8,230.0L103.3,229.5L103.4,228.5L104.5,228.4L105.3,229.6L107.0,229.3L107.6,228.8L109.3,229.9L110.4,229.0L111.2,227.6L111.2,226.6L109.5,225.5L109.6,224.1L108.0,225.1L106.5,225.4L105.8,225.1L104.3,226.0L104.0,227.2L102.3,226.4L101.8,227.4L99.6,228.1L98.8,227.1L96.0,228.2L94.9,228.0L94.5,230.1L95.1,232.2L96.0,233.0L94.6,233.5L93.8,231.8L93.7,230.4L94.4,229.2L94.2,227.4L93.5,225.8L92.1,224.9L91.4,223.8L91.5,222.5L92.2,221.4L93.2,221.5L94.7,220.1L94.8,219.0L93.4,218.2L92.8,218.4L92.9,220.3L91.1,222.3L91.2,223.6L89.0,221.6L88.3,220.3L86.2,219.9L85.9,218.7L84.4,220.3L82.6,220.2L81.7,220.7L79.9,218.7L79.0,217.1L78.7,215.6L79.2,214.3L78.4,213.6L78.3,212.5L78.9,211.7L78.3,212.5L78.1,213.4L78.9,214.5L78.3,216.8L77.3,216.4L75.2,216.4L73.2,215.7L72.6,215.9L70.4,214.3L69.4,215.1L67.8,215.3L67.0,214.8L65.8,214.8L63.8,212.4L62.5,209.8L60.7,208.5L60.3,209.9L60.8,211.5L58.2,212.0L57.0,210.9L54.9,210.9L53.4,211.7L52.9,210.2L52.0,211.1L52.7,212.3L53.5,212.8L52.6,214.6L51.2,215.0L49.1,215.1L48.0,214.6L45.4,214.8L44.7,213.3L45.9,212.8L45.9,211.3L45.2,209.1L44.4,207.3L43.0,205.2L41.8,204.1L39.5,202.7L38.3,202.3L37.3,203.0L35.2,202.0L34.6,201.3L33.8,201.7L32.0,201.4L31.3,199.4L33.0,199.5L33.3,198.9L35.1,199.0L36.7,198.2L37.8,198.5L38.6,197.9L40.4,198.0L41.3,197.2L42.7,197.2L44.9,196.6L47.6,197.8L48.5,196.9L48.6,195.6L49.0,195.3L49.0,194.1L48.1,193.6L48.2,192.8L47.8,191.7L46.6,191.0L45.2,191.1L44.9,190.4L41.4,189.2L39.9,189.6L39.1,191.9L37.8,193.3L37.8,190.9L37.4,189.5L38.1,189.0L37.7,188.0L36.6,188.4L35.7,187.9L37.3,186.4L36.7,184.5L37.8,183.4L38.1,184.2L37.8,185.9L38.5,186.5L39.2,185.9L39.8,186.7L41.7,186.0L43.0,186.1L43.4,186.9L44.5,187.0L46.4,186.4L47.6,185.8L49.0,185.8L49.4,186.8L51.0,185.8L48.7,184.8L46.8,184.7L47.3,183.5L45.2,183.1L44.9,184.1L42.2,184.0L42.2,182.8L43.8,180.4L42.9,179.9L42.5,180.8L41.6,180.6L39.6,181.2L38.4,182.3L37.9,182.0L35.6,183.4L34.8,183.4L32.8,182.4L32.1,182.5L31.6,183.7L29.1,183.9L29.1,182.0L29.5,181.4L29.0,180.4L29.0,179.5L28.2,179.0L28.8,176.9L29.6,175.7L28.9,173.8L29.6,172.8L29.4,172.2L30.7,170.7L31.8,170.0L32.7,170.1L34.8,169.4L35.5,169.6L36.3,168.5L37.4,168.3L37.6,166.8L39.1,166.2L39.9,167.0L42.6,166.2L43.2,165.0L44.0,165.0L45.9,163.8L47.2,164.0L49.0,165.3L51.0,165.4L51.5,164.1L52.4,163.2L55.5,162.7L57.6,163.0L57.8,162.2L58.6,161.7L59.9,161.7L60.5,160.9L61.2,161.3L60.9,162.2L61.1,163.8L61.9,165.1L63.7,164.5L64.3,165.8L66.1,166.6L65.6,165.4L66.0,164.6L65.7,163.2L67.0,162.3L68.4,162.3L69.2,161.9L70.5,162.0L71.8,163.0L73.5,162.7L74.1,164.0L73.5,164.8L74.4,164.1L76.6,164.1L76.5,161.4L77.6,160.8L77.8,159.6L76.5,158.3L76.7,157.3L78.5,156.4L78.2,155.3L78.9,154.9L81.1,155.2L82.6,156.8L83.9,156.6L84.5,155.7L85.6,155.5L86.9,154.4L89.3,154.5L90.0,153.3L91.0,152.7L91.7,154.6L93.1,153.5L94.8,152.8L96.0,152.7L96.5,155.0L97.7,155.7L99.3,155.3L99.6,156.6L98.0,157.3L99.4,158.5L101.8,158.7L102.6,159.3L102.0,161.2L102.8,162.0L104.2,162.5L104.6,163.9L105.5,163.9L106.7,165.3L107.2,167.6L107.0,168.6L108.6,169.1L108.9,169.9L111.0,170.8L111.0,172.1L111.9,173.7L112.8,173.4L112.5,172.2L114.6,172.5L114.5,171.8L115.6,171.0L117.4,169.0L120.0,167.7L120.9,166.9L121.1,165.3L122.3,165.2L123.3,165.8L125.3,165.0L127.2,163.9L128.0,164.7L127.2,166.3L126.3,167.1L127.3,167.5L127.8,166.8L129.2,165.7L131.5,169.4L132.7,169.6L133.5,168.9L133.1,168.0L134.8,167.9L134.1,166.4L135.3,165.9L136.8,165.9L137.5,166.6L138.5,166.9L138.4,167.7L139.2,168.9L139.5,170.2L140.8,172.0L141.8,171.7L141.3,171.1L140.1,168.5L139.4,167.8L138.7,166.2L138.7,165.2L139.9,164.7L140.9,163.2L142.2,162.7L143.5,163.0L144.1,162.5L145.8,162.7L146.3,163.5L145.2,164.3L144.9,165.5L145.9,167.3L148.8,168.0L153.3,167.6L156.9,166.7L158.0,166.4L159.1,167.1L160.6,167.1L161.9,166.6L164.0,165.3L160.3,163.2L159.4,162.9L158.4,160.6L157.3,160.3L156.7,159.4L156.9,156.4L156.7,155.3L155.5,154.4L156.2,153.9L156.6,152.8L156.9,150.9L157.6,150.3L158.0,149.0L157.2,148.4L157.3,144.9L156.0,143.7L155.3,140.4L155.4,138.6L155.9,137.3L155.4,133.6L156.1,131.5L155.0,131.6L154.4,132.6L153.5,131.0L153.1,129.6L151.3,126.1L150.7,126.0L149.1,123.9L147.4,123.4L146.8,121.7L146.7,118.7L145.9,117.7L145.6,115.4L144.4,114.9L144.3,113.7L145.4,113.0L146.1,111.8L145.9,109.1L145.3,107.3L143.9,106.4L141.9,105.9L142.3,104.8L141.8,104.1L142.0,102.9L143.1,103.0L144.4,104.1L145.4,103.5L146.1,103.7L146.8,105.0L148.7,105.5L151.0,105.6L152.2,106.0L152.8,106.9L154.4,106.7L154.7,107.5L158.9,106.9L160.3,106.2L160.9,104.6L161.5,104.9L162.8,104.2L164.9,104.0L167.7,104.8L169.0,104.7L168.8,105.6L170.1,107.2L170.5,109.7L169.5,109.5L169.0,110.6L167.8,111.2L167.3,112.9L167.4,113.7L169.6,117.1L172.0,119.9L173.0,121.3L173.2,122.3L172.5,123.0L173.1,123.7L174.9,124.4L176.5,122.5L178.5,122.4L180.1,122.0L182.1,122.1L184.6,123.6L186.6,124.3L190.7,124.9L193.7,124.9L195.7,125.3L197.5,124.9L199.0,125.0L201.5,125.5L203.0,125.5L205.2,126.3L207.5,127.7L210.6,128.7L212.8,128.4L215.8,127.7L219.6,126.1L222.5,123.8L224.0,122.1L224.8,121.6L226.6,121.1L228.4,120.2L231.5,120.1L233.1,119.4L233.1,118.9L230.5,118.7L229.8,119.1L228.3,118.7L227.3,118.8L224.4,118.1L223.2,117.0L223.1,115.9L222.4,115.6L222.6,113.9L223.8,111.2L225.0,109.1L225.8,107.4L226.1,105.2L227.2,104.0L229.6,103.1L230.9,102.3L232.4,102.0L233.8,101.2L234.2,100.6L236.9,99.3L240.5,97.2L242.5,95.7L245.2,94.9L247.8,94.4L248.2,94.6L251.2,94.2L252.8,93.4L254.5,93.1L256.7,92.4L258.0,91.6L260.3,91.9L263.7,90.7L267.7,88.5L269.3,87.3L272.8,84.3L274.7,83.2L277.6,80.6L278.8,77.0L280.0,75.3L281.4,74.5L283.3,76.2L284.6,76.0L286.4,76.9L286.8,76.4L286.0,74.6L284.4,74.5L283.2,72.8L283.2,72.1L281.4,71.9L281.0,70.6L281.5,66.7L282.3,66.2L284.0,66.1L285.1,66.6L284.5,65.4L282.6,65.0L281.7,63.9L282.3,61.2L282.6,57.0L282.9,55.8L284.2,56.0L282.7,54.4L282.5,53.8L282.5,49.7L281.9,46.4L283.2,44.4L283.6,42.8L283.7,41.0L282.6,37.5L282.8,36.4L285.1,36.0L286.2,35.2L287.2,33.9L288.6,32.6L290.7,31.6L292.7,31.1L294.3,30.5L295.0,30.6L296.1,29.9L301.2,29.1L302.1,28.6L303.8,28.7L305.0,27.8L307.0,28.0L307.1,27.0L308.2,27.1L309.8,26.5L313.1,25.7L315.2,26.1L316.4,25.8L321.2,23.9L321.9,25.3L322.4,28.2L322.4,28.8L323.7,29.7L324.7,32.1L323.0,33.7L323.7,34.1L323.8,37.0L324.8,39.9L328.1,39.8L328.9,41.6L330.7,43.4L330.8,44.4L331.9,45.4L333.3,45.1L334.2,46.2L335.3,46.7L336.3,46.2L336.9,44.0L338.1,43.5L340.2,42.2L341.8,41.7L342.9,42.1L343.8,40.9L345.4,41.6L347.3,44.4L347.8,45.6L349.1,45.6L349.7,46.4L349.8,47.6L349.0,48.8L349.5,50.9L350.2,51.6L350.6,53.5L350.4,54.6L350.8,56.4L353.8,57.8L354.4,58.5L356.6,57.6L358.3,56.1L360.1,56.7L359.2,58.1L360.2,58.3L362.0,57.9L362.7,58.5L363.6,58.2L365.1,60.1L365.9,60.7L366.3,64.4L365.6,65.5L366.3,67.6L367.7,69.4L368.6,68.9L368.8,67.1L369.2,66.6L373.4,66.6L374.9,67.9L375.7,67.9L378.0,66.7L379.0,66.8L380.4,66.3L380.8,67.1L384.2,69.7L384.2,71.1L387.6,71.2L388.1,72.1L386.8,73.3L385.7,75.3L385.2,76.9L385.4,77.6L384.4,79.2L387.2,79.2L387.2,80.7L388.4,82.4L388.0,83.5L386.2,84.4L385.8,84.2L384.7,85.8L385.6,87.7L384.9,88.2L386.2,88.3L387.2,88.9L387.1,89.6L388.6,89.5L391.6,88.8L393.2,89.8L394.4,89.7L397.1,90.6L398.5,90.0L399.7,90.1L400.9,88.9L402.2,88.1L406.2,87.2L407.2,83.9L406.5,83.0L407.3,81.5L409.3,80.5L409.7,79.1L412.2,77.7L412.5,78.1L414.4,78.2L415.0,79.2L414.0,79.8L414.0,81.3L413.3,81.1L412.4,84.2L412.8,84.8L411.9,86.1L412.0,87.3L410.8,88.7L410.9,89.4L413.2,90.1L413.5,90.9L414.8,92.2L413.3,95.1L413.9,96.3L413.9,97.8L413.4,99.0L416.5,99.4L417.5,98.5L419.2,98.6L419.6,99.6L421.7,100.8L422.8,100.6L423.8,102.0L424.2,103.6L425.8,104.0L425.8,104.8L427.5,104.7L428.9,105.2L429.9,104.6L432.5,107.0L431.5,108.1L431.7,109.4L432.9,108.6L434.9,109.2L436.4,110.6L436.9,113.1L437.8,113.7L437.1,115.0L438.0,116.2L440.8,115.1L441.4,114.3L442.9,114.7L443.8,114.4L444.6,113.4L445.7,112.9L447.2,113.7L448.5,113.4L450.1,112.3L450.9,113.0L452.6,113.5L452.6,114.8L453.9,116.1L454.9,116.2L456.7,115.9L458.0,116.5L458.4,118.8L460.2,118.6L461.4,118.0L462.2,118.1L464.1,117.5L465.3,115.8L469.4,115.4L470.3,115.8L471.0,117.2L471.6,117.1L473.7,118.3L475.4,117.9L475.9,117.5L477.9,118.2L481.3,120.7L480.7,121.7L481.6,122.5L482.6,122.7L481.8,125.0L482.9,125.8L482.6,126.3L483.8,127.5L484.6,127.9L485.5,129.9L486.5,130.9L486.9,132.5L487.9,132.2L488.3,133.0L487.5,134.1L488.6,135.5L490.5,135.3L492.5,136.2L493.5,134.6L493.1,133.4L492.5,132.7L493.4,132.1L494.5,132.8L496.5,132.1L497.4,133.2L498.0,132.8L499.0,133.7L500.4,134.0L500.2,135.1L500.9,137.0L501.2,138.5L503.2,136.9L505.3,138.0L506.4,137.4L507.3,137.8L508.9,137.5L510.3,138.2L511.0,138.2L512.2,136.6L513.5,136.6L513.7,135.0L516.8,134.3L517.2,135.4L518.8,135.2L518.7,136.8L519.6,138.0L520.2,139.4L521.8,140.4L523.0,140.2L524.3,140.9L524.4,141.9L526.0,142.4L527.3,141.9L528.3,142.4L529.8,142.2L530.8,141.2L533.7,143.0L534.7,142.2L535.7,142.6L536.4,141.6L537.5,142.5L538.2,143.5L538.9,143.4L540.9,144.2L542.6,145.6L544.6,146.2L547.9,146.4L548.3,146.9L546.8,147.5L544.5,151.2L544.0,152.5L542.8,156.0L541.3,157.2L540.1,157.4L539.9,158.4L539.2,159.0L537.8,159.2L537.5,161.2L534.6,164.5L532.6,165.8L532.1,167.2L531.2,168.6L531.0,169.4L531.3,172.8L530.8,173.9L529.7,174.6L529.6,176.5L528.4,179.6L528.3,181.2L528.8,183.5L528.3,184.6L527.1,185.1L525.7,190.0L524.8,190.9L524.1,192.4L523.1,193.8L522.9,195.3L522.1,196.0L522.2,196.9L521.8,198.3L521.9,201.2L523.2,202.8L523.9,204.6L522.3,207.0L522.4,208.7L521.3,210.0L521.6,211.6L520.3,215.4L520.3,216.4L520.9,218.1L520.8,219.1L519.6,220.2L519.9,222.6L521.7,224.3L522.7,226.5L522.4,227.5L519.3,229.4L520.0,230.8L519.3,231.1L519.3,232.3L518.5,233.1L516.4,232.1L515.9,232.9L517.0,233.4L515.8,235.2L514.3,236.0L512.5,235.4L510.3,235.8L508.9,236.5L508.4,235.5L507.3,235.8L505.9,235.2L506.5,232.5L505.4,232.5L504.3,231.8ZM297.8,523.7L297.8,524.7L298.7,525.0L299.9,525.0L298.9,523.4L297.8,523.7ZM419.8,460.8L419.8,462.3L419.2,464.1L419.4,465.7L420.7,465.7L421.3,466.1L422.0,469.8L423.6,469.6L424.7,469.8L425.6,469.2L426.8,467.8L428.2,466.8L428.1,465.0L427.3,464.5L425.0,466.4L423.3,462.5L421.8,462.4L421.1,462.7L420.5,461.4L419.8,460.8ZM127.6,277.9L126.3,279.1L125.1,278.7L124.1,277.7L123.8,276.9L124.9,276.5L127.0,277.3L127.6,277.9ZM131.8,263.8L130.8,263.0L129.2,263.3L127.7,261.6L128.1,260.3L128.7,259.3L129.7,259.4L131.0,260.5L130.7,262.4L133.5,263.9L133.8,264.8L133.8,266.0L133.0,266.3L132.7,265.1L131.8,263.8ZM15.9,177.7L15.8,175.6L17.3,175.1L18.4,176.0L17.4,177.0L15.9,177.7ZM83.0,225.0L82.2,224.6L81.4,225.0L79.5,223.8L80.0,223.1L82.7,223.7L83.0,225.0ZM92.1,239.8L93.6,240.1L94.2,241.9L96.1,242.7L97.5,242.9L96.8,244.3L96.0,244.6L93.4,244.0L93.1,243.5L92.0,244.0L91.0,243.9L89.9,242.7L90.2,242.3L89.4,240.5L89.4,239.4L91.0,239.0L92.1,239.8ZM160.5,306.8L161.6,305.7L162.7,305.6L162.5,307.1L163.5,307.2L165.1,307.0L166.8,308.1L168.0,308.2L168.7,309.7L168.6,310.5L167.5,310.7L165.5,310.0L164.0,308.7L161.2,307.3L159.5,307.7L158.4,307.3L157.2,305.2L159.2,304.0L160.1,304.3L160.7,305.5L159.2,306.1L160.5,306.8ZM169.7,327.9L169.0,326.1L167.9,324.8L165.6,323.3L164.1,321.5L163.9,320.3L164.2,319.2L163.2,316.3L164.8,316.7L164.8,317.1L167.4,319.5L169.8,319.6L170.2,320.1L170.0,321.5L170.5,322.2L170.3,323.2L170.7,324.0L172.1,325.6L171.4,327.7L171.9,328.9L170.4,330.5L169.9,329.4L169.7,327.9ZM476.5,492.1L477.3,491.4L477.9,490.4L478.7,490.5L477.9,492.1L476.5,492.1ZM475.0,493.4L474.4,492.3L475.9,492.2L475.0,493.4ZM468.9,491.8L469.1,493.0L467.5,494.0L465.7,492.9L466.2,492.5L467.2,493.0L468.9,491.8ZM595.0,559.2L595.1,561.3L594.6,562.7L595.2,564.6L594.9,568.8L593.8,569.6L594.3,570.7L593.7,572.1L593.1,571.8L592.4,573.0L590.4,573.7L590.7,575.2L591.6,573.9L592.6,574.5L593.5,574.4L592.5,576.6L591.0,577.4L590.2,578.8L589.9,580.2L590.3,581.1L589.1,582.6L587.8,583.3L587.9,584.8L588.9,585.3L587.6,587.6L586.1,587.7L585.6,586.6L584.9,586.7L583.8,585.9L582.6,585.9L583.1,584.3L582.8,583.3L581.9,583.3L580.5,581.8L579.8,582.1L578.6,580.8L577.3,580.5L575.8,580.4L575.5,579.6L574.3,579.7L574.0,578.6L573.0,578.1L572.5,577.3L571.7,577.3L570.9,575.8L570.0,574.7L570.5,573.9L570.7,572.5L571.8,572.5L572.9,571.5L573.7,571.5L574.2,570.3L575.5,569.5L575.5,569.0L572.6,568.5L571.4,567.6L569.9,567.7L570.3,566.4L569.8,566.0L567.8,567.0L566.4,565.6L567.5,564.9L568.1,563.9L567.3,562.6L568.5,562.6L569.8,562.0L570.3,560.8L570.5,558.7L570.1,557.8L571.0,557.4L570.1,555.4L568.5,555.6L567.6,556.4L565.8,556.5L564.6,556.2L563.5,556.7L563.8,555.3L562.8,553.7L563.5,552.7L564.8,552.8L565.6,552.2L565.2,550.5L566.5,549.4L567.0,549.5L568.6,548.6L568.5,547.4L567.7,547.3L567.3,545.4L566.3,544.8L565.3,544.8L564.8,544.0L563.9,543.9L562.0,541.9L562.5,541.5L562.1,540.1L562.2,539.1L561.4,537.3L563.6,536.3L566.5,535.7L566.5,534.9L565.3,533.5L564.4,533.5L563.9,532.9L564.1,531.4L563.5,530.7L562.6,530.6L561.4,531.7L561.0,530.9L561.9,528.9L563.3,528.6L563.3,526.8L563.9,526.6L565.1,526.9L565.9,523.4L565.5,522.4L565.6,521.2L566.8,520.5L567.3,520.6L567.7,518.8L569.2,517.9L569.3,518.6L570.4,518.6L571.1,517.9L571.3,516.3L573.9,515.4L574.2,514.5L575.0,514.6L575.6,514.1L576.6,514.2L579.3,513.9L581.4,512.4L581.1,511.6L582.3,509.6L583.9,508.6L585.6,508.3L586.8,509.0L587.7,508.3L590.6,511.9L591.8,510.5L591.8,509.4L592.7,508.3L592.4,506.6L592.5,504.6L591.3,502.9L592.2,500.5L591.8,498.8L592.8,498.0L593.2,496.2L592.5,493.3L593.2,492.6L595.4,492.6L597.4,493.8L596.9,495.1L597.5,496.4L597.6,498.5L598.2,500.9L598.5,504.9L597.8,506.3L596.7,511.9L597.9,514.8L599.5,517.1L600.0,518.2L600.3,520.7L600.1,522.6L600.5,524.6L600.6,526.1L600.2,528.7L600.4,531.1L601.3,534.7L601.0,537.4L601.2,539.6L601.1,542.8L600.9,545.0L600.1,546.0L597.5,550.3L596.5,551.6L595.4,553.6L595.5,555.2L594.8,558.3L595.0,559.2Z";
+
+/* ---------- Jeu fictif de la démonstration : 90 relevés, du 18 sept. au 16 déc. (pnpm releve:historique, graine 2026) ---------- */
+const D = {"u":[17,18,20,20,22,23,23,24,27,28,29,30,31,32,32,34,35,38,41,42,43,45,46,48,48,50,52,53,53,54,55,59,59,63,67,67,67,70,70,72,75,77,81,85,89,93,95,97,104,107,107,109,114,118,123,127,131,134,137,138,142,146,148,151,152,156,158,164,166,169,175,178,183,185,187,189,191,195,198,200,202,212,215,221,224,226,230,236,241,248],"a":[8,9,10,10,11,11,11,12,12,12,12,13,14,14,14,14,15,16,17,20,21,21,21,21,21,22,22,22,23,23,24,24,24,27,28,29,32,36,37,40,39,42,42,43,45,46,46,47,51,50,51,53,55,59,62,64,65,65,68,72,71,74,75,76,78,79,81,83,83,87,89,90,94,98,100,100,108,110,111,112,113,120,121,123,124,128,128,130,128,133],"c":[20,23,25,25,29,30,30,31,36,37,38,39,42,43,43,49,50,55,61,63,63,67,68,72,72,75,81,82,82,84,85,93,93,98,105,105,105,110,110,115,121,123,130,135,143,150,154,156,164,168,168,171,181,188,194,202,210,214,217,219,227,235,238,246,248,254,258,269,270,273,280,284,289,289,292,293,296,302,304,307,311,328,332,344,348,351,357,369,377,386],"activees":[64.7,61.1,65.0,65.0,63.6,65.2,65.2,66.7,63.0,64.3,65.5,66.7,64.5,65.6,65.6,64.7,65.7,63.2,63.4,64.3,62.8,62.2,63.0,62.5,62.5,62.0,63.5,64.2,64.2,64.8,65.5,64.4,64.4,65.1,65.7,65.7,65.7,67.1,67.1,66.7,68.0,68.8,67.9,68.2,68.5,69.9,69.5,69.1,70.2,70.1,70.1,69.7,71.1,70.3,70.7,71.7,71.0,70.9,70.8,71.0,71.1,70.5,70.9,71.5,71.1,71.2,71.5,70.7,71.1,71.0,69.7,70.2,71.0,71.4,71.1,70.9,71.2,71.3,71.7,71.5,71.8,72.6,73.0,72.4,72.8,73.0,72.6,72.5,71.8,71.8],"envoyees":[0.55,0.64,0.62,0.77,0.71,0.73,0.8,0.75,0.71,0.83,0.89,0.85,0.95,0.95,0.95,0.95,1.04,1.08,1.04,1.04,1.15,1.14,1.17,1.2,1.2,1.32,1.33,1.26,1.35,1.37,1.39,1.37,1.5,1.41,1.34,1.34,1.36,1.34,1.38,1.38,1.27,1.28,1.27,1.24,1.2,1.12,1.17,1.19,1.12,1.13,1.17,1.22,1.15,1.14,1.14,1.16,1.14,1.27,1.32,1.38,1.41,1.39,1.37,1.42,1.51,1.58,1.6,1.6,1.64,1.65,1.75,1.78,1.77,1.8,1.84,1.89,1.88,1.88,1.92,1.94,1.92,1.84,1.87,1.84,1.81,1.77,1.8,1.74,1.75,1.73],"mp":[3,3,4,5,6,6,6,6,6,6,8,8,8,8,8,9,9,9,9,12,12,12,15,15,15,15,15,17,17,18,18,19,20,22,25,27,28,29,29,29,30,32,34,34,36,37,38,39,40,40,40,40,42,41,42,44,45,46,46,47,48,50,51,51,51,52,51,51,54,55,57,58,58,57,58,59,59,59,60,63,65,67,67,69,71,76,79,79,82,85],"ma":[2,1,1,4,3,4,3,1,2,3,4,7,3,3,2,6,3,4,7,7,5,6,5,7,7,7,4,6,5,6,7,6,9,5,11,9,8,10,14,9,13,14,9,9,14,14,10,17,8,15,13,11,12,11,14,19,16,15,17,19,18,18,18,19,17,21,19,22,20,22,23,19,24,24,19,21,23,23,27,26,18,19,19,27,27,29,35,24,27,34],"us":[2,2,2,3,3,3,5,5,5,6,6,5,5,7,8,8,8,8,8,8,9,9,9,9,10,11,11,11,11,11,11,11,12,12,12,12,13,15,15,15,16,15,15,15,15,17,19,19,20,20,20,20,20,20,19,21,22,23,23,25,24,23,22,21,22,23,23,23,25,24,25,28,29,29,29,28,28,29,29,30,29,29,30,34,35,35,34,32,32,37],"aj":[38,38,38,38,39,43,43,55,57,65,65,74,75,75,79,84,84,86,84,82,78,71,77,80,85,91,95,95,98,104,107,103,98,100,99,95,97,98,107,109,117,127,122,119,125,120,121,127,127,128,136,142,148,150,156,172,176,172,171,177,189,198,213,224,225,228,223,229,238,243,247,247,260,258,266,255,252,264,260,273,267,273,269,272,269,269,256,250,281,293],"preP":[55.0,56.5,52.0,52.0,51.7,53.3,53.3,54.8,55.6,56.8,57.9,59.0,57.1,55.8,55.8,57.1,58.0,58.2,62.3,61.9,61.9,62.7,61.8,61.1,61.1,62.7,63.0,63.4,63.4,63.1,62.4,64.5,64.5,65.3,64.8,64.8,64.8,64.5,64.5,65.2,66.1,65.9,65.4,66.7,67.1,66.7,66.2,66.7,65.9,66.7,66.7,65.5,65.7,65.4,65.5,63.9,63.3,63.1,63.6,63.5,63.0,63.8,63.9,63.0,62.9,62.2,62.0,63.2,63.0,63.4,64.3,63.7,63.3,63.3,63.0,62.8,62.8,62.6,62.8,63.2,63.7,64.0,64.2,64.8,64.4,64.4,65.0,65.0,65.5,65.5],"tondP":[25.0,26.1,24.0,24.0,20.7,20.0,20.0,19.4,19.4,18.9,18.4,17.9,16.7,18.6,18.6,20.4,22.0,23.6,24.6,25.4,25.4,26.9,26.5,26.4,26.4,26.7,27.2,28.0,28.0,27.4,28.2,28.0,28.0,27.6,27.6,27.6,27.6,26.4,26.4,27.0,27.3,26.8,26.2,25.9,24.5,24.0,24.0,24.4,25.0,25.6,25.6,26.3,24.9,25.0,24.2,24.3,25.2,24.8,24.4,24.2,24.2,23.8,24.4,24.0,24.2,24.4,24.4,23.4,23.3,23.4,23.6,23.6,23.9,23.9,24.0,23.9,24.3,24.8,24.7,25.1,26.0,26.2,25.9,25.3,25.9,25.9,26.3,26.0,26.0,25.6]};
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const FIN = new Date(2026, 11, 16);
+const jour = i => { const d = new Date(FIN); d.setDate(d.getDate() - (89 - i)); return d; };
+const nomJour = d => `${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]}`;
+const fr = (v, dec = 0) => v.toFixed(dec).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+/** Les comptes créés pendant la période : lus dans la date de création des comptes, au dernier relevé. */
+const NOUVEAUX = { 7: 28, 30: 108, 90: 231 };
+
+const CHIFFRES = {
+  u: { libelle:'Utilisateurs', fmt:v=>v, complement:'comptes créés' },
+  a: { libelle:'Utilisateurs actifs · approché', fmt:v=>v, complement:'sur 30 jours' },
+  c: { libelle:'Chevaux', fmt:v=>v, complement:'1,6 par utilisateur' },
+  activees: { libelle:'Activées', fmt:v=>Math.round(v)+' %', complement:'178 utilisateurs sur 248', part:true },
+  envoyees: { libelle:'Envoyées', fmt:v=>fr(v, 1), complement:'par utilisateur, sur 30 jours', dec:1 },
+  mp: { libelle:'Chevaux avec un manque', fmt:v=>v, complement:'sur 30 jours, sur 386 chevaux' },
+  ma: { libelle:'Avec un manque aujourd’hui', fmt:v=>v, complement:'au dernier relevé' },
+  us: { libelle:'Usées sans remplaçante', fmt:v=>v, complement:'sur 68 couvertures usées' },
+  aj: { libelle:'Couvertures ajoutées · approche du rythme d’achat', fmt:v=>v, complement:'sur 30 jours · comptes de plus de 7 jours' },
+  preP: { libelle:'Au pré', fmt:v=>Math.round(v)+' %', complement:'253 chevaux sur 386 · 133 au box', part:true },
+  tondP: { libelle:'Tondus', fmt:v=>Math.round(v)+' %', complement:'99 chevaux sur 386', part:true },
+};
+const SERIES_COMPTES = [
+  { cle:'u', nom:'Utilisateurs', court:'Utilisateurs', c:'--serie-1' },
+  { cle:'a', nom:'Utilisateurs actifs · approché', court:'Actifs', c:'--serie-2' },
+  { cle:'c', nom:'Chevaux', court:'Chevaux', c:'--serie-3' },
+];
+// Monétisation (lots 2 et 3) : le dernier relevé de la démonstration
+const SORTES = [['Grammage',43],['Liner',22],['Imperméable',11],['Couvre-cou',12]];
+/** Le pas de la rampe d'un grammage : du plus léger (rampe-1, sombre) au plus lourd (rampe-5, clair) ; la polaire est hors de l'échelle. */
+const pasDuGrammage = nom => { if (nom === 'Polaire') return '--brume'; const g = parseInt(nom, 10); return `--rampe-${g <= 50 ? 1 : g <= 150 ? 2 : g <= 250 ? 3 : g <= 350 ? 4 : 5}`; };
+const enRampe = t => t.map(([nom, v]) => [nom, v, pasDuGrammage(nom)]);
+const PAR_GRAMMAGE = [['50 g',10],['100 g',7],['150 g',4],['200 g',10],['250 g',8],['300 g',4]];
+const POSSEDES = [['Polaire',53],['0 g',103],['50 g',55],['100 g',117],['150 g',113],['200 g',139],['250 g',51],['300 g',82],['350 g',30],['400 g',23],['450 g',2],['500 g',11],['550 g',4],['600 g',1],['650 g',2]];
+const MARQUES = [['Horseware',138,'18 %'],['WeatherBeeta',131,'17 %'],['Bucas',68,'9 %'],['Horze',62,'8 %'],['Fouganza',49,'6 %'],['Équithème',42,'5 %'],['Harry’s Horse',39,'5 %'],['HKM',36,'5 %'],['Autres marques',141,'18 %'],['Non renseignée',80,'10 %']];
+const COMMUNES = [
+  ['Chantilly',49.194,2.471,9],['Saumur',47.260,-0.077,8],['Deauville',49.357,0.071,6],['Fontainebleau',48.404,2.701,7],
+  ['Vichy',46.128,3.426,3],['Compiègne',49.418,2.826,5],['Lisieux',49.146,0.226,3],['Chartres',48.446,1.489,4],['Rambouillet',48.644,1.830,7],
+  ['Caen',49.183,-0.371,5],['Rouen',49.443,1.100,3],['Rennes',48.117,-1.678,5],['Vannes',47.658,-2.760,3],['Quimper',47.996,-4.103,2],
+  ['Nantes',47.218,-1.554,6],['Angers',47.478,-0.563,6],['Tours',47.394,0.685,3],['Orléans',47.903,1.909,3],['Le Mans',48.007,0.199,5],
+  ['Poitiers',46.581,0.340,3],['Niort',46.323,-0.464,2],['La Rochelle',46.160,-1.151,3],['Bordeaux',44.838,-0.579,8],['Pau',43.296,-0.370,9],
+  ['Tarbes',43.233,0.078,3],['Toulouse',43.604,1.444,6],['Albi',43.929,2.148,2],['Montpellier',43.611,3.877,5],['Nîmes',43.837,4.360,3],
+  ['Avignon',43.949,4.806,5],['Aix-en-Provence',43.529,5.447,5],['Valence',44.933,4.892,3],['Lyon',45.764,4.836,8],['Grenoble',45.188,5.724,3],
+  ['Annecy',45.899,6.129,5],['Chambéry',45.564,5.918,3],['Clermont-Ferrand',45.778,3.087,3],['Limoges',45.833,1.262,2],['Dijon',47.322,5.041,3],
+  ['Besançon',47.238,6.024,2],['Strasbourg',48.573,7.752,5],['Colmar',48.079,7.358,2],['Nancy',48.693,6.184,3],['Metz',49.120,6.176,3],
+  ['Reims',49.258,4.032,3],['Troyes',48.297,4.074,2],['Amiens',49.894,2.296,3],['Lille',50.629,3.057,6],['Bourges',47.081,2.399,4],
+];
+const ECARTS = [['Trop chaud',12,'--trop-chaud'],['Trop froid',14,'--froid'],['Autre',7,'--brume']];
+const CONFORT = [['Trop chaud',9,'--trop-chaud'],['Bien chaud',25,'--bien-chaud'],['Adapté',64,'--adapte'],['Tiède',14,'--tiede'],['Froid',12,'--froid']];
+// Santé technique (lot 5) : 30 jours, du 16 nov. au 15 déc.
+const JOURS_SANTE = []; for (let i = 0; i < 30; i++) JOURS_SANTE.push(nomJour(jour(59 + i)));
+const IOS     = [0,1,0,0,4,1,0,2,0,1,1,4,0,1,1,1,1,1,0,1,0,0,2,2,0,2,0,2,0,0];
+const ANDROID = [1,0,0,1,0,0,0,1,1,0,1,1,0,0,2,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0];
+const VERSIONS = [['1.3.2',4],['1.4.0',2],['1.4.1',10],['1.4.2',14],['1.5.0',5],['1.5.1',4]];
+const ORIGINES = [['Rendu',8],['Requête',15],['Mutation',11],['Promesse',3],['Exception',2]];
+const PLATEFORMES = [['iOS','--serie-1'],['Android','--serie-2']];
+const VERSIONS_P = [['1.3.2',[3,1]],['1.4.0',[1,1]],['1.4.1',[8,2]],['1.4.2',[9,5]],['1.5.0',[4,1]],['1.5.1',[3,1]]];
+const ORIGINES_P = [['Rendu',[6,2]],['Requête',[11,4]],['Mutation',[6,5]],['Promesse',[3,0]],['Exception',[2,0]]];
+const METEO_JOUR = Array(30).fill(0); METEO_JOUR[4]=1; METEO_JOUR[21]=1; METEO_JOUR[24]=1; METEO_JOUR[29]=1;
+const METEO_MOTIFS = [['Délai',1],['Erreur',1],['Abandon',2],['Quota',0],['Clé refusée',0]];
+const TACHES = [
+  ['Réception de la météo','meteo-receptions','8 fois par jour','16 déc. à 17:00','12 déc. à 17:00',2],
+  ['Recalcul des conseils','recommandations-passes','8 fois par jour','16 déc. à 17:15','28 nov. à 22:15',1],
+  ['Envoi des notifications','notifications-passes','8 fois par jour','16 déc. à 17:30',null,0],
+  ['Contrôle de la réception','alerte-controle','toutes les heures','16 déc. à 20:05','16 déc. à 19:05',2],
+  ['Purge du cache météo','meteo-purge','toutes les heures','16 déc. à 20:17','1er déc. à 21:17',1],
+  ['Purge des notifications','notifications-purge','chaque jour','16 déc. à 03:21','4 déc. à 03:21',1],
+  ['Purge des erreurs','erreurs-purge','chaque jour','16 déc. à 03:37',null,0],
+  ['Purge du journal des tâches','alerte-purge-journal','chaque jour','16 déc. à 02:43',null,0],
+  ['Purge du journal de connexion','auth-audit-purge','toutes les heures','16 déc. à 20:51',null,0],
+];
+
+/* ---------- Dessin ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const n = document.createElementNS(SVGNS, t); for (const k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; };
+const txt = (p, x, y, s, c, an = 'start') => { const t = el('text', { x, y, class:c, 'text-anchor':an }, p); t.textContent = s; return t; };
+const barre = (x, base, w, h) => h <= 0 ? '' : (h < 4 ? `M${x} ${base} h${w} v${-h} h${-w} Z` : `M${x} ${base} v${-(h-4)} a4 4 0 0 1 4 -4 h${w-8} a4 4 0 0 1 4 4 v${h-4} Z`);
+const signe = x => x > 0 ? '+' : x < 0 ? '−' : '';
+const montages = [];
+let compteur = 0;
+const nouvelId = () => 'm' + (compteur++);
+
+/** Une infobulle HTML posée dans `hote` (position relative), à droite du point, ou à gauche s'il est dans la moitié droite. */
+function infobulle(hote, x, y, titre, lignes) {
+  hote.querySelectorAll(':scope > .infobulle').forEach(n => n.remove());
+  if (titre === null) return;
+  const b = document.createElement('div');
+  b.className = 'infobulle';
+  b.innerHTML = `<div class="titre">${titre}</div>` + lignes.map(([nom, val, c]) => `<div class="ligne" style="--c:var(${c})"><span>${nom}</span><span>${val}</span></div>`).join('');
+  hote.appendChild(b);
+  const l = hote.clientWidth, w = b.offsetWidth;
+  b.style.left = (x > l / 2 ? Math.max(0, x - 12 - w) : Math.min(l - w, x + 12)) + 'px';
+  b.style.top = y + 'px';
+}
+
+/** Les valeurs d'une série sur la période : null à gauche quand l'historique est plus court, null les jours sans relevé. */
+function surLaPeriode(cle, periode, connus = 90, trous = []) {
+  const k = Math.min(periode, connus), v = new Array(periode).fill(null);
+  for (let i = 0; i < k; i++) { const g = 90 - k + i; v[periode - k + i] = trous.includes(g) ? null : D[cle][g]; }
+  return v;
+}
+const jourDeLaPeriode = (i, periode) => jour(90 - periode + i);
+
+/** La variation, toujours en chiffre ; « depuis le … » quand l'historique est plus court que la période (lot 4). */
+function variation(c, valeurs, periode, connus) {
+  const v = valeurs.filter(x => x !== null), dec = c.part || c.dec ? 1 : 0;
+  if (v.length < 2) return 'Évolution dès le prochain relevé';
+  const d = Math.round((v[v.length - 1] - v[0]) * 10 ** dec) / 10 ** dec || 0;
+  const n = fr(Math.abs(d), dec);
+  const depuis = connus < periode ? `depuis le ${nomJour(jour(90 - connus))}` : `en ${periode} jours`;
+  return `<b>${signe(d)}${n}${c.part ? (Math.abs(d) >= 2 ? ' points' : ' point') : ''}</b> ${depuis}`;
+}
+
+/** Le petit tracé d'une carte (lot 4), avec son survol : curseur, point du jour, infobulle (le jour, le nom, la valeur). */
+function trace(conteneur, c, valeurs, periode, survolFige = null) {
+  const W = 136, H = 40, connues = valeurs.filter(v => v !== null);
+  const bas = Math.min(...connues), haut = Math.max(...connues);
+  const ampli = Math.max(haut - bas, Math.abs(connues[connues.length - 1]) * .1) || 1, min = (bas + haut) / 2 - ampli / 2;
+  const X = i => periode === 1 ? W : i * W / (periode - 1), Y = v => 4 + (H - 8) * (1 - (v - min) / ampli);
+  const s = el('svg', { class:'trace', viewBox:`0 0 ${W} ${H}`, 'aria-hidden':'true' }, conteneur);
+  let d = '', ouvert = false;
+  valeurs.forEach((v, i) => { if (v === null) { ouvert = false; return; } d += `${ouvert ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; ouvert = true; });
+  el('path', { d, fill:'none', style:'stroke:var(--brume)', 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }, s);
+  const der = valeurs.length - 1;
+  el('circle', { cx:X(der), cy:Y(valeurs[der]), r:3, style:'fill:var(--foin)' }, s);
+  const curseur = el('g', {}, s);
+  const hote = conteneur.closest('.ligne-valeur');
+  const montrer = i => {
+    curseur.innerHTML = '';
+    if (i === null || valeurs[i] === null) { infobulle(hote, 0, 0, null); return; }
+    el('line', { x1:X(i), x2:X(i), y1:0, y2:H, style:'stroke:var(--brume)', 'stroke-width':1 }, curseur);
+    el('circle', { cx:X(i), cy:Y(valeurs[i]), r:4, style:'fill:var(--foin);stroke:var(--nuit-carte)', 'stroke-width':2 }, curseur);
+    const decal = hote.clientWidth - W;
+    infobulle(hote, decal + X(i), -64, nomJour(jourDeLaPeriode(i, periode)), [[c.libelle.split(' · ')[0], c.fmt(valeurs[i]), '--brume']]);
+  };
+  s.addEventListener('mousemove', e => { const r = s.getBoundingClientRect(); montrer(Math.max(0, Math.min(der, Math.round((e.clientX - r.left) / r.width * (periode - 1))))); });
+  s.addEventListener('mouseleave', () => montrer(null));
+  if (survolFige !== null) montrer(survolFige);
+}
+
+/** Une carte de chiffre. `trace: false` : sans tracé (les trois comptes, dont la courbe est dans le graphique). */
+function carte(cle, { periode = 30, connus = 90, annot = '', avecTrace = true, survol = false, note = '', traceFige = null, jourValeur = 89 } = {}) {
+  const c = CHIFFRES[cle], valeurs = surLaPeriode(cle, periode, connus), id = nouvelId();
+  if (avecTrace) montages.push(() => trace(document.querySelector(`#${id} [data-trace]`), c, valeurs, periode, traceFige));
+  return `<div class="chiffre${annot ? ' annot' : ''}${survol ? ' survol' : ''}" ${annot ? `data-composant="${annot}"` : ''} id="${id}"><div class="libelle">${c.libelle}</div>
+    <div class="ligne-valeur"><div class="valeur">${c.fmt(D[cle][jourValeur])}</div>${avecTrace ? '<div data-trace></div>' : ''}</div>
+    <div class="complement">${c.complement}</div><div class="note">${note || variation(c, valeurs, periode, connus)}</div></div>`;
+}
+/** La carte des nouveaux utilisateurs : sa valeur est un compte sur la période choisie ; ni tracé ni variation. */
+function carteNouveaux(periode = 30, { annot = '', note = '', absent = '' } = {}) {
+  const a = annot ? ` annot" data-composant="${annot}` : '';
+  if (absent) return `<div class="chiffre${a}"><div class="libelle">Nouveaux utilisateurs</div><div class="absent">${absent}</div><div class="note">${note}</div></div>`;
+  return `<div class="chiffre${a}"><div class="libelle">Nouveaux utilisateurs</div>
+    <div class="ligne-valeur"><div class="valeur">${NOUVEAUX[periode]}</div></div>
+    <div class="complement">comptes créés en ${periode} jours</div>${note ? `<div class="note">${note}</div>` : ''}</div>`;
+}
+const chiffreSimple = (libelle, valeur, complement) => `<div class="chiffre"><div class="libelle">${libelle}</div>
+  <div class="ligne-valeur"><div class="valeur">${valeur}</div></div><div class="complement">${complement}</div></div>`;
+const nonBranche = (libelle, note) => `<div class="chiffre"><div class="libelle">${libelle}</div><div class="absent">Non branché</div><div class="note">${note}</div></div>`;
+const pasEncore = libelle => `<div class="chiffre"><div class="libelle">${libelle}</div><div class="absent">Pas encore relevé</div><div class="note">La base de l’app n’a jamais répondu · en échec depuis le 16 déc.</div></div>`;
+
+/** Un graphique dans sa carte ; dessiner(conteneur, largeur) le trace une fois la carte posée. */
+function graphique(titre, sous, dessiner, { legende = '', annot = '', note = '' } = {}) {
+  const id = nouvelId();
+  montages.push(() => { const z = document.getElementById(id); dessiner(z, Math.round(z.clientWidth)); });
+  return `<div class="graphique${annot ? ' annot' : ''}" ${annot ? `data-composant="${annot}"` : ''}><h3>${titre}</h3><p class="texte-2 sous">${sous}</p>${note ? `<p class="texte-2 sous">${note}</p>` : ''}${legende}<div id="${id}" style="position:relative"></div></div>`;
+}
+
+/** Barres verticales à valeurs écrites : au survol, la barre reste, les autres s'atténuent ; aucune infobulle (la valeur est écrite). */
+const valeursEcrites = (donnees, survol = null) => (conteneur, W) => {
+  const H = 190, gb = 28, n = donnees.length, pas = W / n, bw = Math.min(48, pas * 0.6), max = Math.max(...donnees.map(d => d[1])) * 1.2;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'barres-ecrites' + (survol !== null ? ' survol' : '') }, conteneur);
+  el('line', { x1:0, x2:W, y1:H-gb, y2:H-gb, style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s);
+  donnees.forEach(([nom, v, col], i) => {
+    const g = el('g', { class:'b' + (i === survol ? ' survol' : '') }, s);
+    const x = i * pas + (pas - bw) / 2, h = (H - gb - 16) * v / max;
+    el('rect', { x:i * pas, y:0, width:pas, height:H, fill:'transparent' }, g);
+    if (v) el('path', { d:barre(x, H-gb, bw, h), style:`fill:var(${col || '--serie-1'})` }, g);
+    txt(g, x + bw/2, H - gb - h - 6, v, 'val', 'middle');
+    const mots = nom.split(' ');
+    if (W < 340 && n > 3 && mots.length > 1 && mots[1] !== 'g') { txt(g, x + bw/2, H - 14, mots[0], 'etiq', 'middle'); txt(g, x + bw/2, H, mots.slice(1).join(' '), 'etiq', 'middle'); }
+    else if (W < 340 && nom.includes('-')) { const i2 = nom.indexOf('-') + 1; txt(g, x + bw/2, H - 14, nom.slice(0, i2), 'etiq', 'middle'); txt(g, x + bw/2, H, nom.slice(i2), 'etiq', 'middle'); }
+    else txt(g, x + bw/2, H - 8, nom, 'etiq', 'middle');
+  });
+};
+
+/** Barres empilées par plateforme, le total écrit au-dessus ; au survol, les autres à 0,4 et l'infobulle (la répartition n'est pas écrite). */
+const empileesEcrites = (donnees, survol = null) => (conteneur, W) => {
+  const H = 190, gb = 28, n = donnees.length, pas = W / n, bw = Math.min(48, pas * 0.6);
+  const tot = donnees.map(([, v]) => v.reduce((a, b) => a + b, 0)), max = Math.max(...tot) * 1.2;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'barres-ecrites' + (survol !== null ? ' survol' : '') }, conteneur);
+  el('line', { x1:0, x2:W, y1:H-gb, y2:H-gb, style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s);
+  const k = (H - gb - 16) / max;
+  donnees.forEach(([nom, v], i) => {
+    const g = el('g', { class:'b' + (i === survol ? ' survol' : '') }, s), x = i * pas + (pas - bw) / 2;
+    el('rect', { x:i * pas, y:0, width:pas, height:H, fill:'transparent' }, g);
+    let base = 0; const der = v.map((x, j) => x ? j : -1).filter(j => j >= 0).pop();
+    v.forEach((val, j) => { if (!val) return; const y0 = H - gb - base * k - (base > 0 ? 2 : 0), h = val * k - (base > 0 ? 2 : 0);
+      if (j === der) el('path', { d:barre(x, y0, bw, h), style:`fill:var(${PLATEFORMES[j][1]})` }, g); else el('rect', { x, y:y0 - h, width:bw, height:h, style:`fill:var(${PLATEFORMES[j][1]})` }, g);
+      base += val; });
+    txt(g, x + bw/2, H - gb - tot[i] * k - 6, tot[i], 'val', 'middle');
+    txt(g, x + bw/2, H - 8, nom, 'etiq', 'middle');
+    const montrer = () => infobulle(conteneur, (x + bw / 2) / W * conteneur.clientWidth, 8, nom, PLATEFORMES.map(([p, c], j) => [p, v[j], c]));
+    g.addEventListener('mouseenter', montrer); g.addEventListener('mouseleave', () => infobulle(conteneur, 0, 0, null));
+    if (i === survol) setTimeout(montrer);
+  });
+};
+
+/** Barres verticales avec axe (les grammages possédés : trop de barres pour écrire les valeurs ; infobulle au survol). */
+const avecAxe = (donnees, mono = false) => (conteneur, W) => {
+  const H = 200, gx = 32, gb = 24, n = donnees.length, pas = (W - gx) / n, bw = Math.min(40, pas * 0.6), max = 140 * 1.05;
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'par-jour' }, conteneur);
+  const Y = v => (H - gb) - (H - gb - 16) * v / max;
+  for (let v = 0; v <= 140; v += 35) { el('line', { x1:gx, x2:W, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  donnees.forEach(([nom, v], i) => {
+    const g = el('g', { class:'jour' }, s), x = gx + i * pas + (pas - bw) / 2;
+    el('rect', { class:'bande', x:gx + i * pas, y:Y(140), width:pas, height:Y(0) - Y(140), rx:4 }, g);
+    el('path', { d:barre(x, Y(0), bw, Y(0) - Y(v)), style:`fill:var(${mono ? '--serie-1' : pasDuGrammage(nom)})` }, g);
+    if (i % 2 === 0) txt(s, x + bw/2, H - 6, W < 400 ? nom.replace(' g', '').replace('Polaire', 'Pol.') : nom, 'axe', 'middle');
+    g.addEventListener('mouseenter', () => infobulle(conteneur, (x + bw / 2) / W * conteneur.clientWidth, 8, nom, [['Couvertures', v, mono ? '--serie-1' : pasDuGrammage(nom)]]));
+    g.addEventListener('mouseleave', () => infobulle(conteneur, 0, 0, null));
+  });
+};
+
+/** Barres par jour, empilées, avec axe (lot 5) ; au survol, la bande du jour et l'infobulle. */
+const parJour = (series, pasAxe, max, survol = null) => (conteneur, W) => {
+  const H = 190, gx = 24, gb = 24, n = JOURS_SANTE.length, pas = (W - gx) / n, bw = Math.max(4, Math.min(20, pas * 0.6));
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, class:'par-jour' }, conteneur);
+  const Y = v => (H - gb) - (H - gb - 8) * v / max;
+  for (let v = 0; v <= max; v += pasAxe) { el('line', { x1:gx, x2:W, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  JOURS_SANTE.forEach((j, i) => {
+    const g = el('g', { class:'jour' + (i === survol ? ' survol' : '') }, s);
+    const x = gx + i * pas + (pas - bw) / 2; let base = 0;
+    el('rect', { class:'bande', x:gx + i * pas + 1, y:Y(max), width:pas - 2, height:Y(0) - Y(max), rx:2 }, g);
+    const tot = series.reduce((a, [, d]) => a + d[i], 0);
+    series.forEach(([, d, col]) => {
+      const v = d[i]; if (!v) return;
+      const y0 = Y(base) - (base > 0 ? 2 : 0), y1 = Y(base + v), h = y0 - y1;
+      if (base + v === tot) el('path', { d:barre(x, y0, bw, h), style:`fill:var(${col})` }, g);
+      else el('rect', { x, y:y1, width:bw, height:h, style:`fill:var(${col})` }, g);
+      base += v;
+    });
+    const tous = W < 400 ? 14 : 7;
+    if ((i % tous === 0 && i < n - 4) || i === n - 1) txt(s, x + bw/2, H - 6, j, 'axe', i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle'));
+    const montrer = () => infobulle(conteneur, (x + bw / 2) / W * conteneur.clientWidth, 8, j, series.map(([nom, d, col]) => [nom, d[i], col]));
+    g.addEventListener('mouseenter', montrer);
+    g.addEventListener('mouseleave', () => infobulle(conteneur, 0, 0, null));
+    if (i === survol) setTimeout(montrer);
+  });
+};
+
+/** La carte des lieux : le contour IGN, un point par commune, à son centre (lot 3). Son survol existe déjà. */
+const K = 58, C = Math.cos(46.5 * Math.PI / 180);
+const projeter = (lon, lat) => [(lon + 5.5) * C * K, (51.5 - lat) * K];
+const carteDesLieux = (conteneur) => {
+  conteneur.insertAdjacentHTML('beforeend', `<div class="fenetre-carte"></div><div class="zoom"><span class="bouton-calme">−</span><span class="bouton-calme">+</span></div>`);
+  const fenetre = conteneur.querySelector('.fenetre-carte');
+  const s = el('svg', { viewBox:'0 0 620 610', role:'img', 'aria-label':'Carte de France des lieux' }, fenetre);
+  el('path', { d:CONTOUR, style:'fill:var(--nuit);stroke:var(--nuit-trait)', 'stroke-width':1.5, 'stroke-linejoin':'round', 'vector-effect':'non-scaling-stroke' }, s);
+  [...COMMUNES].sort((a, b) => b[3] - a[3]).forEach(([nom, lat, lon, n]) => {
+    const [x, y] = projeter(lon, lat), d = 10 + 3 * Math.sqrt(n - 1);
+    fenetre.insertAdjacentHTML('beforeend', `<span class="point" title="${nom} · ${n} lieux" style="left:${x/620*100}%;top:${y/610*100}%;width:${d}px;height:${d}px"></span>`);
+  });
+};
+
+/**
+ * Le graphique des comptes (PROPOSÉ) : trois courbes sur un seul axe, depuis 0 ; nom court et dernière valeur au bout de
+ * chaque courbe ; au survol (toucher, clavier) un curseur vertical, un point par courbe et l'infobulle du jour.
+ */
+const courbes = (o = {}) => (conteneur, W) => {
+  const { periode = 30, connus = 90, trous = [], survol = null, emphase = null, focus = false } = o;
+  const tel = W < 400, H = tel ? 236 : 300, gx = 32, gr = tel ? 74 : 118, haut = 12, gb = 26;
+  const series = SERIES_COMPTES.map(s => ({ ...s, v: surLaPeriode(s.cle, periode, connus, trous) }));
+  const maxV = Math.max(...series.flatMap(s => s.v.filter(x => x !== null)));
+  const pasA = [10, 20, 25, 50, 100, 200].find(p => Math.ceil(maxV / p) <= 4);
+  const ymax = Math.ceil(maxV / pasA) * pasA;
+  const plotW = W - gx - gr, plotH = H - haut - gb;
+  const X = i => gx + (periode === 1 ? plotW : i * plotW / (periode - 1)), Y = v => haut + plotH * (1 - v / ymax);
+  conteneur.classList.add('zone-courbes');
+  if (focus) conteneur.classList.add('focus');
+  conteneur.tabIndex = 0;
+  conteneur.setAttribute('aria-label', 'Évolution des comptes : flèches gauche et droite pour parcourir les jours');
+  const s = el('svg', { viewBox:`0 0 ${W} ${H}`, 'aria-hidden':'true', style:'margin-top:8px' }, conteneur);
+  for (let v = 0; v <= ymax; v += pasA) { el('line', { x1:gx, x2:W - gr + 8, y1:Y(v), y2:Y(v), style:'stroke:var(--nuit-trait)', 'stroke-width':1 }, s); txt(s, gx - 8, Y(v) + 4, v, 'axe', 'end'); }
+  const n = Math.min(periode, tel ? 3 : 6);
+  const graduations = periode === 1 ? [0] : [...new Set(Array.from({ length: n }, (_, j) => Math.round(j * (periode - 1) / (n - 1))))];
+  graduations.forEach((i, j) => txt(s, X(i), H - 6, nomJour(jourDeLaPeriode(i, periode)), 'axe', j === 0 && periode > 1 ? 'start' : j === graduations.length - 1 ? 'end' : 'middle'));
+  // Les courbes, puis le bout de chacune : son nom court et sa dernière valeur, écartés pour ne pas se chevaucher.
+  const bouts = [];
+  series.forEach(se => {
+    const g = el('g', { class:'serie', 'data-cle':se.cle }, s);
+    se.g = g;
+    let d = '', ouvert = false;
+    se.v.forEach((v, i) => { if (v === null) { ouvert = false; return; } d += `${ouvert ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; ouvert = true; });
+    el('path', { d, fill:'none', style:`stroke:var(${se.c})`, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' }, g);
+    const der = se.v.map((v, i) => v === null ? -1 : i).filter(i => i >= 0).pop();
+    el('circle', { cx:X(der), cy:Y(se.v[der]), r:3, style:`fill:var(${se.c})` }, g);
+    bouts.push({ se, g, x:X(der) + 10, y:Y(se.v[der]), val:se.v[der] });
+  });
+  const ecart = tel ? 30 : 16;
+  bouts.sort((a, b) => a.y - b.y).forEach((b, k, t) => { if (k && b.y - t[k - 1].y < ecart) b.y = t[k - 1].y + ecart; });
+  bouts.forEach(b => {
+    if (tel) { txt(b.g, b.x, b.y - 2, b.se.court, 'bout-nom'); txt(b.g, b.x, b.y + 13, fr(b.val), 'bout-val'); }
+    else { const t = txt(b.g, b.x, b.y + 4, b.se.court + ' ', 'bout-nom'); const v = el('tspan', { class:'bout-val' }, t); v.textContent = fr(b.val); }
+  });
+  // Le survol : curseur vertical 1 brume, un point de 8 cerné de 2 de surface par courbe, l'infobulle du jour.
+  const curseur = el('g', {}, s);
+  let courant = null;
+  const montrer = i => {
+    courant = i; curseur.innerHTML = '';
+    const lignes = i === null ? [] : series.filter(se => se.v[i] !== null);
+    if (!lignes.length) { infobulle(conteneur, 0, 0, null); return; }
+    el('line', { x1:X(i), x2:X(i), y1:haut, y2:haut + plotH, style:'stroke:var(--brume)', 'stroke-width':1 }, curseur);
+    lignes.forEach(se => el('circle', { cx:X(i), cy:Y(se.v[i]), r:4, style:`fill:var(${se.c});stroke:var(--nuit-carte)`, 'stroke-width':2 }, curseur));
+    infobulle(conteneur, X(i) / W * conteneur.clientWidth, 16, nomJour(jourDeLaPeriode(i, periode)), lignes.map(se => [se.nom.replace(' · approché', ''), fr(se.v[i]), se.c]));
+  };
+  const premier = series[0].v.findIndex(v => v !== null);
+  const indice = e => { const r = s.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W; return Math.max(premier, Math.min(periode - 1, Math.round((x - gx) / plotW * (periode - 1)))); };
+  s.addEventListener('mousemove', e => montrer(indice(e)));
+  s.addEventListener('mouseleave', () => montrer(null));
+  conteneur.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { montrer(Math.max(premier, (courant ?? periode) - 1)); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { montrer(Math.min(periode - 1, (courant ?? premier - 1) + 1)); e.preventDefault(); }
+  });
+  conteneur.addEventListener('focus', () => montrer(periode - 1));
+  conteneur.addEventListener('blur', () => montrer(null));
+  // La légende : survoler un nom met sa courbe en avant, les autres passent à 0,3.
+  const mettreEnAvant = cle => {
+    conteneur.classList.toggle('emphase', !!cle);
+    series.forEach(se => se.g.classList.toggle('en-avant', se.cle === cle));
+    conteneur.parentElement.querySelectorAll('.legende span').forEach(sp => sp.classList.toggle('survol', sp.dataset.cle === cle));
+  };
+  conteneur.parentElement.querySelectorAll('.legende span').forEach(sp => {
+    sp.addEventListener('mouseenter', () => mettreEnAvant(sp.dataset.cle));
+    sp.addEventListener('mouseleave', () => mettreEnAvant(null));
+  });
+  if (emphase) mettreEnAvant(emphase);
+  if (survol !== null) montrer(survol);
+};
+const legendeComptes = `<div class="legende active">${SERIES_COMPTES.map(s => `<span data-cle="${s.cle}" style="--c:var(${s.c})">${s.nom}</span>`).join('')}</div>`;
+const NOTE_ECHEC = 'Valeurs du 15 déc. à <b>06:00</b> · en échec depuis le 16 déc.';
+const grapheComptes = (o = {}) => graphique('Évolution des comptes', `Sur ${o.periode || 30} jours`, courbes(o),
+  { legende: legendeComptes, annot: o.annot || '', note: o.echec ? NOTE_ECHEC : '' });
+
+/* ---------- Composants de la maquette ---------- */
+const annot = (nom, classes = '') => nom ? ` annot ${classes}" data-composant="${nom}` : '';
+const MENTION = '<b>Données fictives</b> : les chiffres sont générés.';
+
+function entete({ annoter = false } = {}) {
+  return `<div class="entete"><p class="sur-titre${annot(annoter ? 'SurTitre' : '', 'a-gauche')}" style="position:relative;display:inline-block">Couvrir or not · démonstration</p><h1>Cockpit</h1></div>
+    <div class="ligne-mention"><p class="mention">${MENTION}</p><p class="date-releve">Dernier relevé le 16 déc. à <b>20:49</b></p></div>`;
+}
+function selecteur(active = 30, { historique = '', annoter = false, survol = null } = {}) {
+  return `<div class="periode"><div class="rangee${annot(annoter ? 'ToggleGroup · survol : texte foin' : '')}" role="radiogroup" aria-label="Période des évolutions" style="position:relative">
+    <span class="libelle-groupe" aria-hidden="true">Évolutions sur</span>
+    <div class="segments">${[7, 30, 90].map(p => `<span class="segment${p === active ? ' actif' : ''}${p === survol ? ' survol' : ''}" role="radio" aria-checked="${p === active}">${p} jours</span>`).join('')}</div></div>
+    ${historique ? `<p class="historique">L’historique commence le <b>${historique}</b></p>` : ''}</div>`;
+}
+const groupe = (titre, cartes, l, premier = false) => `<p class="sur-titre groupe-titre${premier ? ' premier' : ''}">${titre}</p>
+  <div class="grille ${l === 'pc' ? 'g3' : 'g1'}">${cartes.join('')}</div>`;
+const rangee = (l, colonnes, contenu) => `<div class="grille ${l === 'pc' ? (colonnes === 2 ? 'g2' : 'g1') : 'g1'} espace">${contenu}</div>`;
+const legendePlateformes = `<div class="legende"><span style="--c:var(--serie-1)">iOS</span><span style="--c:var(--serie-2)">Android</span></div>`;
+
+function marques(annoter) {
+  return `<div class="graphique${annot(annoter ? 'Table' : '')}"><h3>Marques présentes dans les stocks</h3><p class="texte-2">786 couvertures</p>
+    <table class="tableau marques"><tbody>${MARQUES.map(([m, n, p]) => `<tr><td class="nom">${m}</td><td class="n">${n}</td><td class="part">${p}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function taches(pc, { annoter = false, survol = null } = {}) {
+  const tete = `<h3>Les tâches du serveur</h3><p class="texte-2">Sur 30 jours · les travaux planifiés de la base de l’app</p>`;
+  const fin = `<p class="avertissement">Les quatre premières appellent une fonction du serveur : un passage réussi dit que l’appel est parti, pas que la fonction
+    a abouti. La réception de la météo se juge dans le groupe Météo.</p>`;
+  if (pc) return `<div class="graphique${annot(annoter ? 'Table · TableRow survolée : fond nuit-survol' : '')}">${tete}<table class="tableau">
+    <thead><tr><th>Tâche</th><th>Rythme</th><th>Dernier passage</th><th>Dernier échec</th><th class="n">Échecs</th></tr></thead><tbody>
+    ${TACHES.map(([l, code, r, p, e, n], i) => `<tr${i === survol ? ' class="survol"' : ''}><td><div class="nom">${l}</div><div>${code}</div></td><td>${r}</td><td>${p}</td><td>${e || 'aucun'}</td><td class="n">${n}</td></tr>`).join('')}
+  </tbody></table>${fin}</div>`;
+  return `<div class="graphique">${tete}<div class="lignes">
+    ${TACHES.map(([l, code, r, p, e, n]) => `<div><div class="nom">${l}</div><div>${code}</div>
+      <div>Passée le ${p} · ${r}</div><div>${n ? `${n} échec${n > 1 ? 's' : ''} sur 30 jours, le dernier le ${e}` : 'Aucun échec sur 30 jours'}</div></div>`).join('')}
+  </div>${fin}</div>`;
+}
+
+/** Le bloc Audience du lot 11 : le graphique des comptes, ses trois cartes sans tracé, les inscriptions, les notifications. */
+function audience(l, { periode = 30, connus = 90, annoter = false } = {}) {
+  const a = nom => annoter ? nom : '';
+  return `<h2 class="bloc-titre">Audience et conversion</h2>
+    <p class="sur-titre groupe-titre premier">Comptes</p>
+    <div class="grille g1">${grapheComptes({ periode, connus, annot: a('ChartContainer · LineChart · ChartTooltip · légende') })}</div>
+    <div class="grille ${l === 'pc' ? 'g3' : 'g1'} espace">${carte('u', { periode, connus, avecTrace: false, annot: a('Chiffre · Card, sans tracé') }) + carte('a', { periode, connus, avecTrace: false }) + carte('c', { periode, connus, avecTrace: false })}</div>
+    ${groupe('Inscriptions', [carteNouveaux(periode, { annot: a('Chiffre · valeur de la période') })], l)}
+    ${groupe('Notifications', [carte('activees', { periode, connus }), carte('envoyees', { periode, connus })], l)}`;
+}
+
+/** L'écran complet de la démonstration, 30 jours. */
+function ecranComplet(l) {
+  const pc = l === 'pc', a = nom => pc ? nom : '';
+  return `${entete({ annoter: pc })}${selecteur(30, { annoter: pc })}
+    ${audience(l, { annoter: pc })}
+
+    <h2 class="bloc-titre">Monétisation</h2>
+    ${groupe('Manques', [carte('mp', { annot: a('Chiffre · Card + tracé (inchangé)') }), carte('ma')], l, true)}
+    ${rangee(l, 2, graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue', valeursEcrites(SORTES), { annot: a('BarChart · survol : les autres barres à 0,4') })
+      + graphique('Manque de grammage, par grammage', 'Sur 30 jours · chevaux concernés', valeursEcrites(enRampe(PAR_GRAMMAGE)), { annot: a('rampe-1 → rampe-5 : du plus léger au plus lourd') }))}
+    ${groupe('Stocks', [carte('us'), carte('aj')], l)}
+    ${rangee(l, 2, graphique('Grammages les plus possédés', 'Toutes marques confondues, liners compris · 786 couvertures', avecAxe(POSSEDES), { annot: a('ChartTooltip + bande nuit-survol · rampe') }) + marques(pc))}
+    ${groupe('Chevaux', [carte('preP'), carte('tondP')], l)}
+    <p class="sur-titre groupe-titre">Lieux</p>
+    ${rangee(l, 2, graphique('Où sont les utilisateurs', '230 lieux dans 49 communes · un point au centre de chaque commune', carteDesLieux, { annot: a('survol existant (lot 3)') }))}
+    <p class="sur-titre groupe-titre">Confiance dans le conseil</p>
+    ${rangee(l, 2, graphique('Écarts au conseil', 'Sur 30 jours · 33 réponses, par motif', valeursEcrites(ECARTS))
+      + graphique('Évaluations de confort', 'Sur 30 jours · 124 évaluations, par niveau', valeursEcrites(CONFORT)))}
+
+    <h2 class="bloc-titre">Santé technique</h2>
+    ${groupe('Météo', [chiffreSimple('Réceptions en échec', '4', 'sur 30 jours, sur 1&#8239;984 tentatives'), chiffreSimple('Dernier échec', '15 déc.', 'à 05:00 · tentative abandonnée')], l, true)}
+    ${rangee(l, 2, graphique('Échecs de réception par jour', 'Sur 30 jours · planifiées et à la demande', parJour([['Échecs', METEO_JOUR, '--serie-1']], 1, 2), { annot: a('groupe Météo : remonté en tête') })
+      + graphique('Par motif', 'Sur 30 jours', valeursEcrites(METEO_MOTIFS)))}
+    ${groupe('Erreurs de l’app', [chiffreSimple('Erreurs remontées', '39', 'sur 30 jours'), chiffreSimple('Erreurs hier', '0', 'reçues le 15 déc.')], l)}
+    ${rangee(l, 1, graphique('Erreurs par jour', 'Sur 30 jours · 39 erreurs, iOS 28 et Android 11', parJour([['iOS', IOS, '--serie-1'], ['Android', ANDROID, '--serie-2']], 2, 6), { legende: legendePlateformes }))}
+    ${rangee(l, 2, graphique('Par version', 'Sur 30 jours · production seulement', empileesEcrites(VERSIONS_P), { legende: legendePlateformes, annot: a('empilé par plateforme, couleurs fixes') })
+      + graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', empileesEcrites(ORIGINES_P), { legende: legendePlateformes }))}
+    ${groupe('Tâches planifiées', [chiffreSimple('En échec', '0', 'sur 9 tâches, à leur dernier passage'), chiffreSimple('Échecs', '7', 'sur 30 jours, pour 2&#8239;970 passages')], l)}
+    ${rangee(l, 1, taches(pc, { annoter: pc }))}
+    ${groupe('Base et sauvegarde', [chiffreSimple('Taille de la base', '146 Mo', '29 % des 500 Mo de l’offre gratuite'),
+      nonBranche('Dernière sauvegarde sur le NAS', 'Le reçu de la sauvegarde ne se lit que sur le VPS.')], l)}`;
+}
+
+const cadre = (l, contenu, explication = '') => `<div class="cadre cadre-${l}"${l === 'moyen' ? ' style="width:760px"' : ''}><p class="sur-titre">${l === 'pc' ? 'PC · 1 120 px' : l === 'moyen' ? 'PC · extrait' : 'Téléphone · 360 px'}</p>
+  <div class="ecran">${contenu}</div>${explication ? `<p class="explication">${explication}</p>` : ''}</div>`;
+const titreCadre = (t, contenu, explication, l = 'tel') => `<div><p class="sur-titre" style="margin-bottom:8px">${t}</p>${cadre(l, contenu, explication)}</div>`;
+const ajouter = (id, html) => document.getElementById(id).insertAdjacentHTML('beforeend', html);
+
+/* ---------- Décisions ---------- */
+const DECISIONS = [
+  ['1 · Les tracés des trois cartes de comptes',
+   'Retirés : leur courbe est dans le graphique, juste au-dessus. Les cartes gardent valeur, complément et variation.',
+   'Ces trois cartes ne ressemblent plus aux huit autres, qui gardent leur tracé ; une carte lue seule (capture, téléphone qu’on fait défiler) perd sa forme. Les garder (option A, section 7) : la même courbe deux fois, à 200 px d’écart.'],
+  ['2 · La carte « Nouveaux utilisateurs » et l’exception à la règle du lot 4',
+   'Une carte, dans un nouveau groupe « Inscriptions » (le lot 7 y posera installations et taux d’inscription). Valeur : les comptes créés pendant la période choisie (28 · 108 · 231 à 7 · 30 · 90 jours), comptés au dernier relevé sur la date de création des comptes, que le relevé lit déjà (<code>comptes.creeLe</code>) ; le cockpit en garde le nombre par jour. Pas de « depuis le … » : la date de création ne dépend pas de l’historique du cockpit.',
+   'C’est la seule carte dont la valeur bouge avec le sélecteur ; et elle redit presque la variation d’Utilisateurs : +27 · +106 · +231 contre 28 · 108 · 231. L’écart tient aux définitions : la variation va du relevé du premier jour au dernier (à 7 jours, six jours d’écart) et retranche les comptes supprimés ; la carte compte les sept jours civils et ne voit pas un compte créé puis supprimé dans la période. Variante sans rien ajouter : la variation d’Utilisateurs dit déjà « +27 en 7 jours ». Variante de place : quatrième carte du groupe Comptes (seule sur sa ligne, deux places vides).'],
+  ['3 · « Erreurs XX dont météo XX »',
+   'Les garder séparés : les échecs de réception de la météo ne sont pas des erreurs de l’app (preuve en section 4). La météo passe en tête du bloc, à part.',
+   'Deux nombres à lire au lieu d’un ; un échec de météo qui aurait aussi fait échouer un écran de l’app serait compté dans les deux sans qu’on le sache.'],
+  ['4 · L’étendue du survol',
+   'Graphique des comptes : curseur, points et infobulle du jour ; légende qui met une courbe en avant. Petits tracés : leur survol existe déjà (lot 4). Barres à valeurs écrites : la barre survolée reste, les autres à 0,4, sans infobulle. Barres par jour et grammages : une bande derrière la colonne, l’infobulle existante. Cartes de chiffre et lignes de tableau : fond <code>nuit-survol</code>. Segments du sélecteur : texte <code>foin</code>. Carte de France : son survol existe déjà.',
+   'Une carte de chiffre qui réagit à la souris promet un clic qui ne fait rien : aucune carte ne mène ailleurs. Variante sobre : le survol seulement là où il donne une information (courbes, tracés, barres, carte) ou aide à suivre une ligne (tableau), sans fond de carte.'],
+  ['5 · Un jeton <code>nuit-survol</code> (#222D39)',
+   'Le fond de survol des cartes et des lignes de tableau, et la bande des barres par jour. Contrastes : <code>brume</code> 5,43:1, <code>foin</code> 11,07:1, <code>serie-1</code> 3,34:1. Il le faut : <code>nuit-haute</code> et <code>nuit-carte</code> ont la même valeur (#1B242F), un fond <code>nuit-haute</code> au survol d’une carte ne se verrait pas ; <code>nuit-trait</code> en fond effacerait les filets des tableaux.',
+   'Un jeton de plus ; l’écart avec la carte est faible (1,12:1), voulu (un repère, pas un état), mais un écran mal réglé le rendra à peine. Sans jeton : un contour 1 <code>nuit-trait</code> au survol, contraire à « cartes sans contour ».'],
+  ['6 · Le graphique avant les trois cartes',
+   'Oui : sous le sélecteur, la courbe se lit d’abord, les valeurs exactes et leurs variations suivent.',
+   'Au téléphone, il faut défiler un graphique de 330 px avant de lire « 248 ».'],
+  ['7 · La démonstration remplie de nouveau',
+   'Le nombre de comptes créés par jour n’existe pas dans les relevés déjà écrits : la base Turso est vidée puis remplie une fois de plus par <code>pnpm releve:historique</code> (offre gratuite, sans coût).',
+   'La date du dernier relevé de la démonstration change (le jour du nouveau remplissage), et le geste demande ton jeton Turso.'],
+];
+document.getElementById('decisions').insertAdjacentHTML('beforeend', DECISIONS.map(([q, reco, contre]) =>
+  `<div class="decision"><p class="q">${q}</p><p>${reco}</p><p class="contre">${contre}</p></div>`).join(''));
+
+document.getElementById('decisions').insertAdjacentHTML('afterend', `<div class="encadre" id="ajouts-ds">
+  <h4>Ajouts proposés au design system <span class="statut">écrits dans docs/design-system.md · les couleurs restent à valider</span></h4>
+  <ul>
+    <li><b class="fort">Jeton <code>nuit-survol</code></b> · <code>#222D39</code> · « Fond d’un élément survolé : carte de chiffre, ligne de tableau, colonne d’un graphique en barres. Jamais un état. »</li>
+    <li><b class="fort">États · Survol</b> (nouvelle ligne du tableau des états) : « Souris seulement (<code>hover: hover</code>). Un changement de fond (<code>nuit-survol</code>), d’encre (<code>brume</code> vers <code>foin</code>) ou d’opacité (les voisins à 0,4) ; jamais un déplacement, une ombre ni un agrandissement. Rien ne se dit au survol seul : ce qu’il montre est écrit ailleurs, ou s’obtient au toucher et au clavier. » · <b class="fort">Focus clavier</b> : inchangé (contour 3 <code>brume</code> décalé de 2), et un élément focalisable montre au focus ce que la souris montre au survol.</li>
+    <li><b class="fort">Mouvement</b> : « Un changement de survol se fond en 120 ms au plus, couleur et opacité seulement ; aucun fondu si le mouvement réduit est demandé. »</li>
+    <li><b class="fort">Graphiques · Courbes de comptes</b> : « Plusieurs comptes de même unité, sur la période choisie : un seul axe, depuis 0 ; graphique pleine largeur, tracé de 260 de haut sur PC, 196 sur le téléphone ; au bout de chaque courbe, son nom court (Inter 12 <code>brume</code>) et sa dernière valeur (Archivo 600 13 <code>foin</code>), sur une ligne sur PC, deux sur le téléphone ; les bouts s’écartent pour ne pas se chevaucher. C’est la seule valeur écrite sur une courbe. Survoler un nom de la légende met sa courbe en avant, les autres à 0,3. Focalisable : ← → parcourent les jours. »</li>
+    <li><b class="fort">Chiffre · Évolution</b> : « Une carte dont la courbe est dans un graphique du même groupe n’a pas de tracé ; elle garde sa variation. »</li>
+    <li><b class="fort">Chiffre · valeur de la période</b> (exception à « jamais leur valeur ») : « Une carte peut compter ce qui s’est passé pendant la période choisie (« Nouveaux utilisateurs ») : sa valeur suit le sélecteur, son complément nomme la période (« comptes créés en 30 jours »), elle n’a ni tracé ni variation. »</li>
+    <li><b class="fort">Graphiques · Barres</b> : « Au survol d’une barre à valeur écrite, les autres passent à 0,4 et son libellé en <code>foin</code> ; pas d’infobulle. Au survol d’une colonne d’un graphique à axe, une bande <code>nuit-survol</code> derrière elle, et l’infobulle. »</li>
+    <li><b class="fort">Tableaux</b> : « Une rangée survolée prend le fond <code>nuit-survol</code>. » · <b class="fort">Sélecteur de période</b> : « Un segment inactif survolé passe en <code>foin</code>, sans fond. »</li>
+    <li><b class="fort">L’écran du cockpit · Blocs</b> : l’ordre des groupes de la santé technique devient Météo, Erreurs de l’app, Tâches planifiées, Base et sauvegarde.</li>
+    <li><b class="fort">La palette des séries</b> (à valider, section 6) : détachée de l’échelle d’état ; <code>serie-1</code> #4A7FB8, <code>serie-2</code> #C69612, <code>serie-3</code> #C24838, <code>serie-4</code> #36B3A2. La couleur suit l’entité, jamais le rang : une plateforme garde sa couleur partout.</li>
+    <li><b class="fort">La rampe</b> (à valider) : <code>rampe-1</code> à <code>rampe-5</code>, une teinte violette, du sombre au clair, pour une grandeur ordonnée dont chaque valeur garde son pas (les grammages). Hors de l’échelle : <code>brume</code>.</li>
+    <li><b class="fort">Graphiques · Couleurs</b> (à valider) : « Une couleur dit quelle série, quel rang dans un ordre, ou quel état ; sinon, une seule couleur (<code>serie-1</code>). Jamais une couleur par catégorie nominale d’une seule série, jamais une couleur d’état hors d’un état. Le nom reste écrit. »</li>
+  </ul></div>`);
+
+/* ---------- 1 · L'écran complet ---------- */
+['pc', 'tel'].forEach(l => ajouter('ecran', cadre(l, ecranComplet(l))));
+
+/* ---------- 2 · Le graphique des comptes : périodes et états ---------- */
+const troisCartes = (o = {}) => `<div class="grille g1 espace">${['u', 'a', 'c'].map(k => carte(k, { ...o, avecTrace: false })).join('')}</div>`;
+ajouter('courbes-etats', titreCadre('7 jours', `${selecteur(7)}<div class="espace">${grapheComptes({ periode: 7 })}</div>`,
+  'Sept points ; l’axe reste depuis 0 : en sept jours les comptes bougent de 10 %, la pente le dit sans l’exagérer.'));
+ajouter('courbes-etats', titreCadre('90 jours', `${selecteur(90)}<div class="espace">${grapheComptes({ periode: 90 })}</div>`,
+  'Le lancement en entier : 17 → 248 utilisateurs, 20 → 386 chevaux.'));
+ajouter('courbes-etats', titreCadre('Historique plus court · 10 relevés, 30 jours', `${selecteur(30, { historique: '7 déc.' })}<div class="espace">${grapheComptes({ periode: 30, connus: 10 })}</div>`,
+  'Comme le tracé du lot 4 : l’axe garde les 30 jours, les jours connus à droite, la gauche reste vide ; la ligne sous le sélecteur dit où commence l’historique.'));
+ajouter('courbes-etats', titreCadre('Un seul relevé', `${selecteur(30, { historique: '16 déc.' })}<div class="espace">${grapheComptes({ periode: 30, connus: 1 })}</div>${troisCartes({ connus: 1 })}`,
+  'Trois points au bord droit, chacun avec son nom et sa valeur. Les cartes disent « Évolution dès le prochain relevé ».'));
+ajouter('courbes-etats', titreCadre('Base de l’app en échec', `${selecteur(30)}<div class="espace">${grapheComptes({ periode: 30, trous: [89], echec: true })}</div>${troisCartes({ jourValeur: 88, note: 'Valeur du 15 déc. à <b>06:00</b> · en échec depuis le 16 déc.' })}`,
+  'Le graphique garde ses valeurs ; la note des graphiques (lot 5) se pose sous le sous-titre. Le 16 déc. n’a pas de valeur : la courbe s’arrête au 15, le bout dit sa dernière valeur.'));
+ajouter('courbes-etats', titreCadre('Pas encore relevé', `${selecteur(30)}<h2 class="bloc-titre">Audience et conversion</h2><p class="sur-titre groupe-titre premier">Comptes</p>
+  <div class="grille g1">${pasEncore('Utilisateurs')}${pasEncore('Utilisateurs actifs')}${pasEncore('Chevaux')}</div><p class="sur-titre groupe-titre">Inscriptions</p><div class="grille g1">${carteNouveaux(30, { absent: 'Pas encore relevé', note: 'La base de l’app n’a jamais répondu · en échec depuis le 16 déc.' })}</div>`,
+  'Aucune valeur : pas de graphique (comme les graphiques de la santé technique dans cet état, lot 5), les cartes disent ce qui manque.'));
+
+ajouter('courbes-survol', titreCadre('Survol · le 12 déc., 30 jours', grapheComptes({ periode: 30, survol: 25 }),
+  'Curseur vertical 1 <code style="color:var(--foin)">brume</code>, un point de 8 cerné de 2 de surface sur chaque courbe, l’infobulle des graphiques : le jour, puis une ligne par série dans l’ordre de la légende (carré, nom en <code style="color:var(--foin)">brume</code>, valeur en Archivo 600 <code style="color:var(--foin)">foin</code>). L’infobulle s’ouvre du côté où elle a la place. Recharts : <code style="color:var(--foin)">ChartTooltip</code> avec <code style="color:var(--foin)">cursor</code>, <code style="color:var(--foin)">activeDot</code>.', 'moyen'));
+ajouter('courbes-survol', titreCadre('Légende survolée · Chevaux', grapheComptes({ periode: 30, emphase: 'c' }),
+  'Le nom passe en <code style="color:var(--foin)">foin</code>, sa courbe reste, les deux autres à 0,3. Au toucher, rien : la légende ne fait que nommer.'));
+ajouter('courbes-survol', titreCadre('Au toucher · le 30 nov.', grapheComptes({ periode: 30, survol: 13 }),
+  'Le même que le survol : un appui pose le curseur, glisser le déplace, un appui hors du graphique le retire. Les valeurs de chaque jour sont aussi écrites pour le lecteur d’écran, en liste masquée (comme les graphiques du lot 5).'));
+ajouter('courbes-survol', titreCadre('Au clavier', grapheComptes({ periode: 30, survol: 29, focus: true }),
+  'Tab atteint le graphique : contour 3 <code style="color:var(--foin)">brume</code> décalé de 2, le curseur sur le dernier jour ; ← → parcourent les jours (<code style="color:var(--foin)">accessibilityLayer</code> de Recharts).'));
+
+/* ---------- 3 · Les nouveaux utilisateurs ---------- */
+const inscriptions = (periode, contenu, historique = '') => `${selecteur(periode, { historique })}<p class="sur-titre groupe-titre" style="margin-top:24px">Inscriptions</p><div class="grille g1">${contenu}</div>`;
+ajouter('nouveaux', titreCadre('7 jours', inscriptions(7, carteNouveaux(7, { annot: 'Chiffre · valeur de la période' })),
+  'Du 10 au 16 déc. : 28 comptes. La variation d’Utilisateurs dit, elle, « +27 en 7 jours » (du relevé du 10 à celui du 16).'));
+ajouter('nouveaux', titreCadre('30 jours · défaut', inscriptions(30, carteNouveaux(30)), 'Du 17 nov. au 16 déc. : 108 comptes ; variation d’Utilisateurs : +106.'));
+ajouter('nouveaux', titreCadre('90 jours', inscriptions(90, carteNouveaux(90)), 'Du 18 sept. au 16 déc. : 231 comptes ; variation : +231.'));
+ajouter('nouveaux', titreCadre('Historique de 10 relevés · 90 jours', inscriptions(90, carteNouveaux(90), '7 déc.'),
+  'La valeur ne dépend pas de l’historique : la date de création des comptes vient de la base de l’app. La ligne sous le sélecteur vaut pour les tracés, pas pour cette carte.'));
+ajouter('nouveaux', titreCadre('Base de l’app en échec', inscriptions(30, carteNouveaux(30, { note: 'Valeur du 15 déc. à <b>06:00</b> · en échec depuis le 16 déc.' }).replace('>108<', '>103<')),
+  'La valeur du dernier relevé réussi, avec sa note, comme toute carte (lot 5).'));
+
+/* ---------- 4 · Erreurs et météo ---------- */
+document.getElementById('preuve-meteo').innerHTML = `
+  <h4>Les échecs de la météo ne sont pas des erreurs de l’app : deux sources, deux auteurs</h4>
+  <ul>
+    <li><b class="fort">Les erreurs de l’app</b> viennent de la table <code>erreurs_app</code> : ce que le <b class="fort">téléphone</b> remonte (plateformes iOS, Android, web ; origines rendu, requête, mutation, promesse, exception). Le relevé n’en lit que <code>recuLe</code>, <code>versionApp</code>, <code>plateforme</code>, <code>origine</code> (<code>LignesSante.erreurs</code>, <code>src/data/sources/app.ts</code>) : ni le message, ni la route, ni la pile, par choix (lot 5).</li>
+    <li><b class="fort">Les échecs de réception</b> viennent de la table <code>meteo_receptions</code> : ce que le <b class="fort">serveur</b> écrit quand il demande la prévision au fournisseur (origine planifiée ou à la demande ; statuts délai, erreur, abandonnée, quota, clé refusée). Aucune colonne ne renvoie à une erreur de l’app, et aucune erreur de l’app ne porte de motif météo.</li>
+    <li>Les deux sont comptés à part, de bout en bout : <code>calculerSante</code> (<code>src/services/sante.ts</code>) recopie <code>erreursParJour</code> et <code>receptionsParJour</code> dans deux tables (<code>erreurs_par_jour</code>, <code>receptions_par_jour</code>) ; le jeu fictif les tire indépendamment (<code>src/data/fictif/sante-fictive.ts</code>).</li>
+    <li>Donc « 39 erreurs dont 4 météo » serait faux : les 4 échecs de réception ne sont pas parmi les 39. Et même si un échec à la demande faisait aussi échouer une requête de l’app, le cockpit ne pourrait pas le savoir sans lire le message ou la route, qu’il s’interdit.</li>
+    <li>Le seul lien réel est ailleurs : la tâche planifiée <code>meteo-receptions</code> (tableau des tâches) lance les réceptions ; un passage en échec, c’est une réception qui n’a pas été demandée. Le tableau le dit déjà : « La réception de la météo se juge dans le groupe Météo. »</li>
+  </ul>`;
+ajouter('sante-ecartee', titreCadre('Écartée · « Erreurs dont météo »', `<h2 class="bloc-titre" style="margin-top:0">Santé technique</h2><p class="sur-titre groupe-titre premier">Erreurs de l’app</p>
+  <div class="grille g1">${chiffreSimple('Erreurs remontées', '43', '<span class="barre-rayee">dont météo 4</span> · sur 30 jours')}</div>`,
+  'Additionner 39 erreurs de téléphone et 4 échecs du serveur donnerait un nombre qui ne compte rien de réel, et « dont » affirmerait une inclusion fausse.'));
+ajouter('sante-ecartee', titreCadre('Retenue · la météo en tête, à part', `<h2 class="bloc-titre" style="margin-top:0">Santé technique</h2>${groupe('Météo', [chiffreSimple('Réceptions en échec', '4', 'sur 30 jours, sur 1&#8239;984 tentatives')], 'tel', true)}${groupe('Erreurs de l’app', [chiffreSimple('Erreurs remontées', '39', 'sur 30 jours')], 'tel')}`,
+  'Le groupe Météo ouvre le bloc ; ses cartes et ses graphiques ne changent pas.'));
+
+/* ---------- 5 · Le survol, état par état ---------- */
+const pairs = (a, b) => `<div class="grille g1">${a}${b}</div>`;
+ajouter('survols', titreCadre('Carte de chiffre · repos, puis survol', pairs(carte('u', { avecTrace: false }), carte('u', { avecTrace: false, survol: true })),
+  'Fond <code style="color:var(--foin)">nuit-carte</code> → <code style="color:var(--foin)">nuit-survol</code>, rien d’autre. Une carte ne se focalise pas : elle ne mène nulle part.'));
+ajouter('survols', titreCadre('Petit tracé · survol (existant, lot 4)', `<div style="margin-top:56px">${carte('mp', { traceFige: 22 })}</div>`,
+  'Déjà livré : curseur, point, infobulle (le jour, le nom, la valeur). La carte prend en plus le fond de survol.'));
+ajouter('survols', titreCadre('Barres à valeurs écrites · « Requête » survolée', `<div class="grille g1">${graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', empileesEcrites(ORIGINES_P, 1), { legende: legendePlateformes })}</div>`,
+  'La barre survolée reste, les autres à 0,4, son libellé en <code style="color:var(--foin)">foin</code>. Ici la répartition par plateforme n’est pas écrite : l’infobulle la donne (le total, lui, est écrit). Sur une barre simple, pas d’infobulle. Au toucher, rien (Recharts : <code style="color:var(--foin)">activeIndex</code> et opacité des <code style="color:var(--foin)">Cell</code>).'));
+ajouter('survols', titreCadre('Barres par jour · le 20 nov. survolé', `<div class="grille g1">${graphique('Erreurs par jour', 'Sur 30 jours · 39 erreurs, iOS 28 et Android 11', parJour([['iOS', IOS, '--serie-1'], ['Android', ANDROID, '--serie-2']], 2, 6, 4), { legende: legendePlateformes })}</div>`,
+  'L’infobulle existe déjà ; s’ajoute une bande <code style="color:var(--foin)">nuit-survol</code> derrière la colonne (le <code style="color:var(--foin)">cursor</code> de Recharts), qui montre quel jour est lu.'));
+ajouter('survols', titreCadre('Tableau · une rangée survolée', `<div class="grille g1">${taches(true, { survol: 3 })}</div>`,
+  'La rangée entière prend le fond <code style="color:var(--foin)">nuit-survol</code> : l’œil suit la ligne sur 700 px. Au téléphone, le tableau est replié en lignes et ne réagit pas.', 'moyen'));
+ajouter('survols', titreCadre('Sélecteur · « 90 jours » survolé', `${selecteur(30, { survol: 90 })}<div class="texte-2" style="margin-top:24px;text-align:right">Au repos</div>${selecteur(30).replace('class="periode"', 'class="periode" style="margin-top:4px"')}`,
+  'Le segment inactif survolé passe en <code style="color:var(--foin)">foin</code>, sans fond : il se distingue du segment actif. Pressé 0,7 et focus inchangés.'));
+
+/* ---------- 6 · Options écartées ---------- */
+ajouter('ecartees', titreCadre('A · Les cartes gardent leur tracé', `${selecteur(30)}<div class="espace">${grapheComptes({ periode: 30 })}</div>
+  <div class="grille g1 espace">${carte('u')}${carte('a')}${carte('c')}</div>`,
+  'Chaque courbe est dessinée deux fois, l’une sous l’autre : le petit tracé n’apprend rien que le grand ne montre mieux.'));
+ajouter('ecartees', titreCadre('B · Deux axes, les chevaux à droite', `<div class="graphique"><h3>Évolution des comptes</h3><p class="texte-2">Sur 30 jours</p><p class="texte-2" style="margin-top:12px">Interdit par le design system (« jamais deux axes verticaux ») : deux échelles font croire à des croisements qui n’existent pas. Les trois séries sont des comptes : un seul axe suffit.</p></div>`,
+  'Pour mémoire.'));
+
+
+/* ---------- 7 · Les couleurs des graphiques ---------- */
+const nuancier = (cles) => `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px">${cles.map(([j, v]) =>
+  `<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><span style="width:28px;height:16px;border-radius:4px;background:var(${j})"></span><code>${j.slice(2)}</code> ${v}</span>`).join('')}</div>`;
+document.getElementById('couleurs-regles').innerHTML = `
+  <h4>Trois emplois de la couleur, et seulement trois</h4>
+  <ul>
+    <li><b class="fort">Quelle série</b> : la palette des séries, ordre fixe, attribuée à l'entité et jamais au rang. Les courbes des comptes (Utilisateurs, Actifs, Chevaux)
+      et les <b class="fort">plateformes</b>, qui reviennent dans trois graphiques : iOS toujours <code>serie-1</code>, Android <code>serie-2</code>, web <code>serie-3</code>.
+      Aujourd'hui le code les colore par rang (la première plateforme présente prend <code>serie-1</code>) : un mois sans erreur iOS repeindrait Android en bleu ; le lot fixe la couleur
+      à la plateforme. Erreurs <b class="fort">par version</b> et <b class="fort">par origine</b> s'empilent par plateforme (le relevé garde déjà version × plateforme × origine) : le total reste écrit,
+      la répartition se lit dans l'infobulle.
+      ${nuancier([['--serie-1', '#4A7FB8'], ['--serie-2', '#C69612'], ['--serie-3', '#C24838'], ['--serie-4', '#36B3A2']])}</li>
+    <li><b class="fort">Quel rang dans un ordre</b> : une rampe d'une seule teinte, pour une grandeur ordonnée dont la couleur ne change jamais de sens. Les <b class="fort">grammages</b>
+      (« Manque de grammage, par grammage » et « Grammages les plus possédés ») : du plus léger, sombre, au plus lourd, clair ; un grammage a le même pas dans les deux graphiques
+      (0–50 g, 100–150, 200–250, 300–350, 400 g et plus). La polaire n'a pas de grammage : hors de l'échelle, en <code>brume</code>. Teinte violette : ni une série, ni un état.
+      ${nuancier([['--rampe-1', '#694B96'], ['--rampe-2', '#8668B6'], ['--rampe-3', '#A388D2'], ['--rampe-4', '#C0ABE9'], ['--rampe-5', '#DDCFFA']])}</li>
+    <li><b class="fort">Quel état</b> : l'échelle d'état, avec son sens, et rien d'autre (écarts au conseil, évaluations de confort). Inchangé.</li>
+    <li><b class="fort">Sinon, une seule couleur</b> : un graphique d'une seule série aux catégories nominales (sortes de manque, motifs d'échec de la météo, échecs par jour, la carte)
+      reste en <code>serie-1</code> ; le nom sous la barre suffit à l'identifier.</li>
+  </ul>
+  <h4>La palette des séries se détache de l'échelle d'état</h4>
+  <p>Aujourd'hui <code>serie-1..4</code> <b class="fort">sont</b> les couleurs d'état (<code>froid</code>, <code>bien-chaud</code>, <code>trop-chaud</code>, <code>tiede</code>) : Android
+  s'affiche dans le jaune de « bien chaud », et dans le bloc Monétisation le rouge d'une série serait celui de « trop chaud » deux graphiques plus bas. Et le validateur refuse
+  <code>bien-chaud</code> et <code>tiede</code> comme séries (trop clairs, <code>tiede</code> trop gris). Proposé : <code>serie-2</code> à <code>serie-4</code> ont leurs propres valeurs,
+  dans la bande de clarté ; <code>serie-1</code> garde le bleu de <code>froid</code> (le seul bleu qui passe, et la couleur « une seule série » de tout l'écran). Les jetons d'état ne bougent pas.</p>
+  <h4>Résultats du validateur (<code>validate_palette.js --mode dark --surface #1B242F</code>)</h4>
+  <table class="tableau"><thead><tr><th>Palette</th><th>Bande de clarté</th><th>Chroma</th><th>Daltonisme (pire paire)</th><th>Vision normale</th><th>Contraste</th></tr></thead><tbody>
+    <tr><td class="nom">Séries actuelles · 4</td><td><b>échec</b> : bien-chaud 0,837, tiede 0,812</td><td><b>échec</b> : tiede 0,063</td><td>20,0 (deutan)</td><td>25,0</td><td>≥ 3:1</td></tr>
+    <tr><td class="nom">bien-chaud foncé dans la bande (#C69612), trop-chaud gardé</td><td>passe</td><td>passe</td><td>7,5 · alerte</td><td><b>échec</b> : 14,6 &lt; 15</td><td>≥ 3:1</td></tr>
+    <tr><td class="nom">Séries proposées · 4, toutes paires</td><td>passe (0,48–0,70)</td><td>passe (≥ 0,10)</td><td>14,0 (deutan)</td><td>16,5 · passe</td><td>≥ 3:1 · passe</td></tr>
+    <tr><td class="nom">Rampe proposée · 5, <code>--ordinal</code></td><td colspan="5">passe : une teinte (écart 1°), clarté croissante, pas ≥ 0,06, pas le plus sombre à 2,27:1 sur la carte</td></tr>
+  </tbody></table>
+  <p style="margin-top:8px">Les noms des séries restent écrits (légende, bout des courbes, sous les barres), et chaque graphique garde sa liste pour le lecteur d'écran.</p>`;
+
+const unGraphique = html => `<div class="grille g1">${html}</div>`;
+ajouter('couleurs-avant-apres', titreCadre('Avant · grammages', unGraphique(graphique('Grammages les plus possédés', 'Toutes marques confondues, liners compris · 786 couvertures', avecAxe(POSSEDES, true))),
+  'Quinze barres de la même couleur : l’ordre des poids ne se lit qu’en lisant l’axe.'));
+ajouter('couleurs-avant-apres', titreCadre('Après · la rampe des poids', unGraphique(graphique('Grammages les plus possédés', 'Toutes marques confondues, liners compris · 786 couvertures', avecAxe(POSSEDES))),
+  'Du plus léger au plus lourd, du sombre au clair ; la polaire, hors de l’échelle, en <code style="color:var(--foin)">brume</code>. Le même pas dans « Manque de grammage ».'));
+ajouter('couleurs-avant-apres', titreCadre('Avant · erreurs par origine', unGraphique(graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', valeursEcrites(ORIGINES))),
+  'Les totaux seulement.'));
+ajouter('couleurs-avant-apres', titreCadre('Après · par plateforme', unGraphique(graphique('Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', empileesEcrites(ORIGINES_P), { legende: legendePlateformes })),
+  'Les mêmes couleurs de plateforme que « Erreurs par jour » ; le total reste écrit, la répartition est dans l’infobulle. Même chose pour « Par version ».'));
+
+ajouter('couleurs-ecartees', titreCadre('Une couleur par catégorie nominale', unGraphique(graphique('Chevaux par sorte de manque', 'Sur 30 jours · un cheval compte dans chaque sorte qu’il a eue',
+  valeursEcrites(SORTES.map(([n, v], i) => [n, v, `--serie-${i + 1}`])))),
+  'Écartée. Une seule série (des chevaux) : la couleur redirait le nom écrit sous la barre, et ces sortes ne reviennent dans aucun autre graphique. Pour « Par origine » et les motifs de la météo (cinq catégories), la palette n’a que quatre couleurs.'));
+ajouter('couleurs-ecartees', titreCadre('Les petits tracés dans une couleur de série', `<div class="grille g1" data-trace-couleur>${carte('mp')}</div>`,
+  'Écartée. Une carte n’est pas une série : sa couleur ne dirait rien que le libellé ne dise, et un tracé rouge sur « Chevaux avec un manque » se lirait comme une alerte. Le design system l’interdit sur une carte (« jamais une couleur de série »).'));
+ajouter('couleurs-ecartees', titreCadre('Une rampe pour les versions', unGraphique(graphique('Par version', 'Sur 30 jours · production seulement',
+  valeursEcrites(VERSIONS.map(([n, v], i) => [n, v, `--rampe-${Math.min(5, i)}`.replace('rampe-0', 'rampe-1')])))),
+  'Écartée. La couleur suivrait le rang de la version, pas la version : à chaque sortie, toutes les barres changeraient de couleur. L’empilement par plateforme dit davantage.'));
+
+montages.push(() => document.querySelectorAll('[data-trace-couleur] .trace path').forEach(c => { c.style.stroke = 'var(--serie-3)'; }));
+
+montages.forEach(m => m());
+</script>
+</body>
+</html>

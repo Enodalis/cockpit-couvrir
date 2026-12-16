@@ -14,6 +14,7 @@
   --nuit-haute: #1B242F;
   --nuit-carte: #1B242F;
   --nuit-trait: #2A3644;
+  --nuit-survol: #222D39;
   --foin: #EDE4D2;
   --brume: #96A3AF;
   --erreur: #F47C74;
@@ -25,11 +26,18 @@
   --bien-chaud: #E6C85A;
   --trop-chaud: #D9614A;
 
-  /* La palette des séries : les couleurs de l'échelle, dans un ordre fixe */
+  /* La palette des séries, dans un ordre fixe : détachée de l'échelle d'état (lot 11) ; serie-1 garde le bleu de froid */
   --serie-1: var(--froid);
-  --serie-2: var(--bien-chaud);
-  --serie-3: var(--trop-chaud);
-  --serie-4: var(--tiede);
+  --serie-2: #C69612;
+  --serie-3: #C24838;
+  --serie-4: #36B3A2;
+
+  /* La rampe : le rang dans un ordre (les grammages), du plus petit, sombre, au plus grand, clair */
+  --rampe-1: #694B96;
+  --rampe-2: #8668B6;
+  --rampe-3: #A388D2;
+  --rampe-4: #C0ABE9;
+  --rampe-5: #DDCFFA;
 
   /* Couleurs de donnée : teintes de couverture */
   --couv-noir: #23272E;
@@ -76,6 +84,7 @@
   --color-nuit-haute: var(--nuit-haute);
   --color-nuit-carte: var(--nuit-carte);
   --color-nuit-trait: var(--nuit-trait);
+  --color-nuit-survol: var(--nuit-survol);
   --color-foin: var(--foin);
   --color-brume: var(--brume);
   --color-erreur: var(--erreur);
@@ -88,6 +97,11 @@
   --color-serie-2: var(--serie-2);
   --color-serie-3: var(--serie-3);
   --color-serie-4: var(--serie-4);
+  --color-rampe-1: var(--rampe-1);
+  --color-rampe-2: var(--rampe-2);
+  --color-rampe-3: var(--rampe-3);
+  --color-rampe-4: var(--rampe-4);
+  --color-rampe-5: var(--rampe-5);
   --color-couv-noir: var(--couv-noir);
   --color-couv-blanc: var(--couv-blanc);
   --color-couv-bleu-marine: var(--couv-bleu-marine);
