@@ -131,8 +131,13 @@ Le premier critère se prouve sur la vraie source par la propriétaire : `pnpm v
 la lecture, jamais une clé ni une valeur).
 
 - [ ] Étant donné les rapports d'App Store Connect, quand le relevé tourne, alors je vois les installations iOS, les vues de la fiche, la conversion et les plantages.
-- [ ] Étant donné Google Play non branché, quand j'ouvre l'écran, alors sa place dit « non branché » au lieu d'afficher zéro.
-- [ ] Étant donné les installations et les comptes, quand j'ouvre l'écran, alors je vois le taux d'inscription avec la mention « approché ».
+- [x] Étant donné Google Play non branché, quand j'ouvre l'écran, alors sa place dit « non branché » au lieu d'afficher zéro.
+- [x] Étant donné les installations et les comptes, quand j'ouvre l'écran, alors je vois le taux d'inscription avec la mention « approché ».
+
+Le premier critère est écrit et testé sur des réponses fictives d'App Store Connect ; il reste décoché jusqu'à sa preuve
+sur la vraie source, par la propriétaire, une fois la demande de rapports faite (`pnpm appstore:demander`) et les
+premiers rapports publiés (1 à 2 jours) : `pnpm verifier:appstore` sort sans erreur, puis `pnpm releve`. Captures :
+`docs/designs/captures/lot-7-*.png`.
 
 ## Lot 8 · Brancher Google Play
 

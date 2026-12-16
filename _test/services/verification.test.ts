@@ -7,6 +7,7 @@ import type { ComptesALaMain } from "@/data/controle-des-comptes";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
 import { creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "@/services/releve";
+import type { EtatDeLaDemande, InspectionAppStore, LignesAppStore } from "@/data/sources/app-store";
 import { bornesDuReleve, creerServiceVerification } from "@/services/verification";
 
 const MAINTENANT = "2026-12-15T06:00:00";
@@ -123,3 +124,71 @@ describe("la vérification du rôle (critère 1)", () => {
     });
   });
 });
+
+// Lot 7 · pnpm verifier:appstore : l'état et la forme de la lecture d'App Store Connect, jamais une valeur ni une clé.
+describe("la vérification de l'App Store", () => {
+  const ACTIVE: EtatDeLaDemande = { demande: "active", rapports: { decouverte: true, telechargements: true, plantages: true } };
+  const LIGNES: LignesAppStore = {
+    decouverte: [
+      { date: "2026-12-13", evenement: "Page view", typeDePage: "Product page", comptes: 10, comptesUniques: 9 },
+      { date: "2026-12-14", evenement: "Page view", typeDePage: "Product page", comptes: 8, comptesUniques: 8 },
+    ],
+    telechargements: [
+      { date: "2026-12-13", typeDeTelechargement: "First-time download", typeDePage: "Product page", comptes: 3 },
+      { date: "2026-12-14", typeDeTelechargement: "Redownload", typeDePage: "Product page", comptes: 1 },
+    ],
+    plantages: [],
+  };
+  const inspection = (etat: EtatDeLaDemande, lire: InspectionAppStore["lire"] = async () => LIGNES): InspectionAppStore & { depuis: string[] } => {
+    const depuis: string[] = [];
+    return {
+      nom: "app_store",
+      depuis,
+      inspecter: async () => etat,
+      lire: async (jour) => {
+        depuis.push(jour);
+        return lire(jour);
+      },
+    };
+  };
+  const service = (appStore: InspectionAppStore | null) =>
+    creerServiceVerification({ depot: creerDepotEnMemoire(), controleDesComptes: null, controleDuRole: null, appStore, maintenant: () => "2026-12-16T09:00:00" });
+
+  it("dit l'App Store non branché sans accès configuré", async () => {
+    expect(await service(null).verifierAppStore()).toEqual({ etat: "non_branchee" });
+  });
+
+  it("lit 35 jours et dit la demande, les rapports, les jours lus et ce qu'ils contiennent : conforme", async () => {
+    const appStore = inspection(ACTIVE);
+    expect(await service(appStore).verifierAppStore()).toEqual({
+      etat: "verifie",
+      demande: "active",
+      rapports: { decouverte: true, telechargements: true, plantages: true },
+      jours: 2,
+      du: "2026-12-13",
+      au: "2026-12-14",
+      vues: true,
+      installations: true,
+      joursDePlantages: 0,
+      conforme: true,
+    });
+    expect(appStore.depuis).toEqual(["2026-11-11"]);
+  });
+
+  it("n'est pas conforme sans demande active, et ne lit alors aucun jour", async () => {
+    const appStore = inspection({ demande: "absente", rapports: { decouverte: false, telechargements: false, plantages: false } });
+    expect(await service(appStore).verifierAppStore()).toMatchObject({ etat: "verifie", demande: "absente", jours: 0, conforme: false });
+    expect(appStore.depuis).toEqual([]);
+  });
+
+  it("n'est pas conforme quand aucun jour n'est encore publié (demande toute neuve)", async () => {
+    const vide = inspection(ACTIVE, async () => ({ decouverte: [], telechargements: [], plantages: [] }));
+    expect(await service(vide).verifierAppStore()).toMatchObject({ jours: 0, du: null, au: null, vues: false, installations: false, conforme: false });
+  });
+
+  it("dit l'échec de la lecture avec son message", async () => {
+    const panne = inspection(ACTIVE, async () => Promise.reject(new Error("App Store Connect a répondu 401.")));
+    expect(await service(panne).verifierAppStore()).toEqual({ etat: "en_echec", message: "App Store Connect a répondu 401." });
+  });
+});
+

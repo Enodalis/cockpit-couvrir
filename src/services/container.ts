@@ -5,19 +5,24 @@ import { type Base, ouvrirBase } from "@/data/base";
 import { lireConfiguration } from "@/data/configuration";
 import { creerControleDesComptes } from "@/data/controle-des-comptes";
 import { creerControleDuRole } from "@/data/controle-du-role";
+import { creerSourceAppStoreFictive } from "@/data/fictif/app-store-fictive";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
+import type { SourceAppStore } from "@/data/sources/app-store";
+import { creerAppStoreConnect } from "@/data/sources/app-store-connect";
 import { creerSourceAppPostgres } from "@/data/sources/app-postgres";
 import { connexionPostgres } from "@/data/sources/connexion-postgres";
 import { maintenantAParis } from "@/lib/horloge";
 import { type ServiceAudience, creerServiceAudience } from "./audience";
 import { type ServiceEvolution, creerServiceEvolution } from "./evolution";
 import { type ServiceHistoriqueFictif, creerServiceHistoriqueFictif } from "./historique-fictif";
+import { type ServiceDemandeDeRapports, creerServiceDemandeDeRapports } from "./demande-de-rapports";
 import { type ServiceMonetisation, creerServiceMonetisation } from "./monetisation";
 import { type ServiceEcran, creerServiceEcran } from "./etat-des-sources";
-import { reglagesDuMode, sourceDeLAppDuMode } from "./mode";
+import { reglagesDuMode, sourceDuMode } from "./mode";
 import { type ServiceReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
 import { type ServiceReleveALaDemande, creerReleveALaDemande } from "./releve-a-la-demande";
 import { type ServiceSante, creerServiceSante } from "./sante";
+import { type ServiceStores, creerServiceStores, sourceDeLAppStore } from "./stores";
 import { type ServiceVerification, creerServiceVerification } from "./verification";
 
 /** La graine du jeu fictif : la même graine rend toujours le même jeu. */
@@ -50,25 +55,44 @@ function connexionALApp() {
   return mode === "personnel" && appDbUrl ? () => connexionPostgres(appDbUrl) : null;
 }
 
+/** L'accès à App Store Connect (les quatre variables ASC_*), seulement en version personnelle ; sinon rien. */
+function accesALAppStore() {
+  const { mode, appStore } = lireConfiguration();
+  return mode === "personnel" ? appStore : null;
+}
+
+/** Le monde fictif de l'app, le même que celui de l'historique fictif : le relevé du jour le prolonge sans saut. */
+const appFictive = () =>
+  creerSourceAppFictive({ graine: GRAINE_DU_JEU_FICTIF, maintenant: maintenantAParis, historique: JOURS_D_HISTORIQUE_FICTIF });
+
+/** L'App Store fictif, adossé aux comptes du monde fictif de l'app. */
+const appStoreFictif = () => creerSourceAppStoreFictive({ graine: GRAINE_DU_JEU_FICTIF, app: appFictive(), maintenant: maintenantAParis });
+
 /**
  * Le service du relevé. La démonstration ne lit que le jeu fictif ; la version personnelle lit la vraie base de l'app
- * (lot 6), ou la dit non branchée sans COCKPIT_APP_DB_URL. La sauvegarde ne se lit que sur le VPS, au lot 9.
+ * (lot 6) et App Store Connect (lot 7), ou les dit non branchées sans leurs variables. Google Play se branche au lot 8 ;
+ * la sauvegarde ne se lit que sur le VPS, au lot 9.
  */
 export async function getServiceReleve(): Promise<ServiceReleve> {
   const connexion = connexionALApp();
-  const app = sourceDeLAppDuMode(mode(), {
-    // Le même monde fictif que l'historique fictif : le relevé du jour prolonge l'historique sans saut.
-    fictive: () =>
-      creerSourceAppFictive({
-        graine: GRAINE_DU_JEU_FICTIF,
-        maintenant: maintenantAParis,
-        historique: JOURS_D_HISTORIQUE_FICTIF,
-      }),
+  const acces = accesALAppStore();
+  const depot = (await ouvrir()).releves;
+  const app = sourceDuMode(mode(), {
+    fictive: appFictive,
     ...(connexion ? { reelle: () => creerSourceAppPostgres({ connexion, maintenant: maintenantAParis }) } : {}),
   });
+  const appStore = sourceDuMode<SourceAppStore>(mode(), {
+    fictive: appStoreFictif,
+    ...(acces ? { reelle: () => creerAppStoreConnect({ acces }) } : {}),
+  });
   return creerServiceReleve({
-    depot: (await ouvrir()).releves,
-    sources: [app ? sourceDeLApp(app) : sourceNonBranchee("app"), sourceNonBranchee("sauvegarde")],
+    depot,
+    sources: [
+      app ? sourceDeLApp(app) : sourceNonBranchee("app"),
+      appStore ? sourceDeLAppStore(appStore, depot) : sourceNonBranchee("app_store"),
+      sourceNonBranchee("google_play"),
+      sourceNonBranchee("sauvegarde"),
+    ],
     maintenant: maintenantAParis,
   });
 }
@@ -92,11 +116,29 @@ export async function getServiceReleveALaDemande(): Promise<ServiceReleveALaDema
  */
 export async function getServiceVerification(): Promise<ServiceVerification> {
   const connexion = connexionALApp();
+  const acces = accesALAppStore();
   return creerServiceVerification({
     depot: (await ouvrir()).releves,
     controleDesComptes: connexion ? creerControleDesComptes(connexion) : null,
     controleDuRole: connexion ? creerControleDuRole(connexion) : null,
+    // Lot 7 · pnpm verifier:appstore : App Store Connect, en version personnelle seulement.
+    appStore: acces ? creerAppStoreConnect({ acces }) : null,
+    maintenant: maintenantAParis,
   });
+}
+
+/**
+ * La demande de rapports continue d'App Store Connect (lot 7, pnpm appstore:demander), en version personnelle
+ * seulement : la démonstration ne construit jamais la vraie source.
+ */
+export function getServiceDemandeDeRapports(): ServiceDemandeDeRapports {
+  const acces = accesALAppStore();
+  return creerServiceDemandeDeRapports({ demandeur: acces ? creerAppStoreConnect({ acces }) : null });
+}
+
+/** Le service que lit l'écran : les stores (lot 7), sur la période choisie. */
+export async function getServiceStores(): Promise<ServiceStores> {
+  return creerServiceStores((await ouvrir()).releves);
 }
 
 /** Le service que lit l'écran : la santé technique du dernier relevé qui l'a lue. */
@@ -138,11 +180,8 @@ export async function getServiceEvolution(): Promise<ServiceEvolution> {
 export async function getServiceHistoriqueFictif(): Promise<ServiceHistoriqueFictif> {
   return creerServiceHistoriqueFictif({
     depot: (await ouvrir()).releves,
-    source: creerSourceAppFictive({
-      graine: GRAINE_DU_JEU_FICTIF,
-      maintenant: maintenantAParis,
-      historique: JOURS_D_HISTORIQUE_FICTIF,
-    }),
+    source: appFictive(),
+    appStore: appStoreFictif(),
     maintenant: maintenantAParis,
     jours: JOURS_D_HISTORIQUE_FICTIF,
   });

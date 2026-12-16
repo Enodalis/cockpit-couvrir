@@ -2,6 +2,7 @@
 import type { VueMonetisation } from "@/services/monetisation";
 import type { VueEcran } from "@/services/etat-des-sources";
 import type { VueSante } from "@/services/sante";
+import type { VueStores } from "@/services/stores";
 
 export const VUE_MONETISATION: VueMonetisation = {
   chevauxAvecManque: 87,
@@ -148,3 +149,26 @@ export const VUE_ECRAN: VueEcran = {
   etat: { etat: "a_jour" },
   sources: { app: { etat: "a_jour" }, sauvegarde: { etat: "non_branchee" } },
 };
+
+/** Les jours du 15 nov. au 14 déc. */
+const JOURS_STORES = Array.from({ length: 30 }, (_, i) => new Date(Date.parse("2026-11-15T00:00:00Z") + i * 86_400_000).toISOString().slice(0, 10));
+
+/** La vue des stores (lot 7) : l'App Store relevé jusqu'au 14 déc., Google Play non branché. Fictive. */
+export const VUE_STORES: VueStores = {
+  periode: 30,
+  du: "2026-11-15",
+  au: "2026-12-14",
+  stores: {
+    app_store: { vuesFiche: 861, telechargements: 229, telechargementsDepuisLaFiche: 220, conversion: 220 / 861 },
+    google_play: null,
+  },
+  ensemble: null,
+  installations: 229,
+  parJour: JOURS_STORES.map((jour, i) => {
+    const n = i === 29 ? 12 : 7 + (i % 2);
+    return { jour, parStore: { app_store: n }, total: n };
+  }),
+  tauxDInscription: { taux: 102 / 229, comptes: 102, installations: 229, du: "2026-11-15", au: "2026-12-14", stores: ["app_store"] },
+  plantages: { app_store: { plantages: 11, joursPublies: 2, jours: 30, du: "2026-11-15", au: "2026-12-14" }, google_play: null },
+};
+

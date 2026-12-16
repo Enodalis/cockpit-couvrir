@@ -106,7 +106,23 @@ describe("les migrations de la base du cockpit", () => {
     await appliquerMigrations(base);
     const colonnes = await base.execute("SELECT name FROM pragma_table_info('inscriptions_par_jour')");
     expect(colonnes.rows.map((r) => r.name)).toEqual(["releve_id", "jour", "nombre"]);
-    expect(MIGRATIONS).toHaveLength(6);
+  });
+
+  it("créent les tables des stores (lot 7, migration 7) : des comptes par jour publié, jamais un utilisateur", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = async (table: string) =>
+      (await base.execute(`SELECT name FROM pragma_table_info('${table}')`)).rows.map((r) => r.name);
+    expect(await colonnes("stores_par_jour")).toEqual([
+      "releve_id",
+      "store",
+      "jour",
+      "vues_fiche",
+      "telechargements",
+      "telechargements_depuis_fiche",
+    ]);
+    expect(await colonnes("plantages_par_jour")).toEqual(["releve_id", "store", "jour", "version", "plantages"]);
+    expect(MIGRATIONS).toHaveLength(7);
   });
 
   it("notent la base de l'app relevée pour chaque relevé fait avant la migration 5", async () => {
