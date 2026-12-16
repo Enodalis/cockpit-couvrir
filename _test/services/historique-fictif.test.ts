@@ -3,7 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { LignesApp, SourceApp } from "@/data/sources/app";
+import { genererSante } from "@/data/fictif/sante-fictive";
 import { creerServiceHistoriqueFictif } from "@/services/historique-fictif";
+import { creerServiceSante } from "@/services/sante";
 import { compte, lignesVides } from "../fixtures/lignes-app";
 import { avecAudience } from "../fixtures/releve";
 
@@ -57,5 +59,39 @@ describe("l'historique fictif", () => {
     const service = creerServiceHistoriqueFictif({ depot, source: sourceDatee(), maintenant: () => MAINTENANT, jours: 90 });
     await expect(service.remplir()).rejects.toThrow("La base contient déjà des relevés");
     expect(await depot.historique("2026-01-01")).toHaveLength(1);
+  });
+
+  it("refuse aussi une base dont le seul relevé n'a pas pu lire l'app", async () => {
+    const depot = creerDepotEnMemoire();
+    await depot.enregistrer("2026-12-14T06:00:00", { etats: [{ source: "app", etat: "en_echec", message: "délai" }] });
+    const service = creerServiceHistoriqueFictif({ depot, source: sourceDatee(), maintenant: () => MAINTENANT, jours: 90 });
+    await expect(service.remplir()).rejects.toThrow("La base contient déjà des relevés");
+  });
+
+  it("écrit chaque jour l'état des sources et la santé technique, comme le relevé", async () => {
+    const depot = creerDepotEnMemoire();
+    await creerServiceHistoriqueFictif({ depot, source: sourceDatee(), maintenant: () => MAINTENANT, jours: 90 }).remplir();
+    const etats = await depot.etats();
+    expect(etats).toHaveLength(180);
+    expect(etats.filter((e) => e.source === "app").every((e) => e.etat === "relevee")).toBe(true);
+    expect(etats.filter((e) => e.source === "sauvegarde").every((e) => e.etat === "non_branchee")).toBe(true);
+    expect((await depot.derniereSante())?.releve.faitLe).toBe(MAINTENANT);
+  });
+
+  it("étant donné 90 jours d'historique fictif, l'écran montre 30 jours d'erreurs, au-delà des 15 que l'app garde", async () => {
+    const depot = creerDepotEnMemoire();
+    // La santé technique du jeu fictif, jour par jour ; le reste du monde fictif n'y change rien.
+    const source = {
+      aLaDate: (moment: string): SourceApp => ({
+        nom: "app",
+        lire: async () => ({ ...lignesVides(), sante: genererSante(7, Date.parse(moment)) }),
+      }),
+    };
+    await creerServiceHistoriqueFictif({ depot, source, maintenant: () => MAINTENANT, jours: 90 }).remplir();
+    const vue = await creerServiceSante(depot, { limiteBaseOctets: 500 * 1024 * 1024 }).lire();
+    const parJour = vue?.erreurs.parJour ?? [];
+    expect(parJour).toHaveLength(30);
+    const anciens = parJour.slice(0, 15).reduce((s, j) => s + j.parPlateforme.ios + j.parPlateforme.android, 0);
+    expect(anciens).toBeGreaterThan(0);
   });
 });

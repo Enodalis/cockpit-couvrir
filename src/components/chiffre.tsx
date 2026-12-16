@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ecrireVariation } from "@/components/format";
 import { TraceEvolution } from "@/components/trace-evolution";
 import { Card } from "@/components/ui/card";
@@ -13,8 +14,8 @@ export function evolutionDe(vue: VueEvolution | null | undefined, cle: CleDeChif
 
 type Props = {
   libelle: string;
-  /** La valeur déjà mise en forme (« 248 », « 72 % »). */
-  valeur: string;
+  /** La valeur déjà mise en forme (« 248 », « 72 % »). Absente quand `absent` dit pourquoi. */
+  valeur?: string;
   complement?: string;
   /** Un chiffre approché porte le mot « approché » après son libellé. */
   approche?: boolean;
@@ -22,6 +23,13 @@ type Props = {
   mention?: string;
   /** L'évolution sur la période choisie (lot 4) : le tracé à droite de la valeur, la variation en note. */
   evolution?: EvolutionDuChiffre;
+  /** À la place de la valeur, jamais « 0 » : « Non branché », « Pas encore relevé ». Ni tracé ni variation. */
+  absent?: string;
+  /**
+   * La note d'incident (« Valeur du 13 déc. à 06:00 · en échec depuis le 14 déc. ») : elle passe avant la variation,
+   * qui ne s'écrit pas.
+   */
+  note?: ReactNode;
 };
 
 /** La note de la carte : la variation, le nombre en foin, la suite en brume. */
@@ -38,22 +46,34 @@ function Variation({ evolution, periode, depuis }: EvolutionDuChiffre) {
 
 /**
  * Chiffre du design system : une carte de taille unique (168), le libellé, la valeur en Archivo tabulaire, un
- * complément facultatif, et son évolution quand l'écran en a une. Ses états se disent par des mots, jamais par une
- * couleur.
+ * complément facultatif, et en bas sa note : l'incident de sa source s'il y en a un, sinon la variation sur la
+ * période. Ses états se disent par des mots, jamais par une couleur.
  */
-export function Chiffre({ libelle, valeur, complement, approche = false, mention, evolution }: Props) {
+export function Chiffre({ libelle, valeur, complement, approche = false, mention, evolution, absent, note }: Props) {
   const suite = mention ?? (approche ? "approché" : undefined);
   return (
     <Card className="h-42 gap-0 rounded-xl bg-nuit-carte p-4">
       <p className="text-sm font-medium text-brume">{suite ? `${libelle} · ${suite}` : libelle}</p>
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <p className="font-chiffre text-chiffre leading-tight font-bold tracking-tight whitespace-nowrap text-foin tabular-nums">
-          {valeur}
-        </p>
-        {evolution ? <TraceEvolution evolution={evolution.evolution} periode={evolution.periode} nom={libelle} /> : null}
-      </div>
-      {complement ? <p className="mt-1 text-sm text-brume">{complement}</p> : null}
-      {evolution ? <Variation {...evolution} /> : null}
+      {absent ? (
+        <p className="mt-3 text-base font-medium text-brume">{absent}</p>
+      ) : (
+        <>
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <p className="font-chiffre text-chiffre leading-tight font-bold tracking-tight whitespace-nowrap text-foin tabular-nums">
+              {valeur}
+            </p>
+            {evolution ? (
+              <TraceEvolution evolution={evolution.evolution} periode={evolution.periode} nom={libelle} />
+            ) : null}
+          </div>
+          {complement ? <p className="mt-1 text-sm text-brume">{complement}</p> : null}
+        </>
+      )}
+      {note ? (
+        <p className="mt-auto pt-2 text-sm leading-snug text-brume">{note}</p>
+      ) : evolution && !absent ? (
+        <Variation {...evolution} />
+      ) : null}
     </Card>
   );
 }

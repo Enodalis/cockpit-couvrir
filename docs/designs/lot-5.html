@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 5 · Voir la santé technique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md) — aucun jeton ajouté ; trois ajouts de motif validés, reportés dans le design system */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --foin:#EDE4D2; --brume:#96A3AF;
+    --serie-1:#4A7FB8; --serie-2:#E6C85A; --serie-3:#D9614A; --serie-4:#9CC8E6;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .statut { display:inline-block; margin-left:8px; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); font-family:Inter; font-weight:500; }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:960px; }
+  .composants code { color:var(--foin); font-size:13px; }
+  ul.notes { margin:8px 0 0 18px; color:var(--brume); font-size:14px; max-width:960px; }
+  ul.notes li { margin-bottom:4px; }
+
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .entete { display:flex; justify-content:space-between; align-items:flex-end; gap:8px 16px; flex-wrap:wrap; }
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .date-releve { font-size:14px; color:var(--brume); }
+  .date-releve b { color:var(--foin); font-weight:400; }
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .bloc-precedent { opacity:.4; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g2 { grid-template-columns:repeat(2, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+  .espace { margin-top:16px; }
+  .suite { margin-top:16px; }
+
+  /* Chiffre — shadcn Card */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; margin-top:8px; line-height:1.1; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+  .chiffre .absent { font-size:16px; font-weight:500; color:var(--brume); margin-top:12px; }
+  .chiffre .note { font-size:14px; line-height:1.35; color:var(--brume); margin-top:auto; padding-top:8px; }
+  .chiffre .note b { color:var(--foin); font-weight:400; }
+
+  /* EtatDegrade — shadcn Alert */
+  .etat-degrade { background:var(--nuit-haute); border-radius:10px; padding:12px 16px; margin-top:32px; }
+  .etat-degrade .p1 { font-size:16px; color:var(--foin); }
+  .etat-degrade .p2 { font-size:14px; color:var(--brume); margin-top:4px; }
+  .etat-degrade .p2 b { color:var(--foin); font-weight:400; }
+
+  /* Graphiques — shadcn ChartContainer + Recharts BarChart */
+  .graphique { background:var(--nuit-carte); border-radius:10px; padding:16px; }
+  .graphique h3 { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+  .graphique .sous b { color:var(--foin); font-weight:400; }
+  .graphique svg { display:block; width:100%; height:auto; overflow:visible; margin-top:12px; }
+  .legende { display:flex; gap:16px; flex-wrap:wrap; font-size:14px; color:var(--brume); margin-top:8px; }
+  .legende span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .axe { font-family:Archivo; font-size:12px; fill:var(--brume); font-variant-numeric:tabular-nums; }
+  .etiq { font-family:Inter; font-size:12px; fill:var(--brume); }
+  .val { font-family:Archivo; font-weight:600; font-size:13px; fill:var(--foin); font-variant-numeric:tabular-nums; }
+  .mention-survol { font-size:12px; color:var(--brume); margin-top:8px; }
+
+  /* Liste des tâches — shadcn Table, repliée en lignes sur le téléphone */
+  .taches { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  .taches th { text-align:left; font-weight:500; color:var(--brume); padding:0 12px 8px 0; }
+  .taches td { padding:8px 12px 8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); vertical-align:top; }
+  .taches td .nom { color:var(--foin); }
+  .taches td b { color:var(--foin); font-weight:400; }
+  .taches .n { text-align:right; font-family:Archivo; font-weight:600; color:var(--foin); font-variant-numeric:tabular-nums; padding-right:0; }
+  .taches th.n { font-family:Inter; font-weight:500; color:var(--brume); }
+  .lignes { margin-top:12px; font-size:14px; }
+  .lignes > div { padding:8px 0; border-top:1px solid var(--nuit-trait); color:var(--brume); }
+  .lignes > div:first-child { border-top:0; }
+  .lignes .nom { color:var(--foin); }
+  .lignes b { color:var(--foin); font-weight:400; }
+  .avertissement { font-size:14px; color:var(--brume); margin-top:12px; }
+
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; position:relative; }
+  .annot::after { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; white-space:nowrap; }
+  .infobulle { position:absolute; pointer-events:none; background:var(--nuit-haute); border:1px solid var(--nuit-trait); border-radius:8px; padding:8px 12px; min-width:160px; font-size:14px; }
+  .infobulle .t { font-weight:500; color:var(--foin); margin-bottom:4px; }
+  .infobulle .l { display:flex; justify-content:space-between; gap:16px; color:var(--brume); }
+  .infobulle .l i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+  .infobulle .l b { font-family:Archivo; font-weight:600; color:var(--foin); }
+  .etats-cartes { display:flex; flex-wrap:wrap; gap:16px; margin-top:24px; }
+  .etats-cartes > div { width:328px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 5 · maquette validée</p>
+  <h1 class="planche">Voir la santé technique</h1>
+  <p class="texte-2" style="max-width:900px;margin-top:8px">Le troisième bloc de l'écran, sous Audience et Monétisation (grisés). Valeurs du <span class="fort">jeu fictif</span>.
+  Quatre groupes : les erreurs de l'app, les tâches planifiées, la météo, la base et sa sauvegarde. Les pointillés nomment le composant shadcn.</p>
+  <ul class="notes">
+    <li><b class="fort">Erreurs de l'app</b> : deux chiffres, puis les erreurs par jour sur 30 jours, empilées par plateforme (30 barres : axe et infobulle),
+      et deux répartitions à valeurs écrites, par version et par origine. <span class="fort">Production seulement</span> (les versions d'un autre environnement sont écartées), au jour de Paris. Les jours au-delà des 15 jours de l'app viennent des relevés du cockpit.</li>
+    <li><b class="fort">Tâches planifiées</b> : les neuf travaux du serveur, leur rythme, leur dernier passage et leurs échecs. Une tâche en échec à son
+      dernier passage (<code>pg_cron</code> en <code>failed</code>) le dit par le mot <span class="fort">« En échec »</span> en tête de sa seconde ligne, sans couleur ; échecs comptés sur 30 jours. Tableau sur PC, lignes sur téléphone.</li>
+    <li><b class="fort">Météo</b> : les réceptions en échec (planifiées et à la demande, abandonnées comprises), le dernier échec et son motif, les échecs par jour et par motif.</li>
+    <li><b class="fort">Base et sauvegarde</b> : la taille de la base rapportée à la limite de l'offre gratuite (500 Mo, constante de configuration). La dernière sauvegarde est <span class="fort">« Non branché »</span> : son reçu ne se lit que sur le VPS, au lot 9.</li>
+    <li>Rien ne se colore : un incident se dit par des mots. Les alertes restent à Telegram.</li>
+  </ul>
+  <p class="composants">Composants : <code>Chiffre</code> (shadcn <code>Card</code>) ; graphiques shadcn <code>ChartContainer</code> + Recharts <code>BarChart</code>, <code>ChartLegend</code>,
+  <code>ChartTooltip</code> sur les séries par jour ; tâches en shadcn <code>Table</code> ; états de l'écran en <code>EtatDegrade</code> (shadcn <code>Alert</code>) ; sur-titres de groupe en <code>SurTitre</code>.</p>
+
+  <h2 class="section">1 · Le bloc Santé technique</h2>
+  <div class="cadres" id="ecran-bloc"></div>
+
+  <h2 class="section">2 · Une source en échec</h2>
+  <p class="texte-2" style="max-width:900px">La base de l'app n'a pas répondu au relevé du 15 déc. Un seul
+  <span class="fort">EtatDegrade</span> sous l'en-tête ; chaque carte de la source garde sa dernière valeur et porte la note du design system. La carte de la
+  sauvegarde, non branchée, n'en change pas. Les graphiques et le tableau portent la même note sous leur titre <span class="statut">ajout validé</span>.
+  Aucune autre source n'est à jour au lot 5 : la seconde phrase s'arrête à la date.</p>
+  <div class="cadres" id="ecran-echec"></div>
+
+  <h2 class="section">3 · Un relevé en retard</h2>
+  <p class="texte-2" style="max-width:900px">Le relevé du 15 déc. n'a pas tourné. L'en-tête garde la date du dernier relevé ; un seul <span class="fort">EtatDegrade</span>, sans
+  bouton : « Relever maintenant » n'existe qu'au lot 6. Les cartes ne portent aucune note : la date de l'en-tête vaut pour toutes.</p>
+  <div class="cadres" id="ecran-retard"></div>
+
+  <h2 class="section">4 · Les états d'une carte du bloc</h2>
+  <p class="texte-2" style="max-width:900px">Côte à côte, à la largeur d'une colonne de téléphone. Les trois premiers sont ceux du design system ; le quatrième y entre avec ce lot.</p>
+  <div class="etats-cartes" id="etats-cartes"></div>
+</div>
+<div class="infobulle" id="infobulle" hidden></div>
+
+<script>
+/* ---------- Jeu fictif ---------- */
+const JOURS = []; { const mois = ['nov.','déc.']; for (let i = 0; i < 30; i++) { const j = 15 + i; JOURS.push(j <= 30 ? `${j} nov.` : `${j-30} déc.`); } }
+const IOS     = [1,0,2,1,0,3,1,0,1,2,0,1,4,2,1,0,1,0,2,1,3,1,0,1,2,1,0,2,1,2];
+const ANDROID = [0,1,0,0,1,1,0,0,2,0,1,0,1,0,0,1,0,2,0,0,1,0,1,0,0,1,0,0,1,1];
+const TOTAL = IOS.reduce((a,b)=>a+b,0) + ANDROID.reduce((a,b)=>a+b,0);           // 51
+const VERSIONS = [['1.2.0',5],['1.3.0',19],['1.3.1',27]];
+const ORIGINES = [['Rendu',7],['Requête',24],['Mutation',11],['Promesse',5],['Exception',4]];
+const METEO_JOUR = Array(30).fill(0); METEO_JOUR[8]=1; METEO_JOUR[17]=2; METEO_JOUR[24]=1; METEO_JOUR[27]=2;
+const METEO_MOTIFS = [['Délai',3],['Erreur',2],['Abandon',1],['Quota',0],['Clé refusée',0]];
+const TACHES = [
+  // libellé, nom du travail, rythme, dernier passage, dernier échec, échecs sur 30 jours, en échec au dernier passage
+  ['Réception de la météo','meteo-receptions','8 fois par jour','15 déc. à 05:00',null,0,false],
+  ['Recalcul des conseils','recommandations-passes','8 fois par jour','15 déc. à 05:15',null,0,false],
+  ['Envoi des notifications','notifications-passes','8 fois par jour','15 déc. à 05:30',null,0,false],
+  ['Contrôle de la réception','alerte-controle','toutes les heures','15 déc. à 05:05',null,0,false],
+  ['Purge du cache météo','meteo-purge','toutes les heures','15 déc. à 05:17','9 déc. à 13:17',2,false],
+  ['Purge des notifications','notifications-purge','chaque jour','15 déc. à 03:21','15 déc. à 03:21',1,true],
+  ['Purge des erreurs','erreurs-purge','chaque jour','15 déc. à 03:37',null,0,false],
+  ['Purge du journal des tâches','alerte-purge-journal','chaque jour','15 déc. à 02:43',null,0,false],
+  ['Purge du journal de connexion','auth-audit-purge','toutes les heures','15 déc. à 05:51',null,0,false],
+];
+
+const SVGNS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n;};
+const txt=(p,x,y,s,c,an='start')=>{const t=el('text',{x,y,class:c,'text-anchor':an},p);t.textContent=s;return t;};
+const barre=(x,base,w,h)=>h<=0?'':(h<4?`M${x} ${base} h${w} v${-h} h${-w} Z`:`M${x} ${base} v${-(h-4)} a4 4 0 0 1 4 -4 h${w-8} a4 4 0 0 1 4 4 v${h-4} Z`);
+const bulle=document.getElementById('infobulle');
+const montrer=(e,t,lignes)=>{bulle.innerHTML=`<div class="t">${t}</div>`+lignes.map(([n,v,c])=>`<div class="l"><span>${c?`<i style="background:var(${c})"></i>`:''}${n}</span><b>${v}</b></div>`).join('');bulle.hidden=false;bulle.style.left=(e.pageX+14)+'px';bulle.style.top=(e.pageY+14)+'px';};
+
+/** Barres par jour, empilées ; axe vertical et infobulle (trop de barres pour écrire les valeurs). */
+function parJour(conteneur, series, jours, W, pasAxe, max) {
+  const H = 190, gx = 24, gb = 24, n = jours.length, pas = (W-gx)/n, bw = Math.max(4, Math.min(20, pas*0.6));
+  const s = el('svg',{viewBox:`0 0 ${W} ${H}`}, conteneur);
+  const Y = v => (H-gb) - (H-gb-8)*v/max;
+  for (let v=0; v<=max; v+=pasAxe) { el('line',{x1:gx,x2:W,y1:Y(v),y2:Y(v),style:'stroke:var(--nuit-trait)','stroke-width':1},s); txt(s,gx-8,Y(v)+4,v,'axe','end'); }
+  jours.forEach((j,i)=>{
+    const x = gx+i*pas+(pas-bw)/2; let base = 0;
+    const tot = series.reduce((a,[,d])=>a+d[i],0);
+    series.forEach(([nom,d,col])=>{
+      const v = d[i]; if (!v) return;
+      const y0 = Y(base)-(base>0?2:0), y1 = Y(base+v), h = y0-y1;
+      if (base+v===tot) el('path',{d:barre(x,y0,bw,h),style:`fill:var(${col})`},s);
+      else el('rect',{x,y:y1,width:bw,height:h,style:`fill:var(${col})`},s);
+      base += v;
+    });
+    // Une graduation par semaine sur PC, toutes les deux semaines sur téléphone ; jamais une collée à la dernière.
+    const tous = W < 400 ? 14 : 7;
+    if ((i%tous===0 && i < n-4) || i===n-1) txt(s,x+bw/2,H-6,j,'axe', i===0?'start':(i===n-1?'end':'middle'));
+    const hit=el('rect',{x:gx+i*pas,y:0,width:pas,height:H,fill:'transparent'},s);
+    hit.addEventListener('mousemove',e=>montrer(e,j,series.length>1?series.map(([nom,d,col])=>[nom,d[i],col]).concat([['Total',tot]]):[[series[0][0],tot,series[0][2]]]));
+    hit.addEventListener('mouseleave',()=>bulle.hidden=true);
+  });
+}
+
+/** Une répartition : barres verticales, valeurs écrites, pas d'axe ni d'infobulle. */
+function repartition(conteneur, donnees, W) {
+  const H = 190, gb = 28, n = donnees.length, pas = W/n, bw = Math.min(48, pas*0.6), max = Math.max(...donnees.map(d=>d[1]))*1.2;
+  const s = el('svg',{viewBox:`0 0 ${W} ${H}`}, conteneur);
+  el('line',{x1:0,x2:W,y1:H-gb,y2:H-gb,style:'stroke:var(--nuit-trait)','stroke-width':1},s);
+  donnees.forEach(([nom,v],i)=>{
+    const x = i*pas+(pas-bw)/2, h = (H-gb-16)*v/max;
+    if (v) el('path',{d:barre(x,H-gb,bw,h),style:'fill:var(--serie-1)'},s);
+    txt(s,x+bw/2,H-gb-h-6,v,'val','middle');
+    const mots = nom.split(' ');
+    if (W < 340 && mots.length > 1) { txt(s,x+bw/2,H-14,mots[0],'etiq','middle'); txt(s,x+bw/2,H,mots.slice(1).join(' '),'etiq','middle'); }
+    else txt(s,x+bw/2,H-8,nom,'etiq','middle');
+  });
+}
+
+/* ---------- Composants de la maquette ---------- */
+const annot = (nom) => nom ? ` annot" data-composant="${nom}` : '';
+const chiffre = (c, a) => `<div class="chiffre${annot(a)}"><div class="libelle">${c.libelle}</div>${
+  c.absent ? `<div class="absent">${c.absent}</div>` : `<div class="valeur">${c.valeur}</div>${c.complement?`<div class="complement">${c.complement}</div>`:''}`
+}${c.note?`<div class="note">${c.note}</div>`:''}</div>`;
+const graphique = (id, titre, sous, a, legende, note) => `<div class="graphique${annot(a)}"><h3>${titre}</h3><p class="texte-2 sous">${sous}</p>${note?`<p class="texte-2 sous">${note}</p>`:''}${legende||''}<div data-graph="${id}"></div></div>`;
+const legendePlateformes = `<div class="legende"><span style="--c:var(--serie-1)">iOS</span><span style="--c:var(--serie-2)">Android</span></div>`;
+
+const NOTE_ECHEC = 'Valeur du 14 déc. à <b>06:00</b> · en échec depuis le 15 déc.';
+const NOTE_ECHEC_GRAPHE = 'Valeurs du 14 déc. à <b>06:00</b> · en échec depuis le 15 déc.';
+
+function tableauTaches(pc, a, note) {
+  const tete = `<h3>Les tâches du serveur</h3><p class="texte-2 sous">${note || 'Sur 30 jours · les travaux planifiés de la base de l’app'}</p>`;
+  const fin = `<p class="avertissement">Les quatre premières appellent une fonction du serveur : un passage réussi dit que l’appel est parti, pas que la fonction
+    a abouti. La réception de la météo se juge dans le groupe Météo.</p>`;
+  if (pc) return `<div class="graphique${annot(a)}">${tete}<table class="taches">
+    <tr><th>Tâche</th><th>Rythme</th><th>Dernier passage</th><th>Dernier échec</th><th class="n">Échecs</th></tr>
+    ${TACHES.map(([l,code,r,p,e,n,ko])=>`<tr><td><div class="nom">${l}</div><div>${ko?'<b>En échec</b> · ':''}${code}</div></td><td>${r}</td><td>${p}</td><td>${e||'aucun'}</td><td class="n">${n}</td></tr>`).join('')}
+  </table>${fin}</div>`;
+  return `<div class="graphique">${tete}<div class="lignes">
+    ${TACHES.map(([l,code,r,p,e,n,ko])=>`<div><div class="nom">${l}</div><div>${ko?'<b>En échec</b> · ':''}${code}</div>
+      <div>Passée le ${p} · ${r}</div><div>${n ? `${n} échec${n>1?'s':''} sur 30 jours, le dernier le ${e}` : 'Aucun échec sur 30 jours'}</div></div>`).join('')}
+  </div>${fin}</div>`;
+}
+
+const entete = (date) => `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div><p class="date-releve">Dernier relevé le ${date} à <b>06:00</b></p></div>`;
+const blocsPrecedents = `<div class="bloc-precedent"><h2 class="bloc-titre">Audience et conversion</h2><p class="texte-2">… le bloc du lot 1 …</p>
+  <h2 class="bloc-titre">Monétisation</h2><p class="texte-2">… les blocs des lots 2 et 3 …</p></div>`;
+
+/* ---------- Écran 1 : le bloc ---------- */
+function bloc(l, echec) {
+  const pc = l==='pc', g3 = pc?'g3':'g1', g2 = pc?'g2':'g1', n = echec ? NOTE_ECHEC : null;
+  const ng = echec ? NOTE_ECHEC_GRAPHE : null;
+  return `<h2 class="bloc-titre">Santé technique</h2>
+  <p class="sur-titre groupe-titre premier">Erreurs de l’app</p>
+  <div class="grille ${g3}">${chiffre({libelle:'Erreurs remontées', valeur:String(TOTAL), complement:'sur 30 jours', note:n}, pc&&!echec?'Chiffre · Card':'')}${chiffre({libelle:'Erreurs hier', valeur:'3', complement:echec?'reçues le 13 déc.':'reçues le 14 déc.', note:n})}</div>
+  <div class="grille g1 espace">${graphique('jour-'+l+echec, 'Erreurs par jour', `Sur 30 jours · ${TOTAL} erreurs, iOS 36 et Android 15`, pc?(echec?'note de la source sous le titre':'ChartContainer · BarChart empilé · ChartTooltip'):'', legendePlateformes, ng)}</div>
+  <div class="grille ${g2} espace">${graphique('version-'+l+echec, 'Par version', 'Sur 30 jours · production seulement', pc&&!echec?'BarChart · valeurs écrites':'', '', ng)}${graphique('origine-'+l+echec, 'Par origine', 'Sur 30 jours · où l’erreur est survenue dans l’app', '', '', ng)}</div>
+  ${echec ? '' : `<p class="sur-titre groupe-titre">Tâches planifiées</p>
+  <div class="grille ${g3}">${chiffre({libelle:'En échec', valeur:'1', complement:'sur 9 tâches, à leur dernier passage'})}${chiffre({libelle:'Échecs', valeur:'3', complement:'sur 30 jours, pour 2 970 passages'})}</div>
+  <div class="grille g1 espace">${tableauTaches(pc, pc?'Table · repliée en lignes sur téléphone':'')}</div>
+  <p class="sur-titre groupe-titre">Météo</p>
+  <div class="grille ${g3}">${chiffre({libelle:'Réceptions en échec', valeur:'6', complement:'sur 30 jours, sur 2 014 tentatives'})}${chiffre({libelle:'Dernier échec', valeur:'12 déc.', complement:'à 17:00 · délai dépassé'})}</div>
+  <div class="grille ${g2} espace">${graphique('meteo-jour-'+l, 'Échecs de réception par jour', 'Sur 30 jours')}${graphique('meteo-motif-'+l, 'Par motif', 'Sur 30 jours')}</div>`}
+  <p class="sur-titre groupe-titre">Base et sauvegarde</p>
+  <div class="grille ${g3}">${chiffre({libelle:'Taille de la base', valeur:'142 Mo', complement:'28 % des 500 Mo de l’offre gratuite', note:n})}${chiffre({libelle:'Dernière sauvegarde sur le NAS', absent:'Non branché', note:'Le reçu de la sauvegarde ne se lit que sur le VPS.'}, pc&&!echec?'Chiffre · non branché':'')}</div>
+  ${echec ? `<p class="texte-2 suite">… les tâches planifiées et la météo, sur le même modèle …</p>` : ''}`;
+}
+
+function dessiner(l, echec) {
+  const pc = l==='pc', W = pc ? 1000 : 300, Wd = pc ? 480 : 300, suf = l + echec;
+  const jours = echec ? JOURS.map((_,i)=>JOURS[Math.max(0,i-1)]).map((j,i)=>i===0?'14 nov.':j) : JOURS;
+  parJour(document.querySelector(`[data-graph="jour-${suf}"]`), [['iOS',IOS,'--serie-1'],['Android',ANDROID,'--serie-2']], jours, W, 2, 6);
+  repartition(document.querySelector(`[data-graph="version-${suf}"]`), VERSIONS, Wd);
+  repartition(document.querySelector(`[data-graph="origine-${suf}"]`), ORIGINES, Wd);
+  if (!echec) {
+    parJour(document.querySelector(`[data-graph="meteo-jour-${l}"]`), [['Échecs',METEO_JOUR,'--serie-1']], JOURS, Wd, 1, 2);
+    repartition(document.querySelector(`[data-graph="meteo-motif-${l}"]`), METEO_MOTIFS, Wd);
+    if (pc) document.querySelector(`[data-graph="jour-${suf}"]`).insertAdjacentHTML('beforeend','<p class="mention-survol">Infobulle au survol (au toucher sur téléphone) : le jour, iOS, Android, total.</p>');
+  }
+}
+
+const cadre = (l, contenu) => `<div class="cadre cadre-${l}"><p class="sur-titre">${l==='pc'?'PC · 1 120 px':'Téléphone · 360 px'}</p><div class="ecran">${contenu}</div></div>`;
+
+['pc','tel'].forEach(l => {
+  document.getElementById('ecran-bloc').insertAdjacentHTML('beforeend', cadre(l, `${entete('15 déc.')}${blocsPrecedents}${bloc(l, '')}`));
+  dessiner(l, '');
+});
+
+/* ---------- Écran 2 : source en échec ---------- */
+['pc','tel'].forEach(l => {
+  const pc = l==='pc';
+  document.getElementById('ecran-echec').insertAdjacentHTML('beforeend', cadre(l, `${entete('15 déc.')}
+    <div class="etat-degrade${annot(pc?'EtatDegrade · Alert':'')}"><div class="p1">La base de l’app n’a pas répondu.</div>
+    <div class="p2">Ses chiffres datent du 14 déc. à <b>06:00</b>.</div></div>
+    <div class="bloc-precedent"><h2 class="bloc-titre">Audience et conversion</h2><p class="texte-2">… chaque carte porte la même note …</p></div>
+    ${bloc(l, '-echec')}`));
+  dessiner(l, '-echec');
+});
+
+/* ---------- Écran 3 : relevé en retard ---------- */
+['pc','tel'].forEach(l => {
+  const pc = l==='pc', g3 = pc?'g3':'g1';
+  document.getElementById('ecran-retard').insertAdjacentHTML('beforeend', cadre(l, `${entete('14 déc.')}
+    <div class="etat-degrade${annot(pc?'EtatDegrade · Alert, sans bouton jusqu’au lot 6':'')}"><div class="p1">Le relevé du jour n’a pas tourné.</div>
+    <div class="p2">Dernier relevé le 14 déc. à <b>06:00</b>.</div></div>
+    <div class="bloc-precedent"><h2 class="bloc-titre">Audience et conversion</h2><p class="texte-2">… les blocs restent lisibles, sans note …</p></div>
+    <h2 class="bloc-titre">Santé technique</h2>
+    <p class="sur-titre groupe-titre premier">Erreurs de l’app</p>
+    <div class="grille ${g3}">${chiffre({libelle:'Erreurs remontées', valeur:'49', complement:'sur 30 jours'})}${chiffre({libelle:'Erreurs hier', valeur:'2', complement:'reçues le 13 déc.'})}</div>
+    <p class="texte-2 suite">… le reste du bloc, tel quel …</p>`));
+});
+
+/* ---------- Écran 4 : les états d'une carte ---------- */
+[
+  ['Exact', {libelle:'Taille de la base', valeur:'142 Mo', complement:'28 % des 500 Mo de l’offre gratuite'}],
+  ['Source en échec', {libelle:'Taille de la base', valeur:'141 Mo', complement:'28 % des 500 Mo de l’offre gratuite', note:'Valeur du 14 déc. à <b>06:00</b> · en échec depuis le 15 déc.'}],
+  ['Non branché', {libelle:'Dernière sauvegarde sur le NAS', absent:'Non branché', note:'Le reçu de la sauvegarde ne se lit que sur le VPS.'}],
+  ['Pas encore relevé · ajout validé', {libelle:'Taille de la base', absent:'Pas encore relevé', note:'La base de l’app n’a jamais répondu · en échec depuis le 14 déc.'}],
+].forEach(([nom,c])=>document.getElementById('etats-cartes').insertAdjacentHTML('beforeend',
+  `<div><p class="sur-titre" style="margin-bottom:8px">${nom}</p>${chiffre(c)}</div>`));
+</script>
+</body>
+</html>

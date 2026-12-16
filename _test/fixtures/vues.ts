@@ -1,5 +1,7 @@
 // Une vue de la monétisation, fictive, telle que l'écran la reçoit du service.
 import type { VueMonetisation } from "@/services/monetisation";
+import type { VueEcran } from "@/services/etat-des-sources";
+import type { VueSante } from "@/services/sante";
 
 export const VUE_MONETISATION: VueMonetisation = {
   chevauxAvecManque: 87,
@@ -58,4 +60,91 @@ export const VUE_MONETISATION: VueMonetisation = {
       { niveau: "froid", evaluations: 4 },
     ],
   },
+};
+
+const MIO = 1024 * 1024;
+
+/** Le jour (AAAA-MM-JJ) à `n` jours du 15 décembre 2026. */
+const jourDu = (n: number) => new Date(Date.UTC(2026, 11, 15 + n)).toISOString().slice(0, 10);
+
+const IOS = [1, 0, 2, 1, 0, 3, 1, 0, 1, 2, 0, 1, 4, 2, 1, 0, 1, 0, 2, 1, 3, 1, 0, 1, 2, 1, 0, 2, 1, 2];
+const ANDROID = [0, 1, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 1, 0, 0, 1, 0, 2, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1];
+
+/** Une vue de la santé technique, fictive, telle que l'écran la reçoit du service (la maquette du lot 5). */
+export const VUE_SANTE: VueSante = {
+  faitLe: "2026-12-15T06:00:00",
+  erreurs: {
+    total: 51,
+    hier: { jour: "2026-12-14", nombre: 3 },
+    parJour: IOS.map((ios, i) => ({ jour: jourDu(i - 30), parPlateforme: { ios, android: ANDROID[i], web: 0 } })),
+    parPlateforme: { ios: 36, android: 15, web: 0 },
+    parVersion: [
+      { version: "1.2.0", nombre: 5 },
+      { version: "1.3.0", nombre: 19 },
+      { version: "1.3.1", nombre: 27 },
+    ],
+    parOrigine: [
+      { origine: "rendu", nombre: 7 },
+      { origine: "requete", nombre: 24 },
+      { origine: "mutation", nombre: 11 },
+      { origine: "promesse", nombre: 5 },
+      { origine: "exception", nombre: 4 },
+    ],
+  },
+  taches: {
+    liste: [
+      {
+        nom: "meteo-receptions",
+        rythme: { type: "par_jour", fois: 8 },
+        appelleUneFonction: true,
+        enEchec: false,
+        dernierPassage: "2026-12-15T05:00:00",
+        dernierEchec: null,
+        echecs: 0,
+      },
+      {
+        nom: "meteo-purge",
+        rythme: { type: "par_heure" },
+        appelleUneFonction: false,
+        enEchec: false,
+        dernierPassage: "2026-12-15T05:17:00",
+        dernierEchec: "2026-12-09T13:17:00",
+        echecs: 2,
+      },
+      {
+        nom: "notifications-purge",
+        rythme: { type: "par_jour", fois: 1 },
+        appelleUneFonction: false,
+        enEchec: true,
+        dernierPassage: "2026-12-15T03:21:00",
+        dernierEchec: "2026-12-15T03:21:00",
+        echecs: 1,
+      },
+    ],
+    enEchec: 1,
+    total: 9,
+    echecs: 3,
+    passages: 2970,
+  },
+  meteo: {
+    tentatives: 2014,
+    echecs: 6,
+    parJour: Array.from({ length: 30 }, (_, i) => ({ jour: jourDu(i - 30), echecs: [8, 17, 24, 27].includes(i) ? 1 : 0 })),
+    parMotif: [
+      { motif: "delai", nombre: 3 },
+      { motif: "erreur", nombre: 2 },
+      { motif: "abandonnee", nombre: 1 },
+      { motif: "quota", nombre: 0 },
+      { motif: "cle_refusee", nombre: 0 },
+    ],
+    dernierEchec: { le: "2026-12-12T17:00:00", motif: "delai" },
+  },
+  base: { tailleOctets: 142 * MIO, limiteOctets: 500 * MIO, part: 0.284 },
+};
+
+/** La vue de l'écran : le relevé du jour a tourné, la base de l'app a répondu, la sauvegarde n'est pas branchée. */
+export const VUE_ECRAN: VueEcran = {
+  dernierReleve: "2026-12-15T06:00:00",
+  etat: { etat: "a_jour" },
+  sources: { app: { etat: "a_jour" }, sauvegarde: { etat: "non_branchee" } },
 };

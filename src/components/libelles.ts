@@ -1,6 +1,8 @@
 // Présentation : les mots de l'écran pour les codes que rendent les services.
 
 import type { MotifDEcart, NiveauDeConfort, SorteDeManque } from "@/services/monetisation";
+import type { NomDeSource } from "@/services/etat-des-sources";
+import type { MotifDEchecMeteo, OrigineDErreur, PlateformeDErreur, Rythme } from "@/services/sante";
 
 export const SORTES_DE_MANQUE: Record<SorteDeManque, string> = {
   grammage: "Grammage",
@@ -55,3 +57,52 @@ export const nomDeMarque = (code: string) => MARQUES[code] ?? code;
 
 /** « 150 g », ou « Polaire ». */
 export const nomDeGrammage = (grammage: number | "polaire") => (grammage === "polaire" ? "Polaire" : `${grammage} g`);
+
+/** Les sources du relevé, sujets d'une phrase (« La base de l’app n’a pas répondu. »). */
+export const SOURCES: Record<NomDeSource, string> = {
+  app: "La base de l’app",
+  sauvegarde: "La sauvegarde",
+};
+
+/** Les plateformes d'une erreur. */
+export const PLATEFORMES: Record<PlateformeDErreur, string> = { ios: "iOS", android: "Android", web: "Web" };
+
+/** Les origines d'une erreur : où elle est survenue dans l'app. */
+export const ORIGINES_D_ERREUR: Record<OrigineDErreur, string> = {
+  rendu: "Rendu",
+  requete: "Requête",
+  mutation: "Mutation",
+  promesse: "Promesse",
+  exception: "Exception",
+};
+
+/** Le motif d'un échec de réception de la météo : court sous une barre, long dans une phrase. */
+export const MOTIFS_D_ECHEC_METEO: Record<MotifDEchecMeteo, { court: string; long: string }> = {
+  delai: { court: "Délai", long: "délai dépassé" },
+  erreur: { court: "Erreur", long: "erreur du fournisseur" },
+  abandonnee: { court: "Abandon", long: "tentative abandonnée" },
+  quota: { court: "Quota", long: "quota atteint" },
+  cle_refusee: { court: "Clé refusée", long: "clé refusée" },
+};
+
+/** Les travaux planifiés de la base de l'app, nommés en clair ; un travail inconnu garde son nom technique. */
+const TACHES: Record<string, string> = {
+  "meteo-receptions": "Réception de la météo",
+  "recommandations-passes": "Recalcul des conseils",
+  "notifications-passes": "Envoi des notifications",
+  "alerte-controle": "Contrôle de la réception",
+  "meteo-purge": "Purge du cache météo",
+  "notifications-purge": "Purge des notifications",
+  "erreurs-purge": "Purge des erreurs",
+  "alerte-purge-journal": "Purge du journal des tâches",
+  "auth-audit-purge": "Purge du journal de connexion",
+};
+
+export const nomDeTache = (nom: string) => TACHES[nom] ?? nom;
+
+/** « 8 fois par jour », « chaque jour », « toutes les heures », ou l'expression cron telle quelle. */
+export function nomDuRythme(rythme: Rythme): string {
+  if (rythme.type === "par_heure") return "toutes les heures";
+  if (rythme.type === "autre") return rythme.expression;
+  return rythme.fois === 1 ? "chaque jour" : `${rythme.fois} fois par jour`;
+}

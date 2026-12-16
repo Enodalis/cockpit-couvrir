@@ -1,8 +1,9 @@
 // Couche données : le jeu fictif de la base de l'app. Généré à partir d'une graine fixe, donc reproductible, et de
 // même forme que les vraies lignes. Il n'est dérivé d'aucune donnée réelle : ses proportions sont inventées.
 
-import type { LignesApp, MentionDuConseil, MotifDEcart, NiveauDeConfort, SourceApp } from "../sources/app";
+import type { LignesApp, LignesSante, MentionDuConseil, MotifDEcart, NiveauDeConfort, SourceApp } from "../sources/app";
 import { COMMUNES_FICTIVES } from "./communes";
+import { genererSante } from "./sante-fictive";
 
 const JOUR = 86_400_000;
 const NOMBRE_DE_COMPTES = 248;
@@ -56,7 +57,12 @@ export function creerSourceAppFictive(options: {
       return structuredClone(monde());
     },
     aLaDate(moment) {
-      return { nom: "app", lire: async () => telQuIlEtait(structuredClone(monde()), Date.parse(moment)) };
+      // La santé technique se tire jour par jour, de sa propre graine : à une date passée, elle est celle de ce jour.
+      const limite = Date.parse(moment);
+      return {
+        nom: "app",
+        lire: async () => telQuIlEtait(structuredClone(monde()), limite, genererSante(options.graine, limite)),
+      };
     },
   };
 }
@@ -66,7 +72,7 @@ export function creerSourceAppFictive(options: {
  * faite, les couvertures déjà saisies ; une couverture (ou un liner) retirée plus tard était encore dans le stock.
  * L'usure d'une couverture reste celle du dernier jour : le jeu ne date pas l'usure.
  */
-function telQuIlEtait(lignes: LignesApp, limite: number): LignesApp {
+function telQuIlEtait(lignes: LignesApp, limite: number, sante: LignesSante): LignesApp {
   const passe = (date: string) => Date.parse(date) <= limite;
   const comptes = lignes.comptes.filter((c) => passe(c.creeLe));
   const ids = new Set(comptes.map((c) => c.id));
@@ -87,6 +93,7 @@ function telQuIlEtait(lignes: LignesApp, limite: number): LignesApp {
     couvertures,
     liners: lignes.liners.filter((l) => idsCouvertures.has(l.couvertureId)).map(pasEncoreRetiree),
     conseils: lignes.conseils.filter((c) => aSonCompte(c) && passe(c.calculeeLe)),
+    sante,
   };
 }
 
@@ -122,6 +129,8 @@ function generer(graine: number, maintenant: number, historique: number): Lignes
     liners: [],
     conseils: [],
     lieux: [],
+    // Tirée à part, de sa propre graine : la santé technique ne change rien au reste du jeu.
+    sante: genererSante(graine, maintenant),
   };
 
   for (let i = 0; i < NOMBRE_DE_COMPTES; i++) {

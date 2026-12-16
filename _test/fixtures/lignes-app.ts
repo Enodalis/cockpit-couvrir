@@ -28,7 +28,41 @@ export function lignesVides(): LignesApp {
     liners: [],
     conseils: [],
     lieux: [],
+    sante: santeVide(),
   };
+}
+
+/** Une santé technique vide : aucune erreur, aucune tâche, aucune réception, une base de 100 Mio. */
+export function santeVide(): LignesApp["sante"] {
+  return { erreurs: [], taches: [], passages: [], receptionsMeteo: [], tailleBaseOctets: 100 * 1024 * 1024 };
+}
+
+type Erreur = LignesApp["sante"]["erreurs"][number];
+
+/** Une erreur de l'app reçue à cet instant (UTC), en production sur iOS, par une requête. */
+export function erreur(recuLe: string, autres: Partial<Erreur> = {}): Erreur {
+  return { recuLe, versionApp: "1.3.1+production", plateforme: "ios", origine: "requete", ...autres };
+}
+
+/** Un travail planifié de la base de l'app ; `fonction` : il appelle une fonction du serveur. */
+export function tache(nom: string, planification: string, fonction = false): LignesApp["sante"]["taches"][number] {
+  return {
+    nom,
+    planification,
+    commande: fonction ? "select net.http_post(url := 'https://exemple.invalid/functions/v1/x')" : "select 1",
+  };
+}
+
+/** Un passage d'un travail planifié, commencé à cet instant (UTC). */
+export function passage(nom: string, debutLe: string, statut: "succeeded" | "failed" = "succeeded") {
+  return { nom, statut, debutLe };
+}
+
+type Reception = LignesApp["sante"]["receptionsMeteo"][number];
+
+/** Une tentative de réception de la météo, demandée à cet instant (UTC). */
+export function reception(demandeeLe: string, statut: Reception["statut"] = "reussie", origine: Reception["origine"] = "planifiee"): Reception {
+  return { origine, statut, demandeeLe };
 }
 
 export function compte(id: string, joursDepuisCreation = 100) {

@@ -83,3 +83,30 @@ describe("le bloc Monétisation", () => {
     }
   });
 });
+
+describe("le bloc Monétisation quand la base de l'app est en échec (lot 5)", () => {
+  const incident = { valeurDu: "2026-12-14T06:00:00", depuis: "2026-12-15T06:00:00" };
+  const noteCarte = "Valeur du 14 déc. à 06:00 · en échec depuis le 15 déc.";
+  const noteGraphique = "Valeurs du 14 déc. à 06:00 · en échec depuis le 15 déc.";
+  const compter = (t: string, motif: string) => t.split(motif).length - 1;
+
+  it("chaque carte porte la date de sa valeur et depuis quand la source manque", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} incident={incident} />);
+    const t = texte();
+    expect(compter(t, noteCarte)).toBe(6);
+    expect(t).toContain(`Chevaux avec un manque87sur 30 jours, sur 385 chevaux${noteCarte}`);
+  });
+
+  it("chaque graphique, la liste des marques et la carte des lieux portent la date de leurs valeurs sous leur titre", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} incident={incident} />);
+    const t = texte();
+    expect(compter(t, noteGraphique)).toBe(7);
+    expect(t).toContain(`Marques présentes dans les stocks631 couvertures${noteGraphique}`);
+    expect(t).toMatch(new RegExp(`Où sont les utilisateurs5 lieux dans 2 communes[^·]*· un point au centre de chaque commune${noteGraphique}`));
+  });
+
+  it("sans incident, ne porte aucune note de provenance", () => {
+    render(<BlocMonetisation monetisation={VUE_MONETISATION} />);
+    expect(texte()).not.toContain("en échec depuis");
+  });
+});

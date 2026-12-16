@@ -315,7 +315,10 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   - **non branché** : aucune valeur, jamais « 0 » ; à la place, « Non branché » (Inter 500, 16, `brume`), et la
     note dit ce qui manque (« La Play Console n'est pas encore reliée au relevé. ») ;
   - **source en échec** : la dernière valeur reste lisible ; la note dit sa date et depuis quand la source manque
-    (« Valeur du 13 déc. à **06:00** · en échec depuis le 14 déc. »).
+    (« Valeur du 13 déc. à **06:00** · en échec depuis le 14 déc. ») ;
+  - **pas encore relevé** : la source est branchée mais n'a jamais répondu, il n'y a donc aucune valeur à
+    garder ; jamais « 0 » ; à la place, « Pas encore relevé » (Inter 500, 16, `brume`), et la note dit ce qui
+    manque et depuis quand (« La base de l'app n'a jamais répondu · en échec depuis le 14 déc. »).
 - **Évolution** (lot 4) : la carte montre l'évolution du chiffre sur la période choisie (voir « L'écran du
   cockpit »), sans changer de taille.
   - **Le tracé**, à droite de la valeur, aligné sur son bas, 12 entre les deux : **136 × 40**, sans graduation ni
@@ -336,7 +339,8 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
     jours », « **+2,4 points** »), et pour un rapport (« **+0,2** en 30 jours »). Historique plus court :
     « **+4** depuis le 6 déc. ». Une variation nulle s'écrit « **0** en 30 jours » (« **0,0 point** » pour une
     part), jamais un mot à la place du chiffre. Un seul relevé : « Évolution dès le prochain relevé », jamais « +0 ».
-  - Une note d'incident (non branché, source en échec) prend la place de la variation.
+  - Une note d'incident (non branché, source en échec, pas encore relevé) prend la place de la variation ; une carte
+    sans valeur n'a ni tracé ni variation.
 - **Ne jamais** : une couleur de l'échelle ou d'une série, une flèche de tendance colorée, un chiffre sans libellé.
 
 ### `PisteHoraire`
@@ -397,7 +401,13 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   - **Relevé en retard** : « Le relevé du jour n'a pas tourné. » · « Dernier relevé le 14 déc. à **06:00**. »,
     puis le geste qui le relance, en `Button` calme, quand il existe.
   - **Source en échec** : « L'App Store n'a pas répondu. » · « Ses chiffres datent du 13 déc. à **06:00** ; les
-    autres sources sont à jour. »
+    autres sources sont à jour. » La fin de la phrase (« ; les autres sources sont à jour ») ne s'écrit que si une
+    autre source l'est ; sinon la phrase s'arrête à la date.
+  - **Source jamais relevée** : « La base de l'app n'a pas répondu. » · « Elle n'a encore jamais été relevée. » ; ses
+    cartes sont dans l'état « pas encore relevé ».
+  - **Un seul état à la fois**, dans cet ordre : aucun relevé, relevé en retard, source en échec (la première dans
+    l'ordre des sources). Le relevé est en retard quand aucun relevé n'a été fait le jour attendu, une fois passées
+    l'heure prévue du relevé et sa marge.
 
 ### Graphiques
 
@@ -417,8 +427,22 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   le téléphone. Surface `nuit-haute`, contour 1 `nuit-trait`, arrondi 8, remplissage 8 × 12 ; le titre (le jour,
   la catégorie) en Inter 500 14 `foin`, puis une ligne par série : le carré de sa couleur, son nom en `brume`, sa
   valeur en Archivo 600 `foin`, alignée à droite.
+- **Source en échec** : le graphique garde ses dernières valeurs ; sous son sous-titre, une seconde ligne
+  (Inter 14 `brume`, l'heure en `foin`) porte la note du `Chiffre` : « Valeurs du 14 déc. à **06:00** · en échec
+  depuis le 15 déc. ». Même règle pour un tableau.
 - **Ne jamais** : deux axes verticaux, une couleur d'état pour une série qui n'est pas un état, une série colorée
   par son rang.
+
+### Tableaux
+
+- Un tableau (shadcn `Table`) sur une carte : en-têtes Inter 500 14 `brume`, cellules Inter 14 `brume`, la
+  première colonne en `foin`, le nombre principal en Archivo 600 `foin`, tabulaire, aligné à droite ; un filet 1
+  `nuit-trait` entre deux rangées, aucun fond alterné.
+- **Sur le téléphone, il se replie en lignes**, sans rien réordonner : une ligne par rangée, le nom en `foin`, puis
+  les colonnes écrites en phrases `brume` (« Passée le 15 déc. à 05:00 · 8 fois par jour »), un filet 1
+  `nuit-trait` entre deux lignes.
+- L'état d'une rangée (« En échec ») est un mot en `foin` en tête de sa seconde ligne, sur PC comme sur le
+  téléphone : ni couleur, ni pastille, ni icône.
 
 ### Formulaires
 

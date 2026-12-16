@@ -158,6 +158,59 @@ describe("la source fictive de l'app", () => {
     for (const c of retireesPlusTard) expect(avant.couvertures.find((k) => k.id === c.id)?.retireeLe).toBeNull();
   });
 
+  it("a une santé technique de même forme que la vraie : 15 jours d'erreurs, 30 jours de passages et de réceptions", async () => {
+    const { sante } = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
+    const maintenant = Date.parse(MAINTENANT);
+    const age = (instant: string) => (maintenant - Date.parse(instant)) / 86_400_000;
+
+    expect(sante.erreurs.length).toBeGreaterThan(10);
+    for (const e of sante.erreurs) {
+      expect(age(e.recuLe)).toBeGreaterThanOrEqual(0);
+      expect(age(e.recuLe)).toBeLessThanOrEqual(15);
+      expect(e.versionApp).toMatch(/^\d+\.\d+\.\d+\+(production|preview|development)$/);
+    }
+    // Les cas que les règles distinguent : d'autres environnements que la production, les deux plateformes.
+    expect(sante.erreurs.some((e) => !e.versionApp.endsWith("+production"))).toBe(true);
+    expect(new Set(sante.erreurs.map((e) => e.plateforme))).toEqual(new Set(["ios", "android"]));
+    expect(new Set(sante.erreurs.map((e) => e.versionApp.split("+")[0])).size).toBeGreaterThan(1);
+
+    expect(sante.taches.map((t) => t.nom)).toEqual([
+      "meteo-receptions",
+      "recommandations-passes",
+      "notifications-passes",
+      "alerte-controle",
+      "meteo-purge",
+      "notifications-purge",
+      "erreurs-purge",
+      "alerte-purge-journal",
+      "auth-audit-purge",
+    ]);
+    expect(sante.taches.filter((t) => t.commande.includes("net.http_post"))).toHaveLength(4);
+    const noms = new Set(sante.taches.map((t) => t.nom));
+    for (const p of sante.passages) {
+      expect(noms.has(p.nom)).toBe(true);
+      expect(age(p.debutLe)).toBeGreaterThanOrEqual(0);
+      expect(age(p.debutLe)).toBeLessThanOrEqual(30);
+    }
+    expect(sante.passages.length).toBeGreaterThan(2500);
+    expect(sante.passages.some((p) => p.statut === "failed")).toBe(true);
+
+    expect(sante.receptionsMeteo.length).toBeGreaterThan(1500);
+    for (const r of sante.receptionsMeteo) expect(age(r.demandeeLe)).toBeLessThanOrEqual(30);
+    expect(sante.receptionsMeteo.some((r) => r.statut !== "reussie" && r.statut !== "en_cours")).toBe(true);
+    expect(new Set(sante.receptionsMeteo.map((r) => r.origine))).toEqual(new Set(["planifiee", "a_la_demande"]));
+    expect(sante.tailleBaseOctets).toBeGreaterThan(100 * 1024 * 1024);
+    expect(sante.tailleBaseOctets).toBeLessThan(500 * 1024 * 1024);
+  });
+
+  it("rend les mêmes erreurs d'un jour passé d'un relevé au suivant, comme l'app qui les garde", async () => {
+    const jourVu = (lignes: Awaited<ReturnType<ReturnType<typeof creerSourceAppFictive>["lire"]>>) =>
+      lignes.sante.erreurs.filter((e) => e.recuLe.startsWith("2026-12-10"));
+    const hier = await creerSourceAppFictive({ graine: 7, maintenant: () => "2026-12-14T06:00:00" }).lire();
+    const aujourdhui = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
+    expect(jourVu(aujourdhui)).toEqual(jourVu(hier));
+  });
+
   it("donne un motif à chaque écart et un niveau de confort à chaque évaluation", async () => {
     const lignes = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
     expect(new Set(lignes.ecarts.map((e) => e.motif))).toEqual(new Set(["trop_chaud", "trop_froid", "autre"]));

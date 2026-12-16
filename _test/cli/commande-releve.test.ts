@@ -52,7 +52,10 @@ describe("pnpm releve, de bout en bout", () => {
       env: { ...process.env, COCKPIT_DB_URL: url },
     });
     const reponse = JSON.parse(stdout);
-    expect(reponse.sources).toEqual([{ nom: "app", etat: "relevée" }]);
+    expect(reponse.sources).toEqual([
+      { nom: "app", etat: "relevée" },
+      { nom: "sauvegarde", etat: "non branchée" },
+    ]);
     expect(reponse.faitLe).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
 
     // La base est relue dans un processus à part : sous Windows, un client libsql ouvert ici garderait le fichier
@@ -61,13 +64,15 @@ describe("pnpm releve, de bout en bout", () => {
       const base = createClient({ url: ${JSON.stringify(url)} });
       const version = await base.execute("SELECT version FROM schema_version");
       const audience = await base.execute("SELECT utilisateurs FROM audience");
+      const sante = await base.execute("SELECT taille_base FROM sante");
       process.stdout.write(JSON.stringify({ version: version.rows[0].version, audience: audience.rows.length,
-        utilisateurs: audience.rows[0].utilisateurs }));
+        utilisateurs: audience.rows[0].utilisateurs, sante: sante.rows.length }));
     })`;
     const { stdout: lu } = await promisify(execFile)(process.execPath, ["-e", lecture]);
     const etat = JSON.parse(lu);
     expect(etat.version).toBe(MIGRATIONS.length);
     expect(etat.audience).toBe(1);
     expect(etat.utilisateurs).toBeGreaterThan(100);
+    expect(etat.sante).toBe(1);
   }, 30_000);
 });

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EcranCockpit } from "@/components/ecran-cockpit";
 import type { VueAudience } from "@/services/audience";
+import type { VueEcran } from "@/services/etat-des-sources";
 import { CHIFFRES_SUIVIS, type CleDeChiffre, type VueEvolution } from "@/services/evolution";
 import { VUE_MONETISATION } from "../fixtures/vues";
 
@@ -149,5 +150,24 @@ describe("une période plus longue que l'historique", () => {
     render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 1)} />);
     expect(texte().match(/Évolution dès le prochain relevé/g)).toHaveLength(CHIFFRES_SUIVIS.length);
     expect(texte()).not.toContain("+0");
+  });
+});
+
+describe("la note d'incident passe avant la variation (lot 5)", () => {
+  const ecran: VueEcran = {
+    dernierReleve: "2026-12-15T06:00:00",
+    etat: { etat: "source_en_echec", source: "app", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00", autresAJour: false },
+    sources: { app: { etat: "en_echec", depuis: "2026-12-15T06:00:00", valeurDu: "2026-12-14T06:00:00" }, sauvegarde: { etat: "non_branchee" } },
+  };
+  const note = "Valeur du 14 déc. à 06:00 · en échec depuis le 15 déc.";
+
+  it("quand la base de l'app est en échec, chaque carte des blocs Audience et Monétisation montre sa note d'incident, pas sa variation", () => {
+    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 30)} ecran={ecran} />);
+    const t = texte();
+    expect(t).toContain(`Utilisateurs248comptes créés${note}`);
+    expect(t).toContain(`Envoyées3,4par utilisateur, sur 30 jours${note}`);
+    expect(t).toContain(`Tondus23 %89 chevaux sur 385${note}`);
+    expect(t).not.toContain(" en 30 jours");
+    expect(t.split(note).length - 1).toBe(CHIFFRES_SUIVIS.length);
   });
 });
