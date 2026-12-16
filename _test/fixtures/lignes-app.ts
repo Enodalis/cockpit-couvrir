@@ -27,6 +27,7 @@ export function lignesVides(): LignesApp {
     couvertures: [],
     liners: [],
     conseils: [],
+    lieux: [],
   };
 }
 
@@ -64,4 +65,12 @@ type Conseil = LignesApp["conseils"][number];
 /** Le conseil d'un cheval pour un jour visé, avec ses mentions. */
 export function conseil(id: string, chevalId: string, joursVise: number, mentions: Conseil["mentions"]): Conseil {
   return { id, userId: "u1", chevalId, jourVise: jour(joursVise), calculeeLe: ilYA(1 - joursVise), mentions };
+}
+
+type Lieu = LignesApp["lieux"][number];
+
+/** Le lieu d'un compte, dans une commune fictive au centre donné. */
+export function lieu(id: string, userId: string, commune: [codeInsee: string, nom: string, latitude: number, longitude: number]): Lieu {
+  const [codeInsee, nom, latitude, longitude] = commune;
+  return { id, userId, codeInsee, nom, latitude, longitude };
 }

@@ -15,6 +15,9 @@ export function monetisationVide(): MonetisationEnregistree {
     manqueParGrammage: [],
     grammagesPossedes: [],
     marques: [],
+    pointsCarte: [],
+    ecartsParMotif: { trop_chaud: 0, trop_froid: 0, autre: 0 },
+    confortParNiveau: { trop_chaud: 0, bien_chaud: 0, adapte: 0, tiede: 0, froid: 0 },
   };
 }
 

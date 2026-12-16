@@ -1,7 +1,8 @@
 // Couche données : le jeu fictif de la base de l'app. Généré à partir d'une graine fixe, donc reproductible, et de
 // même forme que les vraies lignes. Il n'est dérivé d'aucune donnée réelle : ses proportions sont inventées.
 
-import type { LignesApp, MentionDuConseil, SourceApp } from "../sources/app";
+import type { LignesApp, MentionDuConseil, MotifDEcart, NiveauDeConfort, SourceApp } from "../sources/app";
+import { COMMUNES_FICTIVES } from "./communes";
 
 const JOUR = 86_400_000;
 const NOMBRE_DE_COMPTES = 248;
@@ -68,6 +69,7 @@ function generer(graine: number, maintenant: number): LignesApp {
     couvertures: [],
     liners: [],
     conseils: [],
+    lieux: [],
   };
 
   for (let i = 0; i < NOMBRE_DE_COMPTES; i++) {
@@ -101,11 +103,23 @@ function generer(graine: number, maintenant: number): LignesApp {
       }
     }
 
+    // Le lieu du compte : une commune tirée au hasard ; neuf comptes sur dix en ont un.
+    if (probable(0.9)) {
+      const [codeInsee, nom, latitude, longitude] = parmi(COMMUNES_FICTIVES, COMMUNES_FICTIVES.map((c) => c[4]));
+      lignes.lieux.push({ id: identifiant(), userId, codeInsee, nom, latitude, longitude });
+    }
+
     if (probable(0.35)) {
-      for (let n = entre(1, 4); n > 0; n--) lignes.evaluations.push({ id: identifiant(), userId, reponduLe: ilYA(0, 45) });
+      for (let n = entre(1, 4); n > 0; n--) {
+        const confort = parmi<NiveauDeConfort>(["trop_chaud", "bien_chaud", "adapte", "tiede", "froid"], [8, 18, 52, 15, 7]);
+        lignes.evaluations.push({ id: identifiant(), userId, confort, reponduLe: ilYA(0, 45) });
+      }
     }
     if (probable(0.15)) {
-      for (let n = entre(1, 2); n > 0; n--) lignes.ecarts.push({ id: identifiant(), userId, reponduLe: ilYA(0, 45) });
+      for (let n = entre(1, 2); n > 0; n--) {
+        const motif = parmi<MotifDEcart>(["trop_chaud", "trop_froid", "autre"], [48, 34, 18]);
+        lignes.ecarts.push({ id: identifiant(), userId, motif, reponduLe: ilYA(0, 45) });
+      }
     }
     if (chevaux.length > 0 && probable(0.5)) {
       for (let n = entre(1, 6); n > 0; n--) {

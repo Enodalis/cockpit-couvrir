@@ -32,4 +32,30 @@ export const VUE_MONETISATION: VueMonetisation = {
   auPre: { nombre: 246, part: 246 / 385 },
   auBox: 139,
   tondus: { nombre: 89, part: 89 / 385 },
+  lieux: {
+    total: 5,
+    communes: 2,
+    points: [
+      { codeInsee: "60141", nom: "Chantilly", latitude: 49.194, longitude: 2.471, lieux: 4 },
+      { codeInsee: "64445", nom: "Pau", latitude: 43.296, longitude: -0.37, lieux: 1 },
+    ],
+  },
+  ecarts: {
+    total: 50,
+    parMotif: [
+      { motif: "trop_chaud", reponses: 24 },
+      { motif: "trop_froid", reponses: 17 },
+      { motif: "autre", reponses: 9 },
+    ],
+  },
+  confort: {
+    total: 76,
+    parNiveau: [
+      { niveau: "trop_chaud", evaluations: 6 },
+      { niveau: "bien_chaud", evaluations: 14 },
+      { niveau: "adapte", evaluations: 41 },
+      { niveau: "tiede", evaluations: 11 },
+      { niveau: "froid", evaluations: 4 },
+    ],
+  },
 };

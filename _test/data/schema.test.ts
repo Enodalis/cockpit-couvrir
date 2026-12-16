@@ -59,4 +59,18 @@ describe("les migrations de la base du cockpit", () => {
     ]);
     expect(await colonnes("repartitions")).toEqual(["releve_id", "famille", "cle", "nombre"]);
   });
+
+  it("créent la table des points de la carte : une commune, son centre et son nombre de lieux", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = await base.execute("SELECT name FROM pragma_table_info('points_carte')");
+    expect(colonnes.rows.map((r) => r.name)).toEqual([
+      "releve_id",
+      "code_insee",
+      "nom",
+      "latitude",
+      "longitude",
+      "lieux",
+    ]);
+  });
 });

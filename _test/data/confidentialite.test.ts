@@ -27,6 +27,7 @@ describe("la base du cockpit après un relevé", () => {
       ...lignes.couvertures.map((c) => c.id),
       ...lignes.liners.map((l) => l.id),
       ...lignes.conseils.map((r) => r.id),
+      ...lignes.lieux.map((l) => l.id),
     ]);
 
     const tables = await base.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
@@ -35,7 +36,8 @@ describe("la base du cockpit après un relevé", () => {
       const colonnes = await base.execute(`SELECT name FROM pragma_table_info('${String(name)}')`);
       for (const colonne of colonnes.rows) {
         expect(String(colonne.name), `${String(name)}.${String(colonne.name)}`).not.toMatch(
-          /(^|_)(user|compte|utilisateur|cheval|couverture|jeton)_id$|email|adresse|nom$/,
+          // Le nom d'une commune est admis (un point par commune) ; le nom d'une personne ou d'un cheval, jamais.
+          /(^|_)(user|compte|utilisateur|cheval|couverture|jeton|lieu)_id$|email|adresse|prenom|nom_(du_|de_l_)?(cheval|compte|utilisateur|proprietaire)/,
         );
       }
       const contenu = await base.execute(`SELECT * FROM "${String(name)}"`);

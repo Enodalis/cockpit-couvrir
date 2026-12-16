@@ -1,13 +1,17 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
 import { entier } from "@/components/format";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 
 type Props = {
   titre: string;
   sousTitre: string;
-  donnees: { libelle: string; valeur: number }[];
+  /**
+   * `couleur` : la couleur de la barre, pour un graphique d'états de confort (l'échelle d'état, `var(--…)`) ; sans
+   * elle, la série prend `serie-1`.
+   */
+  donnees: { libelle: string; valeur: number; couleur?: string }[];
   /** Le nom de la valeur dans l'infobulle (« Couvertures »). */
   nomDeLaValeur: string;
   /**
@@ -42,7 +46,7 @@ function Graduation(props: {
 }
 
 /**
- * Un graphique en barres verticales d'une seule série (serie-1), dans sa carte, immobile (design system,
+ * Un graphique en barres verticales d'une seule série (serie-1, ou la couleur de chaque état), dans sa carte, immobile (design system,
  * « Mouvement »). Ses valeurs sont aussi écrites en
  * texte pour le lecteur d'écran : c'est la vue tableau du graphique.
  */
@@ -84,6 +88,9 @@ export function GraphiqueBarres({ titre, sousTitre, donnees, nomDeLaValeur, vale
             maxBarSize={40}
             isAnimationActive={false}
           >
+            {donnees.map((d) => (
+              <Cell key={d.libelle} fill={d.couleur ?? "var(--color-valeur)"} />
+            ))}
             {valeursEcrites ? (
               <LabelList
                 dataKey="valeur"

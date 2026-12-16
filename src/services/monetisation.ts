@@ -1,11 +1,18 @@
 // Couche service : les règles de la monétisation (lot 2) et la vue que lit l'écran. Fonctions pures : le moment du
 // relevé arrive en paramètre, les lignes de l'app aussi.
 
-import type { DepotReleves, MonetisationEnregistree, SorteDeManque } from "@/data/depot-releves";
+import type {
+  DepotReleves,
+  MonetisationEnregistree,
+  MotifDEcart,
+  NiveauDeConfort,
+  PointCarte,
+  SorteDeManque,
+} from "@/data/depot-releves";
 import type { LignesApp, MentionDuConseil } from "@/data/sources/app";
 import { FENETRE_JOURS } from "./audience";
 
-export type { SorteDeManque };
+export type { MotifDEcart, NiveauDeConfort, PointCarte, SorteDeManque };
 
 const JOUR = 86_400_000;
 /** Un compte n'entre dans le rythme d'ajout qu'au-delà de cet âge : en deçà, il saisit un stock déjà possédé. */
@@ -14,6 +21,9 @@ const AGE_MINIMAL_DU_COMPTE_JOURS = 7;
 const MARQUES_NOMMEES = 8;
 
 export const SORTES_DE_MANQUE: readonly SorteDeManque[] = ["grammage", "liner", "impermeable", "couvre_cou"];
+export const MOTIFS_D_ECART: readonly MotifDEcart[] = ["trop_chaud", "trop_froid", "autre"];
+/** Du plus chaud au plus froid, l'ordre de l'échelle d'état. */
+export const NIVEAUX_DE_CONFORT: readonly NiveauDeConfort[] = ["trop_chaud", "bien_chaud", "adapte", "tiede", "froid"];
 
 /** La sorte de manque que dit une mention, et le grammage qui manque pour un manque de grammage ; null sinon. */
 function manqueDe(mention: MentionDuConseil): { sorte: SorteDeManque; grammes?: number } | null {
@@ -46,6 +56,10 @@ const equivalentes = (a: Couverture, b: Couverture) =>
 export function calculerMonetisation(lignes: LignesApp, maintenant: string): MonetisationEnregistree {
   const fin = Date.parse(maintenant);
   const debut = fin - FENETRE_JOURS * JOUR;
+  const dansLaFenetre = (date: string) => {
+    const instant = Date.parse(date);
+    return instant >= debut && instant <= fin;
+  };
   const aujourdhui = jourDecale(maintenant, 0);
   const premierJour = jourDecale(maintenant, -FENETRE_JOURS);
 
@@ -106,6 +120,21 @@ export function calculerMonetisation(lignes: LignesApp, maintenant: string): Mon
   const marques = new Map<string | null, number>();
   for (const c of enService) marques.set(c.marque, (marques.get(c.marque) ?? 0) + 1);
 
+  // La carte : un point par commune, au centre de la commune tel que l'app l'enregistre (celui du premier lieu lu :
+  // tous les lieux d'une commune portent le même), jamais les coordonnées d'un lieu.
+  const points = new Map<string, PointCarte>();
+  for (const l of lignes.lieux) {
+    const point = points.get(l.codeInsee);
+    if (point) point.lieux += 1;
+    else points.set(l.codeInsee, { codeInsee: l.codeInsee, nom: l.nom, latitude: l.latitude, longitude: l.longitude, lieux: 1 });
+  }
+
+  // La confiance dans le conseil : des réponses et des évaluations, comptées une à une sur la fenêtre.
+  const ecartsParMotif = Object.fromEntries(MOTIFS_D_ECART.map((m) => [m, 0])) as Record<MotifDEcart, number>;
+  for (const e of lignes.ecarts) if (dansLaFenetre(e.reponduLe)) ecartsParMotif[e.motif] += 1;
+  const confortParNiveau = Object.fromEntries(NIVEAUX_DE_CONFORT.map((n) => [n, 0])) as Record<NiveauDeConfort, number>;
+  for (const e of lignes.evaluations) if (dansLaFenetre(e.reponduLe)) confortParNiveau[e.confort] += 1;
+
   return {
     chevauxAvecManquePeriode: avecManque.size,
     chevauxAvecManqueActuel: avecManqueActuel,
@@ -137,6 +166,9 @@ export function calculerMonetisation(lignes: LignesApp, maintenant: string): Mon
           Number(a.marque === null) - Number(b.marque === null) ||
           (a.marque ?? "").localeCompare(b.marque ?? ""),
       ),
+    pointsCarte: [...points.values()].sort((a, b) => b.lieux - a.lieux || a.nom.localeCompare(b.nom, "fr")),
+    ecartsParMotif,
+    confortParNiveau,
   };
 }
 
@@ -160,6 +192,10 @@ export type VueMonetisation = {
   auPre: { nombre: number; part: number };
   auBox: number;
   tondus: { nombre: number; part: number };
+  /** Les points de la carte, du plus gros au plus petit. */
+  lieux: { total: number; communes: number; points: PointCarte[] };
+  ecarts: { total: number; parMotif: { motif: MotifDEcart; reponses: number }[] };
+  confort: { total: number; parNiveau: { niveau: NiveauDeConfort; evaluations: number }[] };
 };
 
 const rapport = (a: number, b: number) => (b === 0 ? 0 : a / b);
@@ -201,6 +237,19 @@ export function creerServiceMonetisation(depot: DepotReleves): ServiceMonetisati
         auPre: { nombre: m.chevauxAuPre, part: rapport(m.chevauxAuPre, chevaux) },
         auBox: chevaux - m.chevauxAuPre,
         tondus: { nombre: m.chevauxTondus, part: rapport(m.chevauxTondus, chevaux) },
+        lieux: {
+          total: m.pointsCarte.reduce((s, p) => s + p.lieux, 0),
+          communes: m.pointsCarte.length,
+          points: [...m.pointsCarte].sort((a, b) => b.lieux - a.lieux || a.nom.localeCompare(b.nom, "fr")),
+        },
+        ecarts: {
+          total: MOTIFS_D_ECART.reduce((s, motif) => s + m.ecartsParMotif[motif], 0),
+          parMotif: MOTIFS_D_ECART.map((motif) => ({ motif, reponses: m.ecartsParMotif[motif] })),
+        },
+        confort: {
+          total: NIVEAUX_DE_CONFORT.reduce((s, niveau) => s + m.confortParNiveau[niveau], 0),
+          parNiveau: NIVEAUX_DE_CONFORT.map((niveau) => ({ niveau, evaluations: m.confortParNiveau[niveau] })),
+        },
       };
     },
   };

@@ -83,4 +83,34 @@ describe("la source fictive de l'app", () => {
     }
     expect(mentions.some((m) => m.mention === "trop_loin" && m.manque?.liner)).toBe(true);
   });
+
+  it("place les lieux dans des communes de France métropolitaine, un lieu au plus par compte", async () => {
+    const lignes = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
+    const comptes = new Set(lignes.comptes.map((c) => c.id));
+    expect(lignes.lieux.length).toBeGreaterThan(lignes.comptes.length / 2);
+    expect(new Set(lignes.lieux.map((l) => l.userId)).size).toBe(lignes.lieux.length);
+    const centres = new Map<string, string>();
+    for (const l of lignes.lieux) {
+      expect(comptes.has(l.userId)).toBe(true);
+      expect(l.codeInsee).toMatch(/^[0-9][0-9AB][0-9]{3}$/);
+      expect(l.latitude).toBeGreaterThan(41.3);
+      expect(l.latitude).toBeLessThan(51.1);
+      expect(l.longitude).toBeGreaterThan(-5.2);
+      expect(l.longitude).toBeLessThan(9.6);
+      // Une commune a un seul centre.
+      const centre = `${l.latitude},${l.longitude}`;
+      expect(centres.get(l.codeInsee) ?? centre).toBe(centre);
+      centres.set(l.codeInsee, centre);
+    }
+    // Plusieurs lieux dans une même commune : la carte a des points qui grossissent.
+    expect(centres.size).toBeLessThan(lignes.lieux.length);
+  });
+
+  it("donne un motif à chaque écart et un niveau de confort à chaque évaluation", async () => {
+    const lignes = await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire();
+    expect(new Set(lignes.ecarts.map((e) => e.motif))).toEqual(new Set(["trop_chaud", "trop_froid", "autre"]));
+    expect(new Set(lignes.evaluations.map((e) => e.confort))).toEqual(
+      new Set(["trop_chaud", "bien_chaud", "adapte", "tiede", "froid"]),
+    );
+  });
 });
