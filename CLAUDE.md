@@ -14,8 +14,8 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1 à 5, 10 et 11 livrés. Le relevé lit le jeu fictif (`src/data/fictif/`, graine fixe dans
-`container.ts`, jusqu'au lot 6), calcule l'audience (`src/services/audience.ts`) et la monétisation
+État : socle, lots 1 à 6, 10 et 11 livrés. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
+fixe dans `container.ts`) ; en version personnelle, la vraie base de l'app (lot 6, ci-dessous). Il calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
 relevé, le bloc Audience et le bloc Monétisation (dont la carte des lieux et la confiance dans le conseil), ou l'état
@@ -46,6 +46,18 @@ erreurs par version et par origine s'empilent par plateforme. Les couleurs des g
 `libelles.ts` (une catégorie sans ordre : sa couleur de série ; les grammages : la rampe `rampe-1..5` ; les
 plateformes : toujours la même) ; le survol (`nuit-survol`, 120 ms, `motion-reduce`) ne dit rien qui ne soit écrit.
 
+**La vraie base de l'app** (lot 6) : `src/data/sources/app-postgres.ts` la lit par le client `postgres`, avec le rôle
+`cockpit_lecture` (`COCKPIT_APP_DB_URL`, version personnelle seulement ; absente, la source est « non branchée », jamais
+le jeu fictif). Le rôle ne lit que quinze vues du schéma `cockpit` (`docs/demandes/lot-6-role-cockpit.md`) ; le lecteur
+lit tout en une transaction en lecture seule, ne filtre par date que les conseils et les passages des tâches (31 jours)
+et rend `LignesApp` inchangé ; son échec s'écrit en phrase fixe avec le code, jamais le texte du pilote. Les tests ne
+touchent jamais la vraie base : réponses écrites à la main, ou PGlite en mémoire remplie du jeu fictif
+(`_test/fixtures/base-app-pglite.ts`). « Relever maintenant » : une Server Action (`src/app/actions.ts`) appelle
+`src/services/releve-a-la-demande.ts` (relevé complet, une seule demande à la fois, refus en démonstration) puis
+`refresh()` ; le bouton (`relever-maintenant.tsx`) est dans l'en-tête, en version personnelle seulement. Les critères 1
+et 2 se vérifient sur la vraie base par `pnpm verifier:role` et `pnpm verifier:releve` (`src/data/controle-du-role.ts`,
+`src/data/controle-des-comptes.ts`, `src/services/verification.ts`), qui n'écrivent jamais une valeur lue.
+
 **Deux modes** (lot 10), choisis par `COCKPIT_MODE` (lu dans `src/data/configuration.ts`) : la **démonstration** par
 défaut, la **version personnelle** seulement avec exactement `COCKPIT_MODE=personnel`. `src/services/mode.ts` dit ce que
 le mode change : en démonstration, le relevé ne branche que le jeu fictif (la vraie source n'est jamais construite),
@@ -70,10 +82,12 @@ pnpm test _test/data/schema.test.ts   # un seul fichier
 pnpm test -t "est vide au départ"      # par nom de test
 pnpm --silent releve                  # le relevé, réponse en JSON (sans --silent, pnpm écrit une ligne avant)
 pnpm --silent releve:historique       # 90 jours de relevés fictifs, dans une base vide seulement
+pnpm verifier:role                    # lot 6, sur la vraie base : les essais du rôle (refusée / acceptée)
+pnpm verifier:releve                  # lot 6, sur la vraie base : le dernier relevé contre des comptes faits à la main
 ```
 
-`pnpm releve` ouvre la base de `COCKPIT_DB_URL` (par défaut `file:data/cockpit.db`), applique les migrations et
-lance le relevé. Code de sortie 1 seulement si le relevé n'a pas pu tourner ; un échec de source se lit dans le JSON.
+`pnpm releve` lit `.env.local` s'il existe, ouvre la base de `COCKPIT_DB_URL` (par défaut `file:data/cockpit.db`),
+applique les migrations et lance le relevé. Code de sortie 1 seulement si le relevé n'a pas pu tourner ; un échec de source se lit dans le JSON.
 
 ## Architecture
 

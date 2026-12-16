@@ -16,7 +16,7 @@ export type { MotifDEcart, NiveauDeConfort, PointCarte, SorteDeManque };
 
 const JOUR = 86_400_000;
 /** Un compte n'entre dans le rythme d'ajout qu'au-delà de cet âge : en deçà, il saisit un stock déjà possédé. */
-const AGE_MINIMAL_DU_COMPTE_JOURS = 7;
+export const AGE_MINIMAL_DU_COMPTE_JOURS = 7;
 /** Les marques nommées une à une ; les suivantes se regroupent en « Autres marques ». */
 const MARQUES_NOMMEES = 8;
 

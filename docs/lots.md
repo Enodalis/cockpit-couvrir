@@ -104,7 +104,12 @@ relevé quotidien à heure fixe reste au lot 9.
 
 - [ ] Étant donné le rôle du cockpit, quand il tente une écriture ou une lecture des e-mails, alors la base la refuse.
 - [ ] Étant donné la vraie base, quand le relevé tourne, alors l'écran montre les mêmes chiffres qu'une requête faite à la main avec les droits du projet.
-- [ ] Étant donné l'écran ouvert, quand je clique sur « Relever maintenant », alors les chiffres de l'app se mettent à jour et la date du relevé change.
+- [x] Étant donné l'écran ouvert, quand je clique sur « Relever maintenant », alors les chiffres de l'app se mettent à jour et la date du relevé change.
+
+Les deux premiers critères se prouvent sur la vraie base, par la propriétaire : `pnpm verifier:role` (critère 1 : chaque
+essai « conforme ») et `pnpm verifier:releve`, juste après un relevé (critère 2 : chaque chiffre « égal »). Les tests
+les rejouent sur une base PGlite fictive, aux droits du rôle, sans jamais toucher la vraie base. Captures du bouton :
+`docs/designs/captures/lot-6-*.png`.
 
 ## Lot 7 · Brancher l'App Store
 

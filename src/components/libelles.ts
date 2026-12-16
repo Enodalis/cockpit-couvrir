@@ -55,8 +55,11 @@ const MARQUES: Record<string, string> = {
 
 export const nomDeMarque = (code: string) => MARQUES[code] ?? code;
 
-/** « 150 g », ou « Polaire ». */
-export const nomDeGrammage = (grammage: number | "polaire") => (grammage === "polaire" ? "Polaire" : `${grammage} g`);
+/**
+ * « 150 g », ou « Polaire ». Le nombre et « g » sont liés par une espace fine insécable (U+202F) : sur l'axe d'un
+ * graphique serré, le libellé ne se coupe jamais entre les deux (le « g » passait sous le nombre).
+ */
+export const nomDeGrammage = (grammage: number | "polaire") => (grammage === "polaire" ? "Polaire" : `${grammage}\u202Fg`);
 
 /** Les sources du relevé, sujets d'une phrase (« La base de l’app n’a pas répondu. »). */
 export const SOURCES: Record<NomDeSource, string> = {

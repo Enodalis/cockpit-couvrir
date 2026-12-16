@@ -1,3 +1,4 @@
+import { releverMaintenant } from "./actions";
 import { EcranCockpit } from "@/components/ecran-cockpit";
 import {
   getServiceAudience,
@@ -30,6 +31,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       sante={sante}
       ecran={ecran}
       demonstration={demonstration}
+      // « Relever maintenant » (lot 6) : la version personnelle seulement.
+      releverMaintenant={demonstration ? undefined : releverMaintenant}
     />
   );
 }

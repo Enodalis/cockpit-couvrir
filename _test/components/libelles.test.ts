@@ -5,6 +5,7 @@ import {
   COULEURS_DES_PLATEFORMES,
   COULEURS_DES_SORTES,
   couleurDeGrammage,
+  nomDeGrammage,
   titreDeLOnglet,
 } from "@/components/libelles";
 
@@ -51,5 +52,15 @@ describe("les couleurs des graphiques (lot 11)", () => {
 
   it("donnent à chaque plateforme sa couleur, toujours la même", () => {
     expect(COULEURS_DES_PLATEFORMES).toEqual({ ios: "serie-1", android: "serie-2", web: "serie-3" });
+  });
+});
+
+describe("le nom d'un grammage, sur l'axe des graphiques de grammages", () => {
+  it("lie le nombre et « g » par une espace fine insécable : le libellé ne se coupe jamais entre les deux", () => {
+    for (const g of [0, 50, 150, 250, 400]) {
+      expect(nomDeGrammage(g)).toBe(`${g}\u202Fg`);
+      expect(nomDeGrammage(g)).not.toMatch(/ /);
+    }
+    expect(nomDeGrammage("polaire")).toBe("Polaire");
   });
 });
