@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Lot 1 · Relever et voir l'audience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Jetons du design system (docs/design-system.md) — aucun ajout dans ce lot */
+  :root {
+    --nuit:#131922; --nuit-haute:#1B242F; --nuit-carte:#1B242F; --nuit-trait:#2A3644;
+    --foin:#EDE4D2; --brume:#96A3AF;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.45; background:var(--nuit); color:var(--foin); }
+  .page { padding:48px 32px 96px; }
+  h1.planche { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; }
+  h2.section { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; margin:64px 0 8px; }
+  .sur-titre { font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--brume); }
+  .texte-2 { color:var(--brume); font-size:14px; }
+  .fort { color:var(--foin); }
+  .composants { font-size:14px; color:var(--brume); margin-top:8px; max-width:900px; }
+  .composants code { color:var(--foin); font-size:13px; }
+
+  /* Cadres aux deux largeurs */
+  .cadres { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; margin-top:24px; }
+  .cadre { border:1px solid var(--nuit-trait); border-radius:10px; overflow:hidden; flex:none; }
+  .cadre-pc { width:1120px; }
+  .cadre-tel { width:360px; }
+  .cadre > .sur-titre { padding:12px 16px 0; }
+
+  /* L'écran du cockpit */
+  .ecran { padding:32px; }
+  .cadre-tel .ecran { padding:24px 16px; }
+  .entete { display:flex; justify-content:space-between; align-items:flex-end; gap:8px 16px; flex-wrap:wrap; }
+  .entete h1 { font-family:Archivo; font-weight:700; font-size:27px; letter-spacing:-0.03em; }
+  .date-releve { font-size:14px; color:var(--brume); }
+  .date-releve b { color:var(--foin); font-weight:400; }
+  .bloc-titre { font-family:Archivo; font-weight:600; font-size:18px; letter-spacing:-0.02em; margin:32px 0 12px; }
+  .groupe-titre { margin:16px 0 8px; }
+  .groupe-titre.premier { margin-top:0; }
+  .grille { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(3, 1fr); }
+  .g1 { grid-template-columns:1fr; }
+
+  /* Chiffre — shadcn Card */
+  .chiffre { background:var(--nuit-carte); border-radius:10px; padding:16px; height:168px; display:flex; flex-direction:column; }
+  .chiffre .libelle { font-size:14px; font-weight:500; color:var(--brume); }
+  .chiffre .valeur { font-family:Archivo; font-weight:700; font-size:34px; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; margin-top:8px; line-height:1.1; }
+  .chiffre .complement { font-size:14px; color:var(--brume); margin-top:4px; }
+
+  /* EtatDegrade — shadcn Alert */
+  .etat-degrade { background:var(--nuit-haute); border-radius:10px; padding:12px 16px; margin-top:32px; }
+  .etat-degrade .p1 { font-size:16px; color:var(--foin); }
+  .etat-degrade .p2 { font-size:14px; color:var(--brume); margin-top:4px; }
+  .etat-degrade .p2 b { color:var(--foin); font-weight:400; }
+
+  /* Annotations de la maquette */
+  .annot { outline:1px dashed var(--brume); outline-offset:3px; position:relative; }
+  .annot::after { content:attr(data-composant); position:absolute; right:6px; top:-22px; font-size:11px; color:var(--brume); background:var(--nuit); padding:0 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="sur-titre">Lot 1 · maquette à valider</p>
+  <h1 class="planche">Relever et voir l'audience</h1>
+  <p class="texte-2" style="max-width:820px;margin-top:8px">Dérivée de la planche du socle et du design system, sans ajout. Toutes les
+  valeurs viennent du <span class="fort">jeu fictif</span>. Les pointillés nomment le composant shadcn de chaque élément.</p>
+
+  <h2 class="section">1 · L'écran et son bloc Audience</h2>
+  <p class="texte-2">La date du dernier relevé dans l'en-tête ; les chiffres regroupés par thème, trois colonnes sur PC, une sur téléphone.
+  « Utilisateurs actifs » est le chiffre approché (écran 3).</p>
+  <p class="composants">Composants : chaque chiffre est un <code>Chiffre</code> (shadcn <code>Card</code>, <code>CardHeader</code>, <code>CardContent</code>) ;
+  sur-titres de groupe en <code>SurTitre</code>.</p>
+  <div class="cadres" id="ecran-audience"></div>
+
+  <h2 class="section">2 · L'écran sans aucun relevé</h2>
+  <p class="texte-2">Base du cockpit vide : l'en-tête sans date, et un seul <span class="fort">EtatDegrade</span> qui dit comment lancer le premier relevé.
+  Aucun bloc, aucun chiffre à zéro.</p>
+  <p class="composants">Composants : <code>EtatDegrade</code> (shadcn <code>Alert</code>, <code>AlertTitle</code>, <code>AlertDescription</code>), sans bouton.</p>
+  <div class="cadres" id="ecran-vide"></div>
+
+  <h2 class="section">3 · Un chiffre approché</h2>
+  <p class="texte-2">Le mot « approché » suit le libellé, sans autre phrase ; la carte garde la taille de toutes les autres.</p>
+  <p class="composants">Composant : <code>Chiffre</code>, état « approché ».</p>
+  <div class="cadres" id="ecran-approche"></div>
+</div>
+
+<script>
+/* ---------- Jeu fictif ---------- */
+const DATE = 'Dernier relevé le 15 déc. à <b>06:00</b>';
+const AUDIENCE = [
+  ['Comptes', [
+    {libelle:'Utilisateurs', valeur:'248', complement:'comptes créés'},
+    {libelle:'Utilisateurs actifs · approché', valeur:'131', complement:'sur 30 jours'},
+    {libelle:'Chevaux', valeur:'391', complement:'1,6 par utilisateur'},
+  ]],
+  ['Notifications', [
+    {libelle:'Activées', valeur:'72 %', complement:'179 utilisateurs sur 248'},
+    {libelle:'Envoyées', valeur:'3,4', complement:'par utilisateur, sur 30 jours'},
+  ]],
+];
+
+const chiffre = (c, annot) => `<div class="chiffre${annot?' annot':''}" ${annot?'data-composant="Chiffre · Card"':''}>
+  <div class="libelle">${c.libelle}</div><div class="valeur">${c.valeur}</div><div class="complement">${c.complement}</div></div>`;
+
+const entete = (avecDate) => `<div class="entete"><div><p class="sur-titre">Couvrir or not</p><h1>Cockpit</h1></div>
+  ${avecDate ? `<p class="date-releve">${DATE}</p>` : ''}</div>`;
+
+function cadre(parent, largeur, contenu) {
+  parent.insertAdjacentHTML('beforeend', `<div class="cadre cadre-${largeur}"><p class="sur-titre">${largeur==='pc'?'PC · 1 120 px':'Téléphone · 360 px'}</p>
+    <div class="ecran">${contenu(largeur)}</div></div>`);
+}
+
+const audience = l => `${entete(true)}<h2 class="bloc-titre">Audience et conversion</h2>${
+  AUDIENCE.map(([titre, cs], i) => `<p class="sur-titre groupe-titre${i===0?' premier':''}">${titre}</p>
+    <div class="grille ${l==='pc'?'g3':'g1'}">${cs.map((c, j) => chiffre(c, l==='pc' && i===0 && j===0)).join('')}</div>`).join('')}`;
+
+const vide = () => `${entete(false)}<div class="etat-degrade annot" data-composant="EtatDegrade · Alert">
+  <div class="p1">Aucun relevé pour l’instant.</div><div class="p2">Lancez <b>pnpm releve</b> pour faire le premier.</div></div>`;
+
+const approche = () => `<div class="grille g1" style="max-width:340px">${chiffre(AUDIENCE[0][1][1], true)}</div>`;
+
+['pc','tel'].forEach(l => {
+  cadre(document.getElementById('ecran-audience'), l, audience);
+  cadre(document.getElementById('ecran-vide'), l, vide);
+});
+document.getElementById('ecran-approche').insertAdjacentHTML('beforeend', `<div style="width:340px">${approche()}</div>`);
+</script>
+</body>
+</html>
