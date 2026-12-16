@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, describe, expect, it } from "vitest";
 import { lancerReleve } from "@/cli/commande-releve";
+import { ErreurAffichable } from "@/services/releve";
 import { MIGRATIONS } from "@/data/schema";
 
 function sortie() {
@@ -25,17 +26,26 @@ describe("la commande du relevé", () => {
     expect(err.lignes).toEqual([]);
   });
 
-  it("sort en erreur, avec le message en JSON, quand le relevé n'a pas pu tourner", async () => {
+  it("sort en erreur, avec une phrase fixe en JSON et jamais le message brut, quand le relevé n'a pas pu tourner", async () => {
     const out = sortie();
     const err = sortie();
     const code = await lancerReleve(
-      { relever: async () => Promise.reject(new Error("base injoignable")) },
+      { relever: async () => Promise.reject(new Error("SQLITE_CANTOPEN: libsql://base-secrete.invalid?authToken=jeton")) },
       out.ecrire,
       err.ecrire,
     );
     expect(code).toBe(1);
     expect(out.lignes).toEqual([]);
-    expect(JSON.parse(err.lignes.join(""))).toEqual({ erreur: "base injoignable" });
+    expect(JSON.parse(err.lignes.join(""))).toEqual({ erreur: "Le relevé n’a pas pu tourner (base du cockpit illisible ou configuration invalide)." });
+    expect(err.lignes.join("")).not.toMatch(/secrete|jeton|SQLITE/);
+  });
+
+  it("répète telle quelle la phrase fixe d'un service, comme celle de l'historique sur une base déjà remplie", async () => {
+    const err = sortie();
+    const phrase = "La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.";
+    const code = await lancerReleve({ relever: async () => Promise.reject(new ErreurAffichable(phrase)) }, () => {}, err.ecrire);
+    expect(code).toBe(1);
+    expect(JSON.parse(err.lignes.join(""))).toEqual({ erreur: phrase });
   });
 });
 
@@ -50,11 +60,14 @@ describe("pnpm releve, de bout en bout", () => {
     const tsx = path.join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
     const { stdout } = await promisify(execFile)(process.execPath, [tsx, "src/cli/releve.ts"], {
       // Jamais la vraie base de l’app : le jeu fictif, quel que soit l’environnement de la machine.
-      env: { ...process.env, COCKPIT_DB_URL: url, COCKPIT_MODE: "demonstration", COCKPIT_APP_DB_URL: "" },
+      env: { ...process.env, COCKPIT_DB_URL: url, COCKPIT_MODE: "demonstration", COCKPIT_APP_DB_URL: "", ASC_ISSUER_ID: "" },
     });
     const reponse = JSON.parse(stdout);
+    // Lot 7 : l'App Store fictif est relevé ; Google Play attend le lot 8.
     expect(reponse.sources).toEqual([
       { nom: "app", etat: "relevée" },
+      { nom: "app_store", etat: "relevée" },
+      { nom: "google_play", etat: "non branchée" },
       { nom: "sauvegarde", etat: "non branchée" },
     ]);
     expect(reponse.faitLe).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);

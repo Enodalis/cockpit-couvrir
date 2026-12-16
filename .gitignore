@@ -33,3 +33,6 @@ pnpm-debug.log*
 
 # Lien local vers le projet Vercel
 .vercel
+
+# Écrit par `next dev` : jamais versionné
+/AGENTS.md

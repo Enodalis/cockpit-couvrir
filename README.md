@@ -47,7 +47,7 @@ Prérequis : Node 24 et pnpm.
 ```bash
 pnpm install
 pnpm --silent releve:historique   # 90 jours de relevés fictifs dans data/cockpit.db (une base vide)
-pnpm dev                          # http://127.0.0.1:3000, en mode démonstration
+pnpm dev                          # http://127.0.0.1:3000, en démonstration sauf COCKPIT_MODE=personnel dans .env.local
 ```
 
 Les variables sont décrites dans [`.env.example`](.env.example). Sans elles, le cockpit est la démonstration, sur le

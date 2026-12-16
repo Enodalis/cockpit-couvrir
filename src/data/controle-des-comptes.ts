@@ -44,8 +44,12 @@ export const REQUETES_DE_CONTROLE: Record<keyof ComptesALaMain, string> = {
     "select count(*) as n from cockpit.couvertures c join cockpit.users u on u.id = c.user_id " +
     `where c.cree_le ${DANS_LA_FENETRE} and u.created_at < $3::timestamptz`,
   chevauxAuPre: "select count(*) as n from cockpit.chevaux where mode_de_vie = 'pre'",
-  chevauxTondus: "select count(*) as n from cockpit.chevaux where coupe <> 'pas_de_tonte'",
-  communes: "select count(distinct code_insee) as n from cockpit.lieux",
+  // Une coupe vide n'est jamais tondue ; un lieu sans commune, sans nom ou sans centre n'est pas sur la carte : les
+  // mêmes valeurs vides que le lecteur écarte (src/data/sources/app-postgres.ts).
+  chevauxTondus: "select count(*) as n from cockpit.chevaux where coupe in ('partielle', 'integrale')",
+  communes:
+    "select count(distinct code_insee) as n from cockpit.lieux " +
+    "where code_insee is not null and nom is not null and latitude is not null and longitude is not null",
 };
 
 /** Les paramètres d'une requête, dans l'ordre de ses $n. */
@@ -59,8 +63,10 @@ function parametres(sql: string, { fin, debut, inscritAvant }: BornesDuControle)
 export function creerControleDesComptes(connexion: () => Connexion): ControleDesComptes {
   return {
     async compter(bornes) {
-      const c = connexion();
+      // La connexion se crée dans le try : elle n'est fermée que si elle a été ouverte.
+      let c: Connexion | null = null;
       try {
+        c = connexion();
         return await c.transaction("lecture", async (requeteur) => {
           const comptes = {} as ComptesALaMain;
           for (const [nom, sql] of Object.entries(REQUETES_DE_CONTROLE) as [keyof ComptesALaMain, string][]) {
@@ -70,7 +76,7 @@ export function creerControleDesComptes(connexion: () => Connexion): ControleDes
           return comptes;
         });
       } finally {
-        await c.fermer().catch(() => {});
+        await c?.fermer().catch(() => {});
       }
     },
   };

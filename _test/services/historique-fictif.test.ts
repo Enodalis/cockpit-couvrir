@@ -3,8 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { LignesApp, SourceApp } from "@/data/sources/app";
+import type { SourceAppStore } from "@/data/sources/app-store";
 import { genererSante } from "@/data/fictif/sante-fictive";
 import { creerServiceHistoriqueFictif } from "@/services/historique-fictif";
+import { ErreurAffichable } from "@/services/releve";
 import { creerServiceSante } from "@/services/sante";
 import { compte, lignesVides } from "../fixtures/lignes-app";
 import { avecAudience } from "../fixtures/releve";
@@ -58,6 +60,8 @@ describe("l'historique fictif", () => {
     }));
     const service = creerServiceHistoriqueFictif({ depot, source: sourceDatee(), maintenant: () => MAINTENANT, jours: 90 });
     await expect(service.remplir()).rejects.toThrow("La base contient déjà des relevés");
+    // Une phrase fixe du service : la commande peut la répéter telle quelle.
+    await expect(service.remplir()).rejects.toBeInstanceOf(ErreurAffichable);
     expect(await depot.historique("2026-01-01")).toHaveLength(1);
   });
 
@@ -72,7 +76,9 @@ describe("l'historique fictif", () => {
     const depot = creerDepotEnMemoire();
     await creerServiceHistoriqueFictif({ depot, source: sourceDatee(), maintenant: () => MAINTENANT, jours: 90 }).remplir();
     const etats = await depot.etats();
-    expect(etats).toHaveLength(180);
+    expect(etats).toHaveLength(360);
+    expect(etats.filter((e) => e.source === "app_store").every((e) => e.etat === "non_branchee")).toBe(true);
+    expect(etats.filter((e) => e.source === "google_play").every((e) => e.etat === "non_branchee")).toBe(true);
     expect(etats.filter((e) => e.source === "app").every((e) => e.etat === "relevee")).toBe(true);
     expect(etats.filter((e) => e.source === "sauvegarde").every((e) => e.etat === "non_branchee")).toBe(true);
     expect((await depot.derniereSante())?.releve.faitLe).toBe(MAINTENANT);
@@ -93,5 +99,29 @@ describe("l'historique fictif", () => {
     expect(parJour).toHaveLength(30);
     const anciens = parJour.slice(0, 15).reduce((s, j) => s + j.parPlateforme.ios + j.parPlateforme.android, 0);
     expect(anciens).toBeGreaterThan(0);
+  });
+  it("relève chaque jour l'App Store fictif tel qu'il était ce jour-là, et garde ses jours publiés (lot 7)", async () => {
+    const depot = creerDepotEnMemoire();
+    const lus: [string, string][] = [];
+    const appStore = {
+      aLaDate: (moment: string): SourceAppStore => ({
+        nom: "app_store",
+        lire: async (depuis) => {
+          lus.push([moment, depuis]);
+          const jour = new Date(Date.parse(moment) - 2 * 86_400_000).toISOString().slice(0, 10);
+          return {
+            decouverte: [{ date: jour, evenement: "Page view", typeDePage: "Product page", comptes: 9, comptesUniques: 9 }],
+            telechargements: [{ date: jour, typeDeTelechargement: "First-time download", typeDePage: "Product page", comptes: 3 }],
+            plantages: [],
+          };
+        },
+      }),
+    };
+    await creerServiceHistoriqueFictif({ depot, source: sourceDatee(), appStore, maintenant: () => MAINTENANT, jours: 90 }).remplir();
+    expect(lus).toHaveLength(90);
+    expect(lus[0]).toEqual(["2026-09-17T06:00:00", "2026-08-13"]);
+    expect(lus[1]).toEqual(["2026-09-18T06:00:00", "2026-09-11"]);
+    expect((await depot.historiqueStores("2026-01-01")).jours).toHaveLength(90);
+    expect((await depot.etats()).filter((e) => e.source === "app_store").every((e) => e.etat === "relevee")).toBe(true);
   });
 });

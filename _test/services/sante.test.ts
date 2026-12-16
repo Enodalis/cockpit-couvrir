@@ -34,9 +34,9 @@ describe("l'heure de Paris", () => {
 
 describe("le rythme d'une tâche planifiée, lu dans son expression cron", () => {
   it("compte les passages par jour, ou dit « toutes les heures »", () => {
-    expect(rythme("0 3,4,9,10,15,16,21,22 * * *")).toEqual({ type: "par_jour", fois: 8 });
-    expect(rythme("37 2 * * *")).toEqual({ type: "par_jour", fois: 1 });
-    expect(rythme("5 * * * *")).toEqual({ type: "par_heure" });
+    expect(rythme("12 2,5,8,11,14,17,20,23 * * *")).toEqual({ type: "par_jour", fois: 8 });
+    expect(rythme("48 4 * * *")).toEqual({ type: "par_jour", fois: 1 });
+    expect(rythme("8 * * * *")).toEqual({ type: "par_heure" });
   });
 
   it("rend l'expression telle quelle quand elle n'a pas l'une de ces formes", () => {
@@ -68,33 +68,40 @@ describe("le calcul de la santé technique au relevé", () => {
     ]);
   });
 
+  it("ne compte pas une erreur sans version : son environnement est inconnu, et jamais une version « null »", () => {
+    const sansVersion = [erreur("2026-12-14T10:00:00Z", { versionApp: null }), erreur("2026-12-14T10:00:00Z")];
+    expect(calculerSante(sante({ erreurs: sansVersion }), MAINTENANT).erreursParJour).toEqual([
+      { jour: "2026-12-14", version: "1.3.1", plateforme: "ios", origine: "requete", nombre: 1 },
+    ]);
+  });
+
   it("une tâche dont le dernier passage a échoué est en échec, avec la date de cet échec", () => {
     const resultat = calculerSante(
       sante({
         taches: [
-          tache("meteo-receptions", "0 3,4,9,10,15,16,21,22 * * *", true),
-          tache("meteo-purge", "17 * * * *"),
-          tache("notifications-purge", "21 2 * * *"),
-          tache("erreurs-purge", "37 2 * * *"),
+          tache("reception-meteo", "12 2,5,8,11,14,17,20,23 * * *", true),
+          tache("purge-cache", "25 * * * *"),
+          tache("purge-envois", "10 4 * * *"),
+          tache("purge-erreurs", "48 4 * * *"),
         ],
         passages: [
-          passage("notifications-purge", "2026-12-13T02:21:00Z"),
-          passage("notifications-purge", "2026-12-14T02:21:00Z"),
-          passage("notifications-purge", "2026-12-15T02:21:00Z", "failed"),
-          passage("meteo-purge", "2026-11-01T10:17:00Z", "failed"),
-          passage("meteo-purge", "2026-12-09T12:17:00Z", "failed"),
-          passage("meteo-purge", "2026-12-09T13:17:00Z", "failed"),
-          passage("meteo-purge", "2026-12-15T04:17:00Z"),
-          passage("meteo-receptions", "2026-12-15T04:00:00Z"),
-          { nom: "meteo-receptions", statut: "running", debutLe: "2026-12-15T04:59:00Z" },
+          passage("purge-envois", "2026-12-13T02:21:00Z"),
+          passage("purge-envois", "2026-12-14T02:21:00Z"),
+          passage("purge-envois", "2026-12-15T02:21:00Z", "failed"),
+          passage("purge-cache", "2026-11-01T10:17:00Z", "failed"),
+          passage("purge-cache", "2026-12-09T12:17:00Z", "failed"),
+          passage("purge-cache", "2026-12-09T13:17:00Z", "failed"),
+          passage("purge-cache", "2026-12-15T04:17:00Z"),
+          passage("reception-meteo", "2026-12-15T04:00:00Z"),
+          { nom: "reception-meteo", statut: "running", debutLe: "2026-12-15T04:59:00Z" },
         ],
       }),
       MAINTENANT,
     );
     expect(resultat.taches).toEqual([
       {
-        nom: "meteo-receptions",
-        planification: "0 3,4,9,10,15,16,21,22 * * *",
+        nom: "reception-meteo",
+        planification: "12 2,5,8,11,14,17,20,23 * * *",
         appelleUneFonction: true,
         passages: 1,
         echecs: 0,
@@ -103,8 +110,8 @@ describe("le calcul de la santé technique au relevé", () => {
         dernierEchec: null,
       },
       {
-        nom: "meteo-purge",
-        planification: "17 * * * *",
+        nom: "purge-cache",
+        planification: "25 * * * *",
         appelleUneFonction: false,
         passages: 3,
         echecs: 2,
@@ -113,8 +120,8 @@ describe("le calcul de la santé technique au relevé", () => {
         dernierEchec: "2026-12-09T14:17:00",
       },
       {
-        nom: "notifications-purge",
-        planification: "21 2 * * *",
+        nom: "purge-envois",
+        planification: "10 4 * * *",
         appelleUneFonction: false,
         passages: 3,
         echecs: 1,
@@ -123,8 +130,8 @@ describe("le calcul de la santé technique au relevé", () => {
         dernierEchec: "2026-12-15T03:21:00",
       },
       {
-        nom: "erreurs-purge",
-        planification: "37 2 * * *",
+        nom: "purge-erreurs",
+        planification: "48 4 * * *",
         appelleUneFonction: false,
         passages: 0,
         echecs: 0,
@@ -252,20 +259,20 @@ describe("la vue de la santé technique", () => {
       sante: sante({
         taches: [
           tache("tache-inconnue", "0 1 * * *"),
-          tache("notifications-purge", "21 2 * * *"),
-          tache("meteo-receptions", "0 3,4,9,10,15,16,21,22 * * *", true),
+          tache("purge-envois", "10 4 * * *"),
+          tache("reception-meteo", "12 2,5,8,11,14,17,20,23 * * *", true),
         ],
         passages: [
-          passage("notifications-purge", "2026-12-14T02:21:00Z"),
-          passage("notifications-purge", "2026-12-15T02:21:00Z", "failed"),
-          passage("meteo-receptions", "2026-12-15T04:00:00Z"),
+          passage("purge-envois", "2026-12-14T02:21:00Z"),
+          passage("purge-envois", "2026-12-15T02:21:00Z", "failed"),
+          passage("reception-meteo", "2026-12-15T04:00:00Z"),
         ],
       }),
     });
     const vue = await creerServiceSante(depot, { limiteBaseOctets: LIMITE }).lire();
-    expect(vue?.taches.liste.map((t) => t.nom)).toEqual(["meteo-receptions", "notifications-purge", "tache-inconnue"]);
+    expect(vue?.taches.liste.map((t) => t.nom)).toEqual(["reception-meteo", "purge-envois", "tache-inconnue"]);
     expect(vue?.taches.liste[1]).toEqual({
-      nom: "notifications-purge",
+      nom: "purge-envois",
       rythme: { type: "par_jour", fois: 1 },
       appelleUneFonction: false,
       enEchec: true,

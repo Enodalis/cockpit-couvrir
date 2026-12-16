@@ -6,7 +6,7 @@ import type { TacheVue } from "@/services/sante";
 
 const TITRE = "Les tâches du serveur";
 
-/** « En échec · notifications-purge » : l'état est un mot en tête de la seconde ligne, sans couleur. */
+/** « En échec · purge-envois » : l'état est un mot en tête de la seconde ligne, sans couleur. */
 function SecondeLigne({ tache }: { tache: TacheVue }) {
   return (
     <>

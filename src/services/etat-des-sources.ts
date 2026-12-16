@@ -6,7 +6,7 @@ import type { DepotReleves, EtatDeReleve, NomDeSource } from "@/data/depot-relev
 export type { NomDeSource };
 
 /** Les sources, dans l'ordre où l'écran dit leur échec. */
-export const SOURCES: readonly NomDeSource[] = ["app", "sauvegarde"];
+export const SOURCES: readonly NomDeSource[] = ["app", "app_store", "google_play", "sauvegarde"];
 
 /** L'état d'une source tel que l'écran le montre. Les moments sont ceux des relevés (AAAA-MM-JJTHH:MM:SS). */
 export type EtatDeSourceVu =
@@ -93,7 +93,7 @@ export function etatDeLEcran({
 export type VueEcran = {
   dernierReleve: string | null;
   etat: EtatDeLEcran;
-  sources: Record<NomDeSource, EtatDeSourceVu | null>;
+  sources: Partial<Record<NomDeSource, EtatDeSourceVu | null>>;
 };
 
 export type ServiceEcran = { lire(): Promise<VueEcran> };

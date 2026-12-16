@@ -143,7 +143,8 @@ export function calculerMonetisation(lignes: LignesApp, maintenant: string): Mon
     couverturesAjoutees: couverturesAjoutees.length,
     couvertures: enService.length,
     chevauxAuPre: lignes.chevaux.filter((c) => c.modeDeVie === "pre").length,
-    chevauxTondus: lignes.chevaux.filter((c) => c.coupe !== "pas_de_tonte").length,
+    // Une coupe non renseignée n'est jamais tondue.
+    chevauxTondus: lignes.chevaux.filter((c) => c.coupe === "partielle" || c.coupe === "integrale").length,
     manquesParSorte: {
       grammage: parSorte.get("grammage")?.size ?? 0,
       liner: parSorte.get("liner")?.size ?? 0,

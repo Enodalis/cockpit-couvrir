@@ -14,6 +14,23 @@ import {
   lireEtats,
   lireHistoriqueSante,
 } from "./depot-sante";
+import {
+  type HistoriqueStores,
+  type NomDeStore,
+  type StoresEnregistres,
+  instructionsDesStores,
+  lireDernierJourDeStore,
+  lireHistoriqueStores,
+} from "./depot-stores";
+
+export type {
+  HistoriqueStores,
+  JourDeStore,
+  NomDeStore,
+  PlantagesDuJour,
+  StoreEnregistre,
+  StoresEnregistres,
+} from "./depot-stores";
 
 export type {
   ErreursDuJour,
@@ -87,6 +104,8 @@ export type ContenuDuReleve = {
   sante?: SanteEnregistree;
   /** Les comptes créés par jour, sur les 90 jours qui finissent le jour du relevé (lot 11). */
   inscriptions?: InscriptionsDuJour[];
+  /** Les jours publiés par les stores, recopiés à chaque relevé (lot 7). */
+  stores?: StoresEnregistres;
 };
 
 /** Une ligne d'historique, avec le relevé qui l'a écrite. */
@@ -141,6 +160,10 @@ export interface DepotReleves {
   historiqueSante(
     depuisJour: string,
   ): Promise<{ erreurs: AvecReleve<ErreursDuJour>[]; receptions: AvecReleve<ReceptionsDuJour>[] }>;
+  /** Les jours des stores et leurs plantages recopiés à partir de `depuisJour`, avec le relevé qui les a recopiés (lot 7). */
+  historiqueStores(depuisJour: string): Promise<HistoriqueStores>;
+  /** Le dernier jour publié qu'un relevé a recopié de ce store, ou null (lot 7). */
+  dernierJourDeStore(store: NomDeStore): Promise<string | null>;
 }
 
 /** Les états à écrire : sans état de l'app, un relevé qui porte une audience l'a lue. */
@@ -175,7 +198,7 @@ const NON_RENSEIGNEE = "non_renseignee";
 export function creerDepotLibsql(base: Client): DepotReleves {
   return {
     async enregistrer(faitLe, contenu) {
-      const { audience, monetisation: m, sante, inscriptions } = contenu;
+      const { audience, monetisation: m, sante, inscriptions, stores } = contenu;
       // Une seule transaction : un relevé n'existe jamais sans ce qu'il a calculé. Dans la transaction, le relevé
       // qui vient d'être inséré est le plus récent.
       const ID = "(SELECT MAX(id) FROM releves)";
@@ -231,6 +254,7 @@ export function creerDepotLibsql(base: Client): DepotReleves {
           ...instructionsDesEtats(ID, etatsDuReleve(contenu)),
           ...instructionsDeLApp(),
           ...(sante ? instructionsDeSante(ID, sante) : []),
+          ...(stores ? instructionsDesStores(ID, stores) : []),
           ...(audience && inscriptions
             ? inscriptions.map((i) => ({
                 sql: `INSERT INTO inscriptions_par_jour (releve_id, jour, nombre) VALUES (${ID}, ?, ?)`,
@@ -292,6 +316,8 @@ export function creerDepotLibsql(base: Client): DepotReleves {
     etats: () => lireEtats(base),
     derniereSante: () => lireDerniereSante(base),
     historiqueSante: (depuisJour) => lireHistoriqueSante(base, depuisJour),
+    historiqueStores: (depuisJour) => lireHistoriqueStores(base, depuisJour),
+    dernierJourDeStore: (store) => lireDernierJourDeStore(base, store),
 
     async dernier() {
       const resultat = await base.execute(
@@ -457,6 +483,24 @@ export function creerDepotEnMemoire(): DepotReleves {
           (contenu.sante?.receptionsParJour ?? []).filter((r) => r.jour >= depuisJour).map((r) => ({ releve, ...r })),
         ),
       };
+    },
+    async historiqueStores(depuisJour) {
+      const historique: HistoriqueStores = { jours: [], plantages: [] };
+      for (const { releve, contenu } of chronologie()) {
+        for (const [store, s] of Object.entries(contenu.stores ?? {}) as [NomDeStore, StoresEnregistres[NomDeStore]][]) {
+          for (const j of s?.jours ?? []) if (j.jour >= depuisJour) historique.jours.push({ releve, store, ...j });
+          for (const p of s?.plantages ?? []) if (p.jour >= depuisJour) historique.plantages.push({ releve, store, ...p });
+        }
+      }
+      const ordre = (a: { releve: Releve; store: string; jour: string }, b: { releve: Releve; store: string; jour: string }) =>
+        parMoment(a, b) || a.store.localeCompare(b.store) || a.jour.localeCompare(b.jour);
+      historique.jours.sort(ordre);
+      historique.plantages.sort(ordre);
+      return historique;
+    },
+    async dernierJourDeStore(store) {
+      const jours = chronologie().flatMap(({ contenu }) => (contenu.stores?.[store]?.jours ?? []).map((j) => j.jour));
+      return jours.length ? jours.sort().at(-1)! : null;
     },
   };
 }

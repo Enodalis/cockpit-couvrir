@@ -12,6 +12,12 @@ import { calculerSante } from "./sante";
 /** Ce qu'une source apporte au relevé, une fois ses lignes calculées. */
 export type PartieDuReleve = Omit<ContenuDuReleve, "etats">;
 
+/**
+ * Une erreur dont le message est une phrase fixe, écrite par un service, que la commande peut répéter telle quelle.
+ * Tout autre message (celui d'un pilote, d'un fichier) peut nommer un chemin, une adresse ou un jeton : il ne sort pas.
+ */
+export class ErreurAffichable extends Error {}
+
 /** Une source du relevé : `relever` est absent quand elle n'est pas branchée (aucun accès configuré). */
 export type SourceDuReleve = { nom: NomDeSource; relever: ((faitLe: string) => Promise<PartieDuReleve>) | null };
 
@@ -74,7 +80,10 @@ export function creerServiceReleve({ depot, sources, maintenant }: DependancesDu
         etat: i.etat,
         message: i.etat === "en_echec" ? i.message : null,
       }));
-      await depot.enregistrer(faitLe, Object.assign({ etats }, ...issues.map((i) => i.partie)));
+      // Les stores se réunissent : chacun apporte les siens, sans effacer ceux d'un autre (lots 7 et 8).
+      const stores = Object.assign({}, ...issues.map((i) => (i.partie as PartieDuReleve).stores ?? {}));
+      const contenu: ContenuDuReleve = Object.assign({ etats }, ...issues.map((i) => i.partie));
+      await depot.enregistrer(faitLe, Object.keys(stores).length > 0 ? { ...contenu, stores } : contenu);
 
       return {
         faitLe,

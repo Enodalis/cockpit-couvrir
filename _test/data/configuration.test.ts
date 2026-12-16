@@ -21,6 +21,26 @@ describe("la configuration du cockpit", () => {
     expect(lireConfiguration({ COCKPIT_APP_DB_URL: "" }).appDbUrl).toBeNull();
     expect(lireConfiguration({ COCKPIT_APP_DB_URL: "   " }).appDbUrl).toBeNull();
     const adresse = "postgresql://role.exemple:secret@hote.invalid:5432/postgres";
-    expect(lireConfiguration({ COCKPIT_MODE: "personnel", COCKPIT_APP_DB_URL: adresse })).toEqual({ mode: "personnel", appDbUrl: adresse });
+    expect(lireConfiguration({ COCKPIT_MODE: "personnel", COCKPIT_APP_DB_URL: adresse })).toMatchObject({ mode: "personnel", appDbUrl: adresse });
+  });
+
+  it("lit l'accès à App Store Connect dans les quatre variables ASC_*, toutes présentes ou aucun accès (lot 7)", () => {
+    const env = {
+      ASC_ISSUER_ID: "emetteur-fictif-0000",
+      ASC_KEY_ID: "CLEFICTIVE",
+      ASC_PRIVATE_KEY_PATH: "/chemin/fictif/cle.p8",
+      ASC_APP_ID: "1000000000",
+    };
+    expect(lireConfiguration(env).appStore).toEqual({
+      issuerId: "emetteur-fictif-0000",
+      keyId: "CLEFICTIVE",
+      cheminCle: "/chemin/fictif/cle.p8",
+      appId: "1000000000",
+    });
+    expect(lireConfiguration({}).appStore).toBeNull();
+    for (const manquante of Object.keys(env)) {
+      expect(lireConfiguration({ ...env, [manquante]: "" }).appStore).toBeNull();
+      expect(lireConfiguration({ ...env, [manquante]: "  " }).appStore).toBeNull();
+    }
   });
 });

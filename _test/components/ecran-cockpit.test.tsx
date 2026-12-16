@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { EcranCockpit } from "@/components/ecran-cockpit";
 import type { VueAudience } from "@/services/audience";
 import type { VueEcran } from "@/services/etat-des-sources";
-import { VUE_ECRAN, VUE_MONETISATION, VUE_SANTE } from "../fixtures/vues";
+import { VUE_ECRAN, VUE_MONETISATION, VUE_SANTE, VUE_STORES } from "../fixtures/vues";
 
 afterEach(cleanup);
 
@@ -221,3 +221,48 @@ describe("« Relever maintenant » dans l'en-tête (lot 6)", () => {
     expect(screen.queryByRole("button", { name: "Relever maintenant" })).toBeNull();
   });
 });
+
+// Lot 7 : les stores dans l'écran, d'après docs/designs/lot-7.html.
+describe("l'écran et les stores (lot 7)", () => {
+  const ECRAN_A_JOUR: VueEcran = {
+    dernierReleve: "2026-12-16T06:00:00",
+    etat: { etat: "a_jour" },
+    sources: { app: { etat: "a_jour" }, app_store: { etat: "a_jour" }, google_play: { etat: "non_branchee" }, sauvegarde: { etat: "non_branchee" } },
+  };
+  const position = (mot: string) => texte().indexOf(mot);
+
+  it("place le groupe Stores entre Comptes et Inscriptions, et les plantages après les erreurs de l'app", () => {
+    render(<EcranCockpit audience={VUE} monetisation={null} sante={VUE_SANTE} stores={VUE_STORES} ecran={ECRAN_A_JOUR} />);
+    expect(position("Comptes")).toBeLessThan(position("Par store"));
+    expect(position("Par store")).toBeLessThan(position("Inscriptions"));
+    expect(position("Taux d’inscription · approché")).toBeGreaterThan(position("Inscriptions"));
+    expect(position("Inscriptions")).toBeLessThan(position("Notifications"));
+    expect(position("Erreurs de l’app")).toBeLessThan(position("Plantages iOS"));
+    expect(position("Plantages iOS")).toBeLessThan(position("Tâches planifiées"));
+    // Google Play non branché : sa place le dit, jamais un zéro.
+    expect(texte()).toContain("Google PlayNon branché · l’app n’est pas encore publique sur Google Play.");
+  });
+
+  it("dit l'App Store en échec dans l'état de l'écran", () => {
+    const ecran: VueEcran = {
+      ...ECRAN_A_JOUR,
+      etat: { etat: "source_en_echec", source: "app_store", depuis: "2026-12-16T06:00:00", valeurDu: "2026-12-15T06:00:00", autresAJour: true },
+      sources: { ...ECRAN_A_JOUR.sources, app_store: { etat: "en_echec", depuis: "2026-12-16T06:00:00", valeurDu: "2026-12-15T06:00:00" } },
+    };
+    render(<EcranCockpit audience={VUE} monetisation={null} sante={VUE_SANTE} stores={VUE_STORES} ecran={ecran} />);
+    expect(screen.getByRole("status").textContent?.replace(/[\u00a0\u202f]/g, " ")).toBe(
+      "L’App Store n’a pas répondu.Ses chiffres datent du 15 déc. à 06:00 ; les autres sources sont à jour.",
+    );
+  });
+
+  it("dit l'App Store jamais relevé, accordé au masculin", () => {
+    const ecran: VueEcran = {
+      ...ECRAN_A_JOUR,
+      etat: { etat: "source_en_echec", source: "app_store", depuis: "2026-12-16T06:00:00", valeurDu: null, autresAJour: true },
+      sources: { ...ECRAN_A_JOUR.sources, app_store: { etat: "pas_encore_relevee", depuis: "2026-12-16T06:00:00" } },
+    };
+    render(<EcranCockpit audience={VUE} monetisation={null} stores={VUE_STORES} ecran={ecran} />);
+    expect(screen.getByRole("status").textContent).toBe("L’App Store n’a pas répondu.Il n’a encore jamais été relevé.");
+  });
+});
+

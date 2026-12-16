@@ -52,7 +52,7 @@ function MarquesPresentes({ monetisation, note }: { monetisation: VueMonetisatio
 
 /** La carte des lieux, dans sa carte du design system ; les communes aussi en texte pour le lecteur d'écran. */
 function OuSontLesUtilisateurs({ lieux, note }: { lieux: VueMonetisation["lieux"]; note?: ReactNode }) {
-  const points = lieux.points.map((p) => ({ nom: p.nom, lieux: p.lieux, ...placer(p.latitude, p.longitude) }));
+  const points = lieux.points.map((p) => ({ codeInsee: p.codeInsee, nom: p.nom, lieux: p.lieux, ...placer(p.latitude, p.longitude) }));
   return (
     <figure className="rounded-xl bg-nuit-carte p-4">
       <figcaption>

@@ -38,9 +38,13 @@ export type StatutDePassage = "starting" | "running" | "sending" | "connecting" 
  * passages des travaux (`cron.job_run_details`) et les réceptions de la météo (`meteo_receptions`), au bout de 30.
  */
 export type LignesSante = {
-  erreurs: { recuLe: string; versionApp: string; plateforme: PlateformeDErreur; origine: OrigineDErreur }[];
-  /** Les travaux planifiés (`cron.job`) : leur nom, leur expression cron et leur commande. */
-  taches: { nom: string; planification: string; commande: string }[];
+  /** `versionApp` : `<version>+<environnement>`, vide si l'app ne l'a pas renseignée. */
+  erreurs: { recuLe: string; versionApp: string | null; plateforme: PlateformeDErreur; origine: OrigineDErreur }[];
+  /**
+   * Les travaux planifiés (`cron.job`) : leur nom, leur expression cron, et s'ils appellent une fonction du serveur
+   * (calculé par la base : la commande elle-même n'est jamais rapatriée).
+   */
+  taches: { nom: string; planification: string; appelleUneFonction: boolean }[];
   passages: { nom: string; statut: StatutDePassage; debutLe: string }[];
   receptionsMeteo: { origine: "planifiee" | "a_la_demande"; statut: StatutDeReception; demandeeLe: string }[];
   /** La taille de la base (`pg_database_size`), en octets. */
@@ -54,7 +58,8 @@ export type LignesApp = {
     id: string;
     userId: string;
     modeDeVie: "pre" | "box";
-    coupe: "pas_de_tonte" | "partielle" | "integrale";
+    /** Vide si l'app ne l'a pas renseignée : un tel cheval n'est jamais compté tondu. */
+    coupe: "pas_de_tonte" | "partielle" | "integrale" | null;
   }[];
   jetons: { userId: string; actives: boolean }[];
   envois: { id: string; userId: string; groupe: string; reel: boolean; passeLe: string }[];
