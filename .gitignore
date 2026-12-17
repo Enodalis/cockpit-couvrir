@@ -10,6 +10,11 @@ next-env.d.ts
 # Secrets : seul le modèle sans valeurs est versionné
 .env*
 !.env.example
+# Clés et certificats (clé .p8 d'Apple, compte de service Google, certificat de Supabase) : toujours hors du dépôt
+*.p8
+*service-account*.json
+*.pem
+*.crt
 
 # Bases locales : jamais versionnées
 *.db

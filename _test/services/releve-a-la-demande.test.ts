@@ -60,15 +60,15 @@ describe("Relever maintenant", () => {
     expect(relever).not.toHaveBeenCalled();
   });
 
-  it("une seconde demande pendant un relevé attend celui-ci au lieu d'en lancer un autre", async () => {
+  it("une seconde demande pendant un relevé reçoit « déjà en cours » au lieu d'en lancer un autre", async () => {
     let terminer: (r: ResultatDuReleve) => void = () => {};
     const relever = vi.fn(() => new Promise<ResultatDuReleve>((r) => (terminer = r)));
     const aLaDemande = creerReleveALaDemande({ releve: service(relever), demonstration: false, minuteur: sansDelai });
     const premiere = aLaDemande.relever();
-    const seconde = aLaDemande.relever();
+    expect(await aLaDemande.relever()).toEqual({ issue: "en_cours" });
     await vi.waitFor(() => expect(relever).toHaveBeenCalledTimes(1));
     terminer(resultat("relevée"));
-    expect(await premiere).toEqual(await seconde);
+    expect(await premiere).toEqual({ issue: "releve", faitLe: "2026-12-16T14:32:00" });
     expect(relever).toHaveBeenCalledTimes(1);
 
     // Une fois le relevé fini, une nouvelle demande en relance un.
@@ -91,19 +91,28 @@ describe("Relever maintenant", () => {
     expect(releve).toHaveBeenCalledTimes(2);
   });
 
-  it("abandonne un relevé qui dépasse le délai global, dit « impossible » et libère le verrou", async () => {
+  it("passé le délai global, répond « en cours » à l'écran mais garde le verrou jusqu'à la vraie fin du relevé", async () => {
     const m = minuteurManuel();
-    const relever = vi.fn(() => new Promise<ResultatDuReleve>(() => {}));
+    let terminer: (r: ResultatDuReleve) => void = () => {};
+    const relever = vi.fn(() => new Promise<ResultatDuReleve>((r) => (terminer = r)));
     const aLaDemande = creerReleveALaDemande({ releve: service(relever), demonstration: false, minuteur: m.minuteur });
     const premiere = aLaDemande.relever();
     await vi.waitFor(() => expect(relever).toHaveBeenCalledTimes(1));
     expect(m.demandes).toEqual([DELAI_DU_RELEVE_MS]);
     m.sonner();
-    expect(await premiere).toEqual({ issue: "impossible" });
+    expect(await premiere).toEqual({ issue: "en_cours" });
 
-    // Le verrou est libéré : une nouvelle demande relance un relevé.
-    void aLaDemande.relever();
+    // Le relevé tourne toujours : une nouvelle demande n'en lance pas un second.
+    expect(await aLaDemande.relever()).toEqual({ issue: "en_cours" });
+    expect(relever).toHaveBeenCalledTimes(1);
+
+    // À sa vraie fin, le verrou est libéré.
+    terminer(resultat("relevée"));
+    await new Promise((r) => setTimeout(r, 0));
+    const suivante = aLaDemande.relever();
     await vi.waitFor(() => expect(relever).toHaveBeenCalledTimes(2));
+    terminer(resultat("relevée"));
+    expect(await suivante).toEqual({ issue: "releve", faitLe: "2026-12-16T14:32:00" });
   });
 
   it("arrête son minuteur quand le relevé finit à temps", async () => {

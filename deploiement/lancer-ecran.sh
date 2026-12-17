@@ -4,11 +4,16 @@
 # la plage du tailnet (100.64.0.0/10), puis lance Next.js sur cette adresse seule : jamais sur toutes les adresses,
 # jamais sur une adresse publique. L'adresse n'est écrite nulle part : elle se lit à chaque démarrage.
 #
-# Usage : lancer-ecran.sh <port>   (dans le dossier du code)
+# L'écran ne répond qu'aux hôtes admis (revue de sécurité, rebinding DNS) : le lanceur les lui donne dans
+# COCKPIT_HOTES_ADMIS, l'adresse tailnet et son port, puis chaque nom de HOTES_ADMIS (deploiement.conf, des noms
+# séparés par des virgules, par exemple le nom MagicDNS du VPS) avec le même port. src/proxy.ts refuse les autres.
+#
+# Usage : lancer-ecran.sh <port> [<noms admis, séparés par des virgules>]   (dans le dossier du code)
 # Les variables COCKPIT_TAILSCALE, COCKPIT_NEXT et COCKPIT_ATTENTE ne servent qu'aux tests.
 set -euo pipefail
 
 PORT="${1:-}"
+NOMS="${2:-}"
 TAILSCALE="${COCKPIT_TAILSCALE:-tailscale}"
 NEXT="${COCKPIT_NEXT:-node_modules/.bin/next}"
 ATTENTE="${COCKPIT_ATTENTE:-60}"
@@ -37,4 +42,15 @@ for ((i = 0; i < ATTENTE; i++)); do
 done
 
 dans_le_tailnet "$adresse" || refuser "adresse tailnet introuvable ou hors de 100.64.0.0/10 (« $adresse »)"
+
+hotes="$adresse:$PORT"
+if [ -n "$NOMS" ]; then
+  IFS=, read -r -a noms <<<"$NOMS"
+  [[ $NOMS != *, && ${#noms[@]} -gt 0 ]] || refuser "HOTES_ADMIS mal formé (« $NOMS »)"
+  for nom in "${noms[@]}"; do
+    [[ $nom =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?$ ]] || refuser "nom admis invalide (« $nom »)"
+    hotes="$hotes,$nom:$PORT"
+  done
+fi
+export COCKPIT_HOTES_ADMIS="$hotes"
 exec "$NEXT" start -H "$adresse" -p "$PORT"

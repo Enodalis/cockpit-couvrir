@@ -2,6 +2,7 @@
 // vue dit la date du dernier fichier écrit sur le NAS, même quand le dernier tirage n'a rien écrit (le reçu ne nomme
 // alors aucun fichier : la date vient d'un relevé précédent).
 import { describe, expect, it } from "vitest";
+import { ErreurAffichable } from "@/lib/erreurs";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
 import type { RecuDeSauvegarde, SourceSauvegarde } from "@/data/sources/sauvegarde";
@@ -32,7 +33,7 @@ describe("la source de la sauvegarde dans le relevé", () => {
     const app: SourceApp = { nom: "app", lire: async () => lignesVides() };
     const absent: SourceSauvegarde = {
       lire: async () => {
-        throw new Error("Le reçu de la sauvegarde est absent.");
+        throw new ErreurAffichable("Le reçu de la sauvegarde est absent.");
       },
     };
     const resultat = await creerServiceReleve({

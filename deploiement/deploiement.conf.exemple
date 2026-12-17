@@ -22,3 +22,6 @@ UTILISATEUR_SAUVEGARDE=
 # le Node du système, que d'autres applications du VPS peuvent employer dans une autre version (README.md, « Node 24
 # et pnpm ») ; par exemple /opt/cockpit-couvrir/node.
 NODE_DOSSIER=
+# Les noms, en plus de l'adresse tailnet, par lesquels l'écran est ouvert (par exemple le nom MagicDNS du VPS), séparés
+# par des virgules, sans port : l'écran ne répond à aucun autre nom (rebinding DNS). Vide : l'adresse tailnet seule.
+HOTES_ADMIS=

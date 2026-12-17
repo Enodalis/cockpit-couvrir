@@ -3,6 +3,7 @@
 //    des comptes faits à la main, chiffre par chiffre, et seul « égal » ou « différent » sort, jamais une valeur ;
 //  - critère 1 : chaque essai du rôle est conforme quand son issue est celle attendue.
 import { describe, expect, it } from "vitest";
+import { ErreurAffichable } from "@/lib/erreurs";
 import type { ComptesALaMain } from "@/data/controle-des-comptes";
 import type { IssueDEssai } from "@/data/controle-du-role";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
@@ -212,7 +213,7 @@ describe("la vérification de l'App Store", () => {
   });
 
   it("dit l'échec de la lecture avec son message", async () => {
-    const panne = inspection(ACTIVE, async () => Promise.reject(new Error("App Store Connect a répondu 401.")));
+    const panne = inspection(ACTIVE, async () => Promise.reject(new ErreurAffichable("App Store Connect a répondu 401.")));
     expect(await service(panne).verifierAppStore()).toEqual({ etat: "en_echec", message: "App Store Connect a répondu 401." });
   });
 });
@@ -277,5 +278,24 @@ describe("la vérification de Google Play", () => {
       androidVitals: { ok: true, jours: 0, du: null, au: null },
       conforme: false,
     });
+  });
+});
+
+describe("les vérifications, revue de sécurité", () => {
+  it("disent l'état de TLS vers la base de l'app que container.ts leur donne, ou rien sans accès", () => {
+    const sans = creerServiceVerification({ depot: creerDepotEnMemoire(), controleDesComptes: null, controleDuRole: null });
+    expect(sans.tls).toBeNull();
+    const avec = creerServiceVerification({ depot: creerDepotEnMemoire(), controleDesComptes: null, controleDuRole: null, tls: "chiffre_non_verifie" });
+    expect(avec.tls).toBe("chiffre_non_verifie");
+  });
+
+  it("ne répètent d'un échec de l'App Store que la phrase fixe d'une erreur connue", async () => {
+    const appStore = {
+      nom: "app_store",
+      lire: async () => Promise.reject(new Error("brut /chemin/AuthKey_FICTIVE.p8")),
+      inspecter: async () => Promise.reject(new Error("brut /chemin/AuthKey_FICTIVE.p8")),
+    } as unknown as InspectionAppStore;
+    const v = await creerServiceVerification({ depot: creerDepotEnMemoire(), controleDesComptes: null, controleDuRole: null, appStore }).verifierAppStore();
+    expect(v).toEqual({ etat: "en_echec", message: "Erreur imprévue." });
   });
 });

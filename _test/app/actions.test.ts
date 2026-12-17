@@ -30,7 +30,7 @@ describe("l'action « Relever maintenant »", () => {
   });
 
   it("ne rafraîchit rien quand rien n'a été écrit (relevé impossible, ou refusé en démonstration)", async () => {
-    for (const issue of [{ issue: "impossible" }, { issue: "refuse" }] as IssueDuReleve[]) {
+    for (const issue of [{ issue: "impossible" }, { issue: "refuse" }, { issue: "en_cours" }] as IssueDuReleve[]) {
       relever.mockResolvedValueOnce(issue);
       expect(await releverMaintenant()).toEqual(issue);
     }

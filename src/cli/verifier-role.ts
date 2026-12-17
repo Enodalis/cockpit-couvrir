@@ -3,10 +3,14 @@
 // « acceptée » et le code de la base. Lit .env.local.
 
 import { getServiceVerification } from "@/services/container";
-import { texteVerificationRole } from "./verification";
+import { texteVerificationRole, texteTls } from "./verification";
 
 getServiceVerification()
-  .then((s) => s.verifierRole())
+  .then(async (s) => {
+    // L'état de TLS d'abord, en mots : il dit aussi pourquoi une connexion échoue.
+    process.stdout.write(texteTls(s.tls));
+    return s.verifierRole();
+  })
   .then((v) => {
     const { texte, code } = texteVerificationRole(v);
     process.stdout.write(texte);

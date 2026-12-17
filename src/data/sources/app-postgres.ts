@@ -9,6 +9,7 @@
 // le tableau des mentions est rapatrié. Les comptes, eux, sont tous lus : les inscriptions par jour en lisent 90.
 
 import type { LignesApp, MentionDuConseil, SourceApp } from "@/data/sources/app";
+import { ErreurAffichable } from "@/lib/erreurs";
 import type { Connexion, Requeteur } from "./connexion-postgres";
 
 // Les valeurs vides (NULL). Une colonne obligatoire qui arrive vide fait échouer la lecture : l'erreur nomme la requête
@@ -289,6 +290,9 @@ export async function lireLignesApp(requeteur: Requeteur, maintenant: string): P
   };
 }
 
+/** Les codes d'un échec de TLS (Node) : certificat non reconnu, nom d'hôte absent du certificat, poignée de main refusée. */
+const TLS = /CERT|SIGNATURE|ISSUER|ALTNAME|^ERR_TLS_|^ERR_SSL_|SELF_SIGNED/;
+
 /** Les codes d'erreur réseau du client : la base n'a pas pu être jointe. */
 const INJOIGNABLE = /^(E[A-Z]+|CONNECT_TIMEOUT|CONNECTION_.*)$/;
 
@@ -297,12 +301,16 @@ const INJOIGNABLE = /^(E[A-Z]+|CONNECT_TIMEOUT|CONNECTION_.*)$/;
  * texte du pilote (il peut nommer l'hôte, le rôle ou une valeur).
  */
 export function messageDEchec(erreur: unknown): string {
+  // Déjà une phrase du cockpit (adresse sans TLS, certificat racine illisible) : gardée telle quelle.
+  if (erreur instanceof ErreurAffichable) return erreur.message;
   if (erreur instanceof ValeurVide) {
     return `La base de l’app a rendu une valeur vide (requête ${erreur.requete}, colonne ${erreur.colonne}).`;
   }
   const code = estObjet(erreur) && typeof erreur.code === "string" ? erreur.code : null;
   const requete = estObjet(erreur) && typeof erreur.requete === "string" && erreur.requete in REQUETES ? erreur.requete : null;
   const precisions = [code, requete ? `requête ${requete}` : null].filter(Boolean).join(", ");
+  if (code === "SSL_NOT_SUPPORTED") return `La base de l’app n’accepte pas TLS (${code}) : la connexion en clair est refusée.`;
+  if (code && TLS.test(code)) return `La base de l’app a refusé la connexion TLS (${code}).`;
   if (code === "28P01" || code === "28000") return `La base de l’app a refusé la connexion (${code}).`;
   if (code && (INJOIGNABLE.test(code) || code.startsWith("08"))) return `La base de l’app est injoignable (${code}).`;
   if (code === "42501") return `La base de l’app a refusé une lecture (${precisions}).`;
@@ -330,7 +338,7 @@ export function creerSourceAppPostgres({
         c = connexion();
         return await c.transaction("lecture", (requeteur) => lireLignesApp(requeteur, maintenant()));
       } catch (erreur) {
-        throw new Error(messageDEchec(erreur));
+        throw new ErreurAffichable(messageDEchec(erreur));
       } finally {
         await c?.fermer().catch(() => {});
       }

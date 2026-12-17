@@ -14,6 +14,17 @@ import type {
 
 type Reponse = { texte: string; code: number };
 
+/** L'état de TLS vers la base de l'app, en mots (revue de sécurité) ; rien sans accès. */
+export function texteTls(tls: "verifie" | "chiffre_non_verifie" | "refuse" | null): string {
+  if (tls === null) return "";
+  const etat = {
+    verifie: "vérifié (certificat racine et nom d’hôte).",
+    chiffre_non_verifie: "chiffré, certificat non vérifié : posez COCKPIT_APP_DB_CA.",
+    refuse: "refusé, l’adresse demande une connexion en clair (sslmode).",
+  }[tls];
+  return `TLS vers la base de l’app : ${etat}\n`;
+}
+
 const NON_BRANCHEE = "La base de l’app n’est pas branchée : COCKPIT_MODE=personnel et COCKPIT_APP_DB_URL sont attendus.\n";
 
 /** pnpm verifier:releve : le dernier relevé comparé à des comptes faits à la main (critère 2). */

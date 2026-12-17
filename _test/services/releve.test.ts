@@ -1,9 +1,17 @@
 // Couche service : l'orchestration du relevé. Chaque source est relevée à part ; ce qu'elle rend est calculé puis
 // écrit dans un relevé daté, avec l'état de chaque source.
 import { describe, expect, it } from "vitest";
+import { ErreurAffichable } from "@/lib/erreurs";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
-import { type SourceDuReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "@/services/releve";
+import {
+  DELAI_PAR_SOURCE_MS,
+  type SourceDuReleve,
+  creerServiceReleve,
+  sourceDeLApp,
+  sourceNonBranchee,
+} from "@/services/releve";
+import type { Minuteur } from "@/services/releve-a-la-demande";
 import type { SourceAppStore } from "@/data/sources/app-store";
 import { sourceDeLAppStore } from "@/services/stores";
 import { MAINTENANT, cheval, compte, couverture, erreur, lignesVides } from "../fixtures/lignes-app";
@@ -19,7 +27,7 @@ const sourceFactice: SourceApp = {
   }),
 };
 
-const sourceEnPanne: SourceApp = { nom: "app", lire: async () => Promise.reject(new Error("délai dépassé")) };
+const sourceEnPanne: SourceApp = { nom: "app", lire: async () => Promise.reject(new ErreurAffichable("délai dépassé")) };
 
 describe("le relevé", () => {
   it("écrit un relevé daté avec l'audience, la monétisation et la santé calculées", async () => {
@@ -88,13 +96,13 @@ describe("le relevé", () => {
 
   it("borne le message d'échec à 200 caractères", async () => {
     const depot = creerDepotEnMemoire();
-    const bavarde: SourceApp = { nom: "app", lire: async () => Promise.reject(new Error("x".repeat(500))) };
+    const bavarde: SourceApp = { nom: "app", lire: async () => Promise.reject(new ErreurAffichable("x".repeat(500))) };
     const reponse = await creerServiceReleve({ depot, sources: [sourceDeLApp(bavarde)], maintenant: () => MAINTENANT }).relever();
     expect(reponse.sources[0]).toEqual({ nom: "app", etat: "en échec", message: "x".repeat(200) });
   });
   it("étant donné l'App Store en échec, relève la base de l'app et enregistre l'échec de l'App Store (lot 7)", async () => {
     const depot = creerDepotEnMemoire();
-    const appStoreEnPanne: SourceAppStore = { nom: "app_store", lire: async () => Promise.reject(new Error("App Store Connect a répondu 503.")) };
+    const appStoreEnPanne: SourceAppStore = { nom: "app_store", lire: async () => Promise.reject(new ErreurAffichable("App Store Connect a répondu 503.")) };
     const reponse = await creerServiceReleve({
       depot,
       sources: [sourceDeLApp(sourceFactice), sourceDeLAppStore(appStoreEnPanne, depot), sourceNonBranchee("google_play")],
@@ -119,5 +127,44 @@ describe("le relevé", () => {
       ["app_store", 3],
       ["google_play", 2],
     ]);
+  });
+});
+
+describe("le relevé, garde-fous (revue de sécurité)", () => {
+  it("ne garde que la phrase fixe d'une erreur connue ; toute autre erreur devient « Erreur imprévue. »", async () => {
+    const depot = creerDepotEnMemoire();
+    const brute: SourceApp = {
+      nom: "app",
+      lire: async () => Promise.reject(new Error("connect ECONNREFUSED postgres://cockpit_lecture:secret@hote.invalid:6543")),
+    };
+    const reponse = await creerServiceReleve({ depot, sources: [sourceDeLApp(brute)], maintenant: () => MAINTENANT }).relever();
+    expect(reponse.sources).toEqual([{ nom: "app", etat: "en échec", message: "Erreur imprévue." }]);
+    expect((await depot.etats())[0].message).toBe("Erreur imprévue.");
+    const nonErreur: SourceDuReleve = { nom: "sauvegarde", relever: async () => Promise.reject("texte brut /chemin/secret") };
+    const r2 = await creerServiceReleve({ depot, sources: [nonErreur], maintenant: () => MAINTENANT }).relever();
+    expect(r2.sources).toEqual([{ nom: "sauvegarde", etat: "en échec", message: "Erreur imprévue." }]);
+  });
+
+  it("met en échec une source qui dépasse son délai, et écrit les autres", async () => {
+    expect(DELAI_PAR_SOURCE_MS).toBe(5 * 60_000);
+    const demandes: number[] = [];
+    let arrets = 0;
+    const sonneries: (() => void)[] = [];
+    const minuteur: Minuteur = (ms) => {
+      demandes.push(ms);
+      return { echeance: new Promise<void>((r) => sonneries.push(r)), arreter: () => void arrets++ };
+    };
+    const lente: SourceDuReleve = { nom: "app_store", relever: () => new Promise(() => {}) };
+    const depot = creerDepotEnMemoire();
+    const releve = creerServiceReleve({ depot, sources: [sourceDeLApp(sourceFactice), lente], maintenant: () => MAINTENANT, minuteur }).relever();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(demandes).toEqual([DELAI_PAR_SOURCE_MS, DELAI_PAR_SOURCE_MS]);
+    for (const sonner of sonneries) sonner();
+    expect((await releve).sources).toEqual([
+      { nom: "app", etat: "relevée" },
+      { nom: "app_store", etat: "en échec", message: "La source n’a pas répondu en 5 minutes : relevé fait sans elle." },
+    ]);
+    expect((await depot.dernier())?.audience.utilisateurs).toBe(2);
+    expect(arrets).toBe(2);
   });
 });

@@ -17,6 +17,10 @@
 // fait copier, « gs://… » et chemin compris). Il en manque une : Google Play n'est pas branché. Le fichier du compte de
 // service n'est lu qu'au relevé, par la source.
 
+// Revue de sécurité : le chemin du certificat racine de Supabase (COCKPIT_APP_DB_CA), qui rend TLS vérifié vers la base
+// de l'app ; et les hôtes que l'écran admet dans l'en-tête Host en version personnelle (COCKPIT_HOTES_ADMIS, posée par
+// deploiement/lancer-ecran.sh : l'adresse tailnet et son port, et les noms de HOTES_ADMIS), séparés par des virgules.
+
 import { normaliserBucket } from "./sources/google-play-export";
 
 export type ModeDuCockpit = "demonstration" | "personnel";
@@ -30,6 +34,10 @@ export type AccesGooglePlay = { cheminCompte: string; paquet: string; bucket: st
 export type Configuration = {
   mode: ModeDuCockpit;
   appDbUrl: string | null;
+  /** Le chemin du certificat racine de la base de l'app : TLS vérifié. Absent : TLS chiffré, non vérifié. */
+  appDbCa: string | null;
+  /** Les hôtes (nom ou adresse, et port, en minuscules) que l'écran admet en version personnelle. */
+  hotesAdmis: string[];
   appStore: AccesAppStore | null;
   googlePlay: AccesGooglePlay | null;
   /** Lot 9 : la copie du reçu de la sauvegarde, sur le VPS. */
@@ -62,6 +70,11 @@ export function lireConfiguration(env: Record<string, string | undefined> = proc
   return {
     mode: env.COCKPIT_MODE === "personnel" ? "personnel" : "demonstration",
     appDbUrl,
+    appDbCa: valeur(env.COCKPIT_APP_DB_CA),
+    hotesAdmis: (env.COCKPIT_HOTES_ADMIS ?? "")
+      .split(",")
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean),
     appStore: lireAccesAppStore(env),
     googlePlay: lireAccesGooglePlay(env),
     recuSauvegarde: valeur(env.COCKPIT_RECU_SAUVEGARDE),

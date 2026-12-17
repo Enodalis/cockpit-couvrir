@@ -107,6 +107,14 @@ avant la création de son compte. La démonstration tourne sur Vercel avec une b
 adresse distante (`libsql://`, `https://`, `wss://`) avec `@libsql/client/web`, sans module natif, et un fichier avec
 le client natif, chargé à la demande.
 
+**Garde-fous de sécurité** (deuxième revue) : TLS toujours vers la base de l'app (`connexion-postgres.ts` : vérifié avec
+le certificat racine de `COCKPIT_APP_DB_CA`, chiffré sans lui, jamais en clair) ; chaque appel réseau a son délai
+(30 s), chaque liste 50 pages au plus, chaque téléchargement une taille bornée (`src/data/reseau.ts`) ; chaque source
+du relevé a son délai (5 min) ; seul le message d'une `ErreurAffichable` (`src/lib/erreurs.ts`, phrase fixe) est gardé,
+toute autre erreur devient « Erreur imprévue. » ; en version personnelle, `src/proxy.ts` refuse (421) un en-tête Host
+hors de `COCKPIT_HOTES_ADMIS` (`src/services/hotes.ts`) ; « Relever maintenant » garde son verrou jusqu'à la vraie fin
+du relevé.
+
 **La version personnelle sur le VPS** (lot 9) : `deploiement/` (unités systemd en modèles, `installer.sh`,
 `mettre-a-jour.sh`, `README.md` pas à pas, aucune valeur réelle : `_test/deploiement/` le vérifie, fins de ligne LF par
 `.gitattributes`). L'écran (`next start`) n'écoute que sur l'adresse tailnet du VPS, lue au démarrage par

@@ -1,9 +1,12 @@
 // Couche service : « Relever maintenant » (lot 6). Le bouton relance le relevé complet, le même que `pnpm releve`.
-// Un seul relevé à la fois dans le processus : une seconde demande attend celui en cours. La démonstration, base fixe,
+// Un seul relevé à la fois dans le processus : le verrou est tenu jusqu'à la vraie fin du relevé, et une seconde demande
+// reçoit « en cours » (revue de sécurité : le délai de l'écran ne libère plus le verrou). La démonstration, base fixe,
 // refuse : même appelée sans le bouton, l'action ne relève jamais. L'issue dit à l'écran ce qui s'est passé, sans
 // message technique.
 
-import type { ServiceReleve } from "./releve";
+import type { Minuteur, ServiceReleve } from "./releve";
+
+export type { Minuteur };
 
 export type IssueDuReleve =
   /** Le relevé a tourné et la base de l'app a répondu. */
@@ -13,19 +16,15 @@ export type IssueDuReleve =
   /** Le relevé n'a pas pu tourner : rien n'a été écrit. */
   | { issue: "impossible" }
   /** La démonstration ne se relève pas. */
-  | { issue: "refuse" };
+  | { issue: "refuse" }
+  /** Un relevé est déjà en cours, ou dure plus que le délai de l'écran : il continue, rien n'est encore écrit. */
+  | { issue: "en_cours" };
 
 export type ServiceReleveALaDemande = { relever(): Promise<IssueDuReleve> };
 
 /**
- * Un minuteur : `echeance` se résout au bout de `ms` millisecondes, `arreter` l'annule. Injecté par container.ts (un
- * vrai minuteur) ; les tests le tiennent à la main.
- */
-export type Minuteur = (ms: number) => { echeance: Promise<void>; arreter(): void };
-
-/**
- * Le délai global d'un relevé à la demande : au-delà, l'écran dit « impossible » et le verrou est libéré, même si le
- * relevé ne s'est pas arrêté (chaque requête a aussi son délai, posé par la base).
+ * Le délai de l'écran : au-delà, l'écran dit « en cours » ; le relevé continue et garde le verrou jusqu'à sa fin
+ * (chaque source a son propre délai, et chaque requête le sien, posé par la base).
  */
 export const DELAI_DU_RELEVE_MS = 120_000;
 
@@ -51,11 +50,11 @@ export function creerReleveALaDemande({
     }
   }
 
-  /** Le relevé, borné par le délai global : le premier des deux qui finit donne l'issue. */
-  async function releverUneFois(): Promise<IssueDuReleve> {
+  /** La réponse à l'écran : l'issue du relevé, ou « en cours » passé le délai de l'écran. */
+  async function repondre(releve: Promise<IssueDuReleve>): Promise<IssueDuReleve> {
     const delai = minuteur(DELAI_DU_RELEVE_MS);
     try {
-      return await Promise.race([releverSansDelai(), delai.echeance.then((): IssueDuReleve => ({ issue: "impossible" }))]);
+      return await Promise.race([releve, delai.echeance.then((): IssueDuReleve => ({ issue: "en_cours" }))]);
     } finally {
       delai.arreter();
     }
@@ -64,10 +63,13 @@ export function creerReleveALaDemande({
   return {
     relever() {
       if (demonstration) return Promise.resolve({ issue: "refuse" });
-      enCours ??= releverUneFois().finally(() => {
+      if (enCours) return Promise.resolve({ issue: "en_cours" });
+      // Le verrou suit le relevé lui-même, jamais le délai de l'écran.
+      const releve = releverSansDelai().finally(() => {
         enCours = null;
       });
-      return enCours;
+      enCours = releve;
+      return repondre(releve);
     },
   };
 }

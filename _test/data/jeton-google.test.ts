@@ -2,6 +2,7 @@
 // jeton OAuth. Les tests n'appellent jamais Google : un fetch factice, et une clé générée dans le test, jamais une vraie.
 import { createVerify, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { ErreurAffichable } from "@/lib/erreurs";
 import { ErreurGoogle, PORTEES_GOOGLE_PLAY, appelGoogle, obtenirJeton, signerAssertion } from "@/data/jeton-google";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -102,5 +103,20 @@ describe("un appel à une API de Google", () => {
       throw new TypeError(`fetch failed: ${BUCKET}`);
     }) as typeof fetch;
     await expect(appelGoogle(f, "https://storage.googleapis.com/x", "jeton-fictif")).rejects.toMatchObject({ cas: "reseau" });
+  });
+});
+
+describe("le délai d'un appel à Google (revue de sécurité)", () => {
+  it("dit un appel trop long par une phrase fixe, distincte d'une panne du réseau", async () => {
+    const f = (async () => {
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    }) as unknown as typeof fetch;
+    const e = await appelGoogle(f, "https://storage.googleapis.com/storage/v1/b/x/o", "jeton-fictif").catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ErreurGoogle);
+    expect(e).toMatchObject({ cas: "delai", message: "Google ne répond pas dans le délai." });
+  });
+
+  it("est une erreur affichable : le relevé garde sa phrase", () => {
+    expect(new ErreurGoogle("reseau")).toBeInstanceOf(ErreurAffichable);
   });
 });

@@ -9,6 +9,7 @@
 
 import { decoderTexte, lireCsv } from "./csv";
 import { ErreurGoogle, appelGoogle } from "../jeton-google";
+import { DepassementDeTaille, PAGES_MAX, TAILLE_MAX_D_UN_TELECHARGEMENT, lireBorne } from "../reseau";
 
 /** Un jour de l'export : ses installations, les visiteurs de la fiche et ceux d'entre eux qui ont installé l'app. */
 export type JourDeLExport = { jour: string; installations: number; vuesFiche: number; installationsDepuisFiche: number };
@@ -46,13 +47,18 @@ export function moisALire(aujourdhui: string, jours = 90): string[] {
   return mois;
 }
 
-type Acces = { bucket: string; jeton: string; fetch: typeof fetch };
+type Acces = { bucket: string; jeton: string; fetch: typeof fetch; tailleMax: number };
+
+/** Une liste qui ne finit pas : la lecture s'arrête (revue de sécurité). */
+export const tropDePages = () => new ErreurGoogle("forme_inattendue", undefined, `Plus de ${PAGES_MAX} pages : lecture arrêtée.`);
 
 /** Les noms des objets qui commencent par `prefixe`, toutes pages suivies. */
 async function lister({ bucket, jeton, fetch: f }: Acces, prefixe: string): Promise<string[]> {
   const noms: string[] = [];
   let page: string | undefined;
+  let pages = 0;
   do {
+    if (++pages > PAGES_MAX) throw tropDePages();
     const url = new URL(`${STORAGE}/${encodeURIComponent(bucket)}/o`);
     url.searchParams.set("prefix", prefixe);
     url.searchParams.set("fields", "items(name),nextPageToken");
@@ -66,12 +72,20 @@ async function lister({ bucket, jeton, fetch: f }: Acces, prefixe: string): Prom
 
 /** Les rangées d'un fichier, chacune en cellules nommées par les colonnes demandées. */
 async function telecharger(
-  { bucket, jeton, fetch: f }: Acces,
+  { bucket, jeton, fetch: f, tailleMax }: Acces,
   nom: string,
   colonnes: readonly string[],
 ): Promise<Record<string, string>[]> {
   const url = `${STORAGE}/${encodeURIComponent(bucket)}/o/${encodeURIComponent(nom)}?alt=media`;
-  const octets = new Uint8Array(await (await appelGoogle(f, url, jeton)).arrayBuffer());
+  let octets: Uint8Array;
+  try {
+    octets = new Uint8Array(await lireBorne(await appelGoogle(f, url, jeton), tailleMax));
+  } catch (erreur) {
+    if (erreur instanceof DepassementDeTaille) {
+      throw new ErreurGoogle("forme_inattendue", undefined, "Un fichier de la Play Console dépasse la taille admise.");
+    }
+    throw erreur;
+  }
   const [entete = [], ...rangees] = lireCsv(decoderTexte(octets));
   const normal = (c: string) => c.trim().toLowerCase();
   const indices = colonnes.map((colonne) => {
@@ -103,6 +117,7 @@ export async function lireExport({
   mois,
   jeton,
   fetch: f,
+  tailleMax = TAILLE_MAX_D_UN_TELECHARGEMENT,
 }: {
   bucket: string;
   paquet: string;
@@ -110,8 +125,10 @@ export async function lireExport({
   mois: readonly string[];
   jeton: () => Promise<string>;
   fetch: typeof fetch;
+  /** La plus grande taille d'un fichier mensuel, en octets. */
+  tailleMax?: number;
 }): Promise<LectureDeLExport> {
-  const acces: Acces = { bucket, jeton: await jeton(), fetch: f };
+  const acces: Acces = { bucket, jeton: await jeton(), fetch: f, tailleMax };
   const fichiersDe = async ({ dossier, suffixe }: (typeof RAPPORTS)[keyof typeof RAPPORTS]) => {
     const voulus = new Set(mois.map((m) => `${dossier}${paquet}_${m}${suffixe}`));
     return (await lister(acces, `${dossier}${paquet}_`)).filter((nom) => voulus.has(nom)).sort();

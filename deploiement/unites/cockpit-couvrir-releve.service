@@ -1,11 +1,15 @@
 # Modèle : installer.sh remplace chaque valeur entre arobases par celle de /etc/cockpit-couvrir/deploiement.conf.
-# Le relevé quotidien, lancé par cockpit-couvrir-releve.timer. Avant lui, en root et sans l'arrêter s'il échoue, la
-# copie du reçu de la sauvegarde est rafraîchie ; après lui, s'il a tourné, la base est copiée pour l'archive.
+# Le relevé quotidien, lancé par cockpit-couvrir-releve.timer. Avant lui, la copie du reçu de la sauvegarde est
+# rafraîchie par sa propre unité (Wants, After : sans arrêter le relevé si elle échoue ; le relevé ne lance rien en
+# root) ; après lui, s'il a tourné, la base est copiée pour l'archive. 15 minutes au plus : chaque source a aussi son
+# délai (5 minutes), et chaque appel réseau le sien (30 s).
+#
+# Durcissement (revue de sécurité) : comme l'écran ; seules les données et le dossier du compte sont en écriture.
 
 [Unit]
 Description=Cockpit Couvrir or not : le relevé quotidien
-Wants=network-online.target
-After=network-online.target
+Wants=network-online.target cockpit-couvrir-recu.service
+After=network-online.target cockpit-couvrir-recu.service
 
 [Service]
 Type=oneshot
@@ -18,13 +22,30 @@ Environment=NODE_ENV=production
 Environment=TZ=Europe/Paris
 Environment=COCKPIT_MODE=personnel
 Environment=COCKPIT_DB_URL=file:@DONNEES@/cockpit.db
-Environment=COCKPIT_RECU_SAUVEGARDE=@DONNEES@/recu-sauvegarde.txt
+Environment=COCKPIT_RECU_SAUVEGARDE=@RECU_COPIE@/recu-sauvegarde.txt
 Environment=COCKPIT_COPIE_DB=@DONNEES@/cockpit-copie.db
-ExecStartPre=-+@BIBLIO@/copier-recu.sh @RECU_SOURCE@ @UTILISATEUR_SAUVEGARDE@ @DONNEES@/recu-sauvegarde.txt @UTILISATEUR@
 ExecStart=@PNPM@ --silent releve
 ExecStartPost=@PNPM@ --silent base:copier
+TimeoutStartSec=15min
 UMask=0027
 NoNewPrivileges=yes
 PrivateTmp=yes
-ProtectSystem=full
+ProtectSystem=strict
+ReadWritePaths=@DONNEES@ @MAISON@
 ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

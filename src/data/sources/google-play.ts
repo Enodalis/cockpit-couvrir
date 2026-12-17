@@ -9,6 +9,7 @@
 import { type CompteDeService, chargerCompteDeService } from "../compte-de-service-google";
 import type { AccesGooglePlay } from "../configuration";
 import { ErreurGoogle, PORTEES_GOOGLE_PLAY, obtenirJeton } from "../jeton-google";
+import { DELAI_D_UN_APPEL_MS, avecDelai } from "../reseau";
 import { type JourDeLExport, type LectureDeLExport, lireExport, moisALire } from "./google-play-export";
 import { type JourAndroidVitals, lireAndroidVitals } from "./google-play-vitals";
 
@@ -58,16 +59,20 @@ async function etape<T extends object>(lecture: () => Promise<T>): Promise<Etape
 
 export function creerGooglePlay({
   acces,
-  fetch: f = fetch,
+  fetch: sansDelai = fetch,
   maintenant = Date.now,
   chargerCompte = () => chargerCompteDeService(acces.cheminCompte),
+  delaiMs = DELAI_D_UN_APPEL_MS,
 }: {
   acces: AccesGooglePlay;
   fetch?: typeof fetch;
+  /** Le délai de chaque appel à Google (le jeton, le bucket, Android vitals), en millisecondes. */
+  delaiMs?: number;
   /** Le moment présent, en millisecondes : il date l'assertion du jeton. */
   maintenant?: () => number;
   chargerCompte?: () => Promise<CompteDeService>;
 }): InspectionGooglePlay {
+  const f = avecDelai(sansDelai, delaiMs);
   const compte = async () => {
     try {
       return await chargerCompte();
