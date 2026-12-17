@@ -265,4 +265,24 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
     expect(await depot.dernierJourDeStore("app_store")).toBeNull();
     expect(await depot.historiqueStores("2026-01-01")).toEqual({ jours: [], plantages: [] });
   });
+
+  it("garde le reçu de la sauvegarde lu à chaque relevé, dans l'ordre des relevés (lot 9)", async () => {
+    const depot = await creer();
+    expect(await depot.sauvegardes()).toEqual([]);
+    await depot.enregistrer("2026-12-17T06:00:00", {
+      sauvegarde: { recuLe: "2026-12-17T07:01:04", fichierLe: null },
+    });
+    await depot.enregistrer("2026-12-15T06:00:00", { sante: santeEnregistree() });
+    await depot.enregistrer("2026-12-16T06:00:00", {
+      sauvegarde: { recuLe: "2026-12-16T07:02:31", fichierLe: "2026-12-16T07:00:12" },
+    });
+    expect(await depot.sauvegardes()).toEqual([
+      {
+        releve: { id: 3, faitLe: "2026-12-16T06:00:00" },
+        recuLe: "2026-12-16T07:02:31",
+        fichierLe: "2026-12-16T07:00:12",
+      },
+      { releve: { id: 1, faitLe: "2026-12-17T06:00:00" }, recuLe: "2026-12-17T07:01:04", fichierLe: null },
+    ]);
+  });
 });

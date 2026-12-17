@@ -266,3 +266,25 @@ describe("l'écran et les stores (lot 7)", () => {
   });
 });
 
+describe("la sauvegarde sur l'écran (lot 9)", () => {
+  it("passe la date de la dernière sauvegarde au bloc Santé technique", () => {
+    const ecran: VueEcran = { ...VUE_ECRAN, sources: { ...VUE_ECRAN.sources, app: { etat: "a_jour" }, sauvegarde: { etat: "a_jour" } } };
+    render(
+      <EcranCockpit
+        audience={VUE}
+        monetisation={null}
+        sante={VUE_SANTE}
+        ecran={ecran}
+        sauvegarde={{
+          derniere: "2026-12-15T07:00:12",
+          dernierRecu: "2026-12-15T07:02:00",
+          premierRecu: "2026-12-01T07:01:00",
+          tirageVide: false,
+        }}
+      />,
+    );
+    expect((document.body.textContent ?? "").replace(/[\u00a0\u202f]/g, " ")).toContain(
+      "Dernière sauvegarde sur le NAS15 déc.à 07:00",
+    );
+  });
+});

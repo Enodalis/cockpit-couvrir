@@ -5,6 +5,9 @@
 // Lot 6 : l'adresse de la base de l'app (le pooler de Supabase, rôle `cockpit_lecture`) se lit dans
 // COCKPIT_APP_DB_URL, sans valeur par défaut. Absente, la source de l'app n'est pas branchée.
 //
+// Lot 9 : sur le VPS, le chemin de la copie du reçu de la sauvegarde (COCKPIT_RECU_SAUVEGARDE) et celui de la copie de
+// la base faite après chaque relevé (COCKPIT_COPIE_DB), sans valeur par défaut. Les unités systemd les posent.
+//
 // Lot 7 : l'accès à App Store Connect se lit dans quatre variables, toutes nécessaires (ASC_ISSUER_ID, ASC_KEY_ID,
 // ASC_PRIVATE_KEY_PATH, ASC_APP_ID). Il en manque une : l'App Store n'est pas branché. Le fichier de la clé (.p8) n'est
 // lu qu'au moment de signer, par le lecteur.
@@ -14,7 +17,15 @@ export type ModeDuCockpit = "demonstration" | "personnel";
 /** L'accès à App Store Connect : la clé d'équipe (émetteur, identifiant, chemin du fichier .p8) et l'app. */
 export type AccesAppStore = { issuerId: string; keyId: string; cheminCle: string; appId: string };
 
-export type Configuration = { mode: ModeDuCockpit; appDbUrl: string | null; appStore: AccesAppStore | null };
+export type Configuration = {
+  mode: ModeDuCockpit;
+  appDbUrl: string | null;
+  appStore: AccesAppStore | null;
+  /** Lot 9 : la copie du reçu de la sauvegarde, sur le VPS. */
+  recuSauvegarde: string | null;
+  /** Lot 9 : la copie de la base faite après chaque relevé, sur le VPS. */
+  copieDb: string | null;
+};
 
 /** Une variable renseignée, ou rien. */
 const valeur = (texte: string | undefined) => (texte?.trim() ? texte.trim() : null);
@@ -33,5 +44,7 @@ export function lireConfiguration(env: Record<string, string | undefined> = proc
     mode: env.COCKPIT_MODE === "personnel" ? "personnel" : "demonstration",
     appDbUrl,
     appStore: lireAccesAppStore(env),
+    recuSauvegarde: valeur(env.COCKPIT_RECU_SAUVEGARDE),
+    copieDb: valeur(env.COCKPIT_COPIE_DB),
   };
 }

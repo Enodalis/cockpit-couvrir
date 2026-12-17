@@ -31,6 +31,9 @@ export type {
   StoreEnregistre,
   StoresEnregistres,
 } from "./depot-stores";
+import { type SauvegardeEnregistree, instructionsDeSauvegarde, lireSauvegardes } from "./depot-sauvegarde";
+
+export type { SauvegardeEnregistree } from "./depot-sauvegarde";
 
 export type {
   ErreursDuJour,
@@ -104,6 +107,8 @@ export type ContenuDuReleve = {
   sante?: SanteEnregistree;
   /** Les comptes créés par jour, sur les 90 jours qui finissent le jour du relevé (lot 11). */
   inscriptions?: InscriptionsDuJour[];
+  /** Le reçu de la sauvegarde, quand le relevé a pu le lire (lot 9). */
+  sauvegarde?: SauvegardeEnregistree;
   /** Les jours publiés par les stores, recopiés à chaque relevé (lot 7). */
   stores?: StoresEnregistres;
 };
@@ -160,6 +165,8 @@ export interface DepotReleves {
   historiqueSante(
     depuisJour: string,
   ): Promise<{ erreurs: AvecReleve<ErreursDuJour>[]; receptions: AvecReleve<ReceptionsDuJour>[] }>;
+  /** Le reçu de la sauvegarde lu à chaque relevé qui l'a lu, dans l'ordre des relevés (lot 9). */
+  sauvegardes(): Promise<AvecReleve<SauvegardeEnregistree>[]>;
   /** Les jours des stores et leurs plantages recopiés à partir de `depuisJour`, avec le relevé qui les a recopiés (lot 7). */
   historiqueStores(depuisJour: string): Promise<HistoriqueStores>;
   /** Le dernier jour publié qu'un relevé a recopié de ce store, ou null (lot 7). */
@@ -198,7 +205,7 @@ const NON_RENSEIGNEE = "non_renseignee";
 export function creerDepotLibsql(base: Client): DepotReleves {
   return {
     async enregistrer(faitLe, contenu) {
-      const { audience, monetisation: m, sante, inscriptions, stores } = contenu;
+      const { audience, monetisation: m, sante, inscriptions, stores, sauvegarde } = contenu;
       // Une seule transaction : un relevé n'existe jamais sans ce qu'il a calculé. Dans la transaction, le relevé
       // qui vient d'être inséré est le plus récent.
       const ID = "(SELECT MAX(id) FROM releves)";
@@ -261,6 +268,7 @@ export function creerDepotLibsql(base: Client): DepotReleves {
                 args: [i.jour, i.nombre],
               }))
             : []),
+          ...(sauvegarde ? instructionsDeSauvegarde(ID, sauvegarde) : []),
         ],
         "write",
       );
@@ -316,6 +324,7 @@ export function creerDepotLibsql(base: Client): DepotReleves {
     etats: () => lireEtats(base),
     derniereSante: () => lireDerniereSante(base),
     historiqueSante: (depuisJour) => lireHistoriqueSante(base, depuisJour),
+    sauvegardes: () => lireSauvegardes(base),
     historiqueStores: (depuisJour) => lireHistoriqueStores(base, depuisJour),
     dernierJourDeStore: (store) => lireDernierJourDeStore(base, store),
 
@@ -501,6 +510,11 @@ export function creerDepotEnMemoire(): DepotReleves {
     async dernierJourDeStore(store) {
       const jours = chronologie().flatMap(({ contenu }) => (contenu.stores?.[store]?.jours ?? []).map((j) => j.jour));
       return jours.length ? jours.sort().at(-1)! : null;
+    },
+    async sauvegardes() {
+      return chronologie().flatMap(({ releve, contenu: { sauvegarde } }) =>
+        sauvegarde ? [{ releve: { ...releve }, ...sauvegarde }] : [],
+      );
     },
   };
 }

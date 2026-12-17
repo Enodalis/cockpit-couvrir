@@ -11,6 +11,7 @@ import type { SourceAppStore } from "@/data/sources/app-store";
 import { creerAppStoreConnect } from "@/data/sources/app-store-connect";
 import { creerSourceAppPostgres } from "@/data/sources/app-postgres";
 import { connexionPostgres } from "@/data/sources/connexion-postgres";
+import { creerSourceSauvegardeFichier } from "@/data/sources/sauvegarde";
 import { maintenantAParis, minuteur } from "@/lib/horloge";
 import { type ServiceAudience, creerServiceAudience } from "./audience";
 import { type ServiceEvolution, creerServiceEvolution } from "./evolution";
@@ -18,11 +19,12 @@ import { type ServiceHistoriqueFictif, creerServiceHistoriqueFictif } from "./hi
 import { type ServiceDemandeDeRapports, creerServiceDemandeDeRapports } from "./demande-de-rapports";
 import { type ServiceMonetisation, creerServiceMonetisation } from "./monetisation";
 import { type ServiceEcran, creerServiceEcran } from "./etat-des-sources";
-import { reglagesDuMode, sourceDuMode } from "./mode";
+import { reglagesDuMode, sourceDuMode, sourceReelleDuMode } from "./mode";
 import { type ServiceReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
 import { type ServiceReleveALaDemande, creerReleveALaDemande } from "./releve-a-la-demande";
 import { type ServiceSante, creerServiceSante } from "./sante";
 import { type ServiceStores, creerServiceStores, sourceDeLAppStore } from "./stores";
+import { type ServiceSauvegarde, creerServiceSauvegarde, sourceDeLaSauvegarde } from "./sauvegarde";
 import { type ServiceVerification, creerServiceVerification } from "./verification";
 
 /** La graine du jeu fictif : la même graine rend toujours le même jeu. */
@@ -71,7 +73,8 @@ const appStoreFictif = () => creerSourceAppStoreFictive({ graine: GRAINE_DU_JEU_
 /**
  * Le service du relevé. La démonstration ne lit que le jeu fictif ; la version personnelle lit la vraie base de l'app
  * (lot 6) et App Store Connect (lot 7), ou les dit non branchées sans leurs variables. Google Play se branche au lot 8 ;
- * la sauvegarde ne se lit que sur le VPS, au lot 9.
+ * la sauvegarde ne se lit que sur le VPS (lot 9), dans la copie du reçu (COCKPIT_RECU_SAUVEGARDE) ; en
+ * démonstration, ou sans ce chemin, elle n'est pas branchée.
  */
 export async function getServiceReleve(): Promise<ServiceReleve> {
   const connexion = connexionALApp();
@@ -85,13 +88,18 @@ export async function getServiceReleve(): Promise<ServiceReleve> {
     fictive: appStoreFictif,
     ...(acces ? { reelle: () => creerAppStoreConnect({ acces }) } : {}),
   });
+  const { recuSauvegarde } = lireConfiguration();
+  const sauvegarde = sourceReelleDuMode(
+    mode(),
+    recuSauvegarde ? () => creerSourceSauvegardeFichier({ chemin: recuSauvegarde }) : undefined,
+  );
   return creerServiceReleve({
     depot,
     sources: [
       app ? sourceDeLApp(app) : sourceNonBranchee("app"),
       appStore ? sourceDeLAppStore(appStore, depot) : sourceNonBranchee("app_store"),
       sourceNonBranchee("google_play"),
-      sourceNonBranchee("sauvegarde"),
+      sauvegarde ? sourceDeLaSauvegarde(sauvegarde) : sourceNonBranchee("sauvegarde"),
     ],
     maintenant: maintenantAParis,
   });
@@ -159,6 +167,22 @@ export async function getServiceEcran(): Promise<ServiceEcran> {
   });
 }
 
+/** Le service que lit l'écran : la date de la dernière sauvegarde sur le NAS (lot 9). */
+export async function getServiceSauvegarde(): Promise<ServiceSauvegarde> {
+  return creerServiceSauvegarde((await ouvrir()).releves);
+}
+
+/**
+ * La copie de la base après le relevé (pnpm base:copier, lot 9) : dans COCKPIT_COPIE_DB, que l'archive hebdomadaire du
+ * VPS emporte. Rien sans ce chemin.
+ */
+export async function copierLaBase(): Promise<{ vers: string } | null> {
+  const { copieDb } = lireConfiguration();
+  if (!copieDb) return null;
+  await (await ouvrir()).copier(copieDb);
+  return { vers: copieDb };
+}
+
 /** Le service que lit l'écran : l'audience du dernier relevé. */
 export async function getServiceAudience(): Promise<ServiceAudience> {
   return creerServiceAudience((await ouvrir()).releves);
@@ -176,7 +200,8 @@ export async function getServiceEvolution(): Promise<ServiceEvolution> {
 
 /**
  * Le service de l'historique fictif (pnpm releve:historique) : 90 jours de relevés tirés du jeu fictif, dans une base
- * vide. Branché sur le jeu fictif seulement : il n'a pas de sens sur les vraies sources.
+ * vide. Branché sur le jeu fictif seulement : il n'a pas de sens sur les vraies sources, et la version personnelle le
+ * refuse (lot 9).
  */
 export async function getServiceHistoriqueFictif(): Promise<ServiceHistoriqueFictif> {
   return creerServiceHistoriqueFictif({
@@ -185,5 +210,6 @@ export async function getServiceHistoriqueFictif(): Promise<ServiceHistoriqueFic
     appStore: appStoreFictif(),
     maintenant: maintenantAParis,
     jours: JOURS_D_HISTORIQUE_FICTIF,
+    personnel: mode() === "personnel",
   });
 }

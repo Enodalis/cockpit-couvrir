@@ -1,0 +1,11 @@
+recu_le=2026-12-16T06:02:31Z
+fichier=couvrir-20261216T060012Z.sql.gz.age
+taille=314159
+sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+nb_fichiers=14
+plus_vieux_fichier=couvrir-20261203T060011Z.sql.gz.age
+nb_instantanes=7
+plus_vieil_instantane=GMT+01-2026.12.09-08.00.01
+plus_recent_instantane=GMT+01-2026.12.15-08.00.02
+plus_vieux_dans_instantane=couvrir-20261126T060010Z.sql.gz.age
+normales=couvrir-normales-20261201T120005Z.sql.gz.age

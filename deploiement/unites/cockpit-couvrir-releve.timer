@@ -1,0 +1,13 @@
+# Le relevé chaque jour à 06:00, heure de Paris, quel que soit le fuseau du VPS. Persistent=true : un relevé manqué
+# (VPS éteint à 06:00) est rattrapé au démarrage suivant.
+
+[Unit]
+Description=Cockpit Couvrir or not : le relevé quotidien à 06:00, heure de Paris
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 Europe/Paris
+Persistent=true
+Unit=cockpit-couvrir-releve.service
+
+[Install]
+WantedBy=timers.target

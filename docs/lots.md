@@ -156,7 +156,22 @@ d'inscription compte les deux.
 Prérequis : le VPS et le S21 FE dans le réseau privé Tailscale. Le cockpit tourne sur le VPS, n'écoute que sur ce
 réseau, et le relevé y tourne chaque jour sans moi.
 
-- [ ] Étant donné le cockpit sur le VPS, quand je l'ouvre depuis volcano et depuis le S21 FE, alors il s'affiche ; depuis une adresse publique, il est injoignable.
+Pas d'écran nouveau : la carte « Dernière sauvegarde sur le NAS », dessinée au lot 5, prend ses états branchés (la date
+du dernier fichier écrit sur le NAS, « Aucune », un tirage qui n'a rien écrit, la note d'une source en échec, « Pas
+encore relevé »), tous tirés du composant `Chiffre`. Le déploiement est dans `deploiement/` (unités systemd, scripts
+d'installation et de mise à jour, `README.md` pas à pas, aucune valeur réelle) : l'écran n'écoute que sur l'adresse
+tailnet du VPS, le relevé tourne à 06:00 heure de Paris (`Persistent=true`), la base vit hors du code et sa copie
+cohérente part dans l'archive hebdomadaire du VPS. La date de la dernière sauvegarde se lit dans le reçu que la chaîne
+de sauvegarde laisse sur le VPS après chaque tirage du NAS, copié pour le cockpit sans toucher la chaîne.
+
+Les trois critères se prouvent sur le VPS, par la propriétaire, avec les commandes de `deploiement/README.md`
+(« Les preuves des critères du lot 9 ») : ils restent à cocher après l'installation et deux jours de relevés. Les
+tests (`_test/deploiement/`, `_test/data/sources/sauvegarde.test.ts`, `_test/services/sauvegarde.test.ts`,
+`_test/components/carte-sauvegarde.test.tsx`) prouvent ce qui se prouve hors du VPS : le lanceur refuse toute adresse
+hors du tailnet, le timer est à 06:00 Europe/Paris et rattrape un relevé manqué, l'écran et le relevé démarrent au boot,
+et la lecture du reçu.
+
+- [ ] Étant donné le cockpit sur le VPS, quand je l'ouvre depuis mon PC et depuis le S21 FE, alors il s'affiche ; depuis une adresse publique, il est injoignable.
 - [ ] Étant donné deux jours sans action de ma part, quand j'ouvre l'écran, alors il montre deux nouveaux relevés.
 - [ ] Étant donné un redémarrage du VPS, quand il revient, alors le cockpit et le relevé quotidien reprennent seuls.
 

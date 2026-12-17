@@ -14,7 +14,7 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1 à 6, 10 et 11 livrés ; lot 7 (l'App Store) en revue. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
+État : socle, lots 1 à 7, 10 et 11 livrés ; lot 9 (la version personnelle sur le VPS) en revue. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
 fixe dans `container.ts`) ; en version personnelle, la vraie base de l'app (lot 6, ci-dessous). Il calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
@@ -27,8 +27,7 @@ Recharts ne dessine rien sous jsdom. L'évolution (lot 4) : un sélecteur de pé
 de la période) règle le tracé et la variation de chaque carte `Chiffre`, jamais sa valeur ; `src/services/evolution.ts`
 garde un point par jour (son dernier relevé, jour à l'heure de Paris : `src/lib/horloge.ts`), l'historique commence au
 tout premier relevé. `pnpm releve:historique` écrit 90 jours de relevés tirés du jeu fictif dans une base vide. La santé technique (lot 5) :
-le relevé isole ses sources (`src/services/releve.ts` : la base de l'app, et la sauvegarde, non branchée jusqu'au lot
-9) et écrit l'état de chacune à chaque relevé (`etats_sources`), même quand l'une échoue ; `src/services/sante.ts`
+le relevé isole ses sources (`src/services/releve.ts` : la base de l'app, et la sauvegarde, branchée au lot 9) et écrit l'état de chacune à chaque relevé (`etats_sources`), même quand l'une échoue ; `src/services/sante.ts`
 recopie chaque jour les erreurs de production des jours complets (J−14 à J−1, jour de Paris) et les réceptions de la
 météo (J−29 à J−1), résume les tâches planifiées sur 30 jours, et rend 30 jours d'erreurs pris chacun dans le dernier
 relevé qui l'a recopié ; `src/services/etat-des-sources.ts` dit l'état de chaque source et celui de l'écran (un seul
@@ -58,7 +57,7 @@ touchent jamais la vraie base : réponses écrites à la main, ou PGlite en mém
 et 2 se vérifient sur la vraie base par `pnpm verifier:role` et `pnpm verifier:releve` (`src/data/controle-du-role.ts`,
 `src/data/controle-des-comptes.ts`, `src/services/verification.ts`), qui n'écrivent jamais une valeur lue.
 
-**Les stores** (lot 7, en revue ; Google Play au lot 8) : `src/data/sources/app-store-connect.ts` lit App Store Connect
+**Les stores** (lot 7 ; Google Play au lot 8) : `src/data/sources/app-store-connect.ts` lit App Store Connect
 (jeton ES256 signé par la clé d'équipe `.p8`, les quatre variables `ASC_*`, version personnelle seulement ; la demande de
 rapports continue se fait une fois par `pnpm appstore:demander`) et rend les lignes des trois rapports d'analyse
 Standard (découverte, téléchargements, plantages), la dernière instance d'un jour l'emportant. `src/services/stores.ts`
@@ -84,6 +83,18 @@ avant la création de son compte. La démonstration tourne sur Vercel avec une b
 adresse distante (`libsql://`, `https://`, `wss://`) avec `@libsql/client/web`, sans module natif, et un fichier avec
 le client natif, chargé à la demande.
 
+**La version personnelle sur le VPS** (lot 9) : `deploiement/` (unités systemd en modèles, `installer.sh`,
+`mettre-a-jour.sh`, `README.md` pas à pas, aucune valeur réelle : `_test/deploiement/` le vérifie, fins de ligne LF par
+`.gitattributes`). L'écran (`next start`) n'écoute que sur l'adresse tailnet du VPS, lue au démarrage par
+`lancer-ecran.sh`, qui refuse toute adresse hors de `100.64.0.0/10` ; le relevé tourne par un timer à 06:00, heure de
+Paris (`Persistent=true`), puis `pnpm base:copier` écrit une copie cohérente de la base (`VACUUM INTO`,
+`COCKPIT_COPIE_DB`). La sauvegarde : la chaîne de sauvegarde de l'app laisse sur le VPS un reçu en `clé=valeur` après
+chaque tirage du NAS ; une unité `.path` en fait une copie lisible (lue sous l'utilisateur de la sauvegarde,
+`copier-recu.sh`), que `src/data/sources/sauvegarde.ts` lit (`COCKPIT_RECU_SAUVEGARDE`, version personnelle seulement :
+`sourceReelleDuMode`). Le relevé garde le reçu (`sauvegarde`, migration du lot 9, SQL dans `src/data/depot-sauvegarde.ts`) ;
+`src/services/sauvegarde.ts` donne la date du dernier fichier écrit sur le NAS, même quand le dernier tirage n'a rien
+écrit, et `carte-sauvegarde.tsx` l'affiche. `pnpm releve:historique` est refusé en version personnelle.
+
 ## Commandes
 
 ```bash
@@ -100,6 +111,7 @@ pnpm verifier:role                    # lot 6, sur la vraie base : les essais du
 pnpm verifier:releve                  # lot 6, sur la vraie base : le dernier relevé contre des comptes faits à la main
 pnpm appstore:demander                # lot 7, une fois : la demande de rapports continue d'App Store Connect (clé Admin)
 pnpm verifier:appstore                # lot 7 : l'état et la forme de la lecture d'App Store Connect, jamais une valeur
+pnpm --silent base:copier             # lot 9 : une copie cohérente de la base dans COCKPIT_COPIE_DB (après le relevé)
 ```
 
 `pnpm releve` lit `.env.local` s'il existe, ouvre la base de `COCKPIT_DB_URL` (par défaut `file:data/cockpit.db`),

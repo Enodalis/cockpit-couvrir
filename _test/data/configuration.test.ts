@@ -44,3 +44,16 @@ describe("la configuration du cockpit", () => {
     }
   });
 });
+
+describe("le reçu de la sauvegarde dans la configuration (lot 9)", () => {
+  it("lit le chemin de la copie du reçu dans COCKPIT_RECU_SAUVEGARDE, sans valeur par défaut", () => {
+    expect(lireConfiguration({}).recuSauvegarde).toBeNull();
+    expect(lireConfiguration({ COCKPIT_RECU_SAUVEGARDE: "  " }).recuSauvegarde).toBeNull();
+    expect(lireConfiguration({ COCKPIT_RECU_SAUVEGARDE: "/chemin/recu.txt" }).recuSauvegarde).toBe("/chemin/recu.txt");
+  });
+
+  it("lit le chemin de la copie de la base dans COCKPIT_COPIE_DB, sans valeur par défaut", () => {
+    expect(lireConfiguration({}).copieDb).toBeNull();
+    expect(lireConfiguration({ COCKPIT_COPIE_DB: "/chemin/cockpit-copie.db" }).copieDb).toBe("/chemin/cockpit-copie.db");
+  });
+});
