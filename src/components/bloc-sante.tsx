@@ -14,7 +14,7 @@ import {
   PLATEFORMES,
   couleur,
 } from "@/components/libelles";
-import { incidentDe, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
+import { type SansValeur, incidentDe, notesDe, sansValeurDeLApp } from "@/components/note-d-incident";
 import { TableauTaches } from "@/components/tableau-taches";
 import type { EtatsDesStores } from "@/components/tableau-stores";
 import type { EtatDeSourceVu } from "@/services/etat-des-sources";
@@ -24,7 +24,7 @@ import type { VueStores } from "@/services/stores";
 
 type Props = {
   sante: VueSante | null;
-  /** L'état de la base de l'app, d'où viennent les chiffres du bloc. */
+  /** L'état de la base de l'app, d'où viennent la plupart des chiffres du bloc. */
   app: EtatDeSourceVu | null;
   /** L'état de la sauvegarde : branchée au lot 9, sur le VPS. */
   sauvegarde: EtatDeSourceVu | null;
@@ -35,24 +35,31 @@ type Props = {
   etatsDesStores?: EtatsDesStores;
 };
 
-const TITRE = (
-  <h2 id="bloc-sante" className="mt-8 mb-3 font-heading text-lg font-semibold tracking-tight text-foin">
-    Santé technique
-  </h2>
-);
+/** Les cartes d'une source sans valeur : le mot de son état (« Pas encore relevé », « Non branché ») et sa note. */
+const carteSansValeur = ({ mot, note }: SansValeur) => {
+  const Carte = (libelle: string) => <Chiffre libelle={libelle} absent={mot} note={note} />;
+  return Carte;
+};
 
-/** Les cartes d'une source qui n'a encore jamais répondu : aucune valeur, la raison et la date en note. */
-function PasEncoreReleve({ depuis, sauvegarde }: { depuis: string; sauvegarde: ReactNode }) {
-  const carte = (libelle: string) => (
-    <Chiffre
-      libelle={libelle}
-      absent="Pas encore relevé"
-      note={notePasEncoreReleve(depuis)}
-    />
-  );
+/**
+ * Monitoring sans santé lue (lot 12 : chaque groupe suit sa propre source). Les groupes de la base de l'app disent son
+ * état quand elle n'a jamais répondu ou n'est pas branchée ; les plantages (les stores) et la carte de la sauvegarde
+ * (le reçu lu sur le VPS) s'affichent selon leur propre source.
+ */
+function SanteSansValeur({ sansValeur, plantages, sauvegarde }: { sansValeur: SansValeur | null; plantages: ReactNode; sauvegarde: ReactNode }) {
+  if (!sansValeur) {
+    return (
+      <div>
+        {plantages}
+        <GroupeDeChiffres titre="Base et sauvegarde" premier={!plantages}>
+          {sauvegarde}
+        </GroupeDeChiffres>
+      </div>
+    );
+  }
+  const carte = carteSansValeur(sansValeur);
   return (
-    <section aria-labelledby="bloc-sante">
-      {TITRE}
+    <div>
       <GroupeDeChiffres titre="Météo" premier>
         {carte("Réceptions en échec")}
         {carte("Dernier échec")}
@@ -61,6 +68,7 @@ function PasEncoreReleve({ depuis, sauvegarde }: { depuis: string; sauvegarde: R
         {carte("Erreurs remontées")}
         {carte("Erreurs hier")}
       </GroupeDeChiffres>
+      {plantages}
       <GroupeDeChiffres titre="Tâches planifiées">
         {carte("En échec")}
         {carte("Échecs")}
@@ -69,21 +77,23 @@ function PasEncoreReleve({ depuis, sauvegarde }: { depuis: string; sauvegarde: R
         {carte("Taille de la base")}
         {sauvegarde}
       </GroupeDeChiffres>
-    </section>
+    </div>
   );
 }
 
 /**
- * Le bloc Santé technique, d'après docs/designs/lot-5.html et lot-11.html : la météo d'abord, puis les erreurs de l'app
- * (comptées à part : ce sont deux sources), les tâches planifiées, la base et sa sauvegarde. Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la
- * date de ses valeurs.
+ * Le bloc Santé technique, d'après docs/designs/lot-5.html et lot-11.html ; le contenu de la section Monitoring depuis
+ * le lot 12, sans titre de bloc (celui de la section le remplace) : la météo d'abord, puis les erreurs de l'app (comptées
+ * à part : ce sont deux sources), les plantages (les stores, lot 7), les tâches planifiées, la base et sa sauvegarde.
+ * Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la date de ses valeurs ;
+ * chaque groupe suit sa propre source (lot 12).
  */
 export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null, stores = null, etatsDesStores = {} }: Props) {
   // La sauvegarde est une autre source : sa carte ne porte jamais l'incident de la base de l'app.
   const carteSauvegarde = <CarteSauvegarde etat={sauvegarde} vue={derniereSauvegarde} />;
-  if (!sante) {
-    return app?.etat === "pas_encore_relevee" ? <PasEncoreReleve depuis={app.depuis} sauvegarde={carteSauvegarde} /> : null;
-  }
+  // Les plantages viennent des stores : ils s'affichent sans la base de l'app.
+  const plantages = stores ? <GroupePlantages vue={stores} etats={etatsDesStores} /> : null;
+  if (!sante) return <SanteSansValeur sansValeur={sansValeurDeLApp(app)} plantages={plantages} sauvegarde={carteSauvegarde} />;
 
   const { carte: note, graphique: noteGraphique } = notesDe(incidentDe(app));
 
@@ -99,8 +109,7 @@ export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null, s
   const dernierEchec = meteo.dernierEchec ? dateEtHeure(meteo.dernierEchec.le) : null;
 
   return (
-    <section aria-labelledby="bloc-sante">
-      {TITRE}
+    <div>
 
       <GroupeDeChiffres titre="Météo" premier>
         <Chiffre
@@ -190,7 +199,7 @@ export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null, s
         />
       </div>
 
-      {stores ? <GroupePlantages vue={stores} etats={etatsDesStores} /> : null}
+      {plantages}
 
       <GroupeDeChiffres titre="Tâches planifiées">
         <Chiffre
@@ -219,6 +228,6 @@ export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null, s
         />
         {carteSauvegarde}
       </GroupeDeChiffres>
-    </section>
+    </div>
   );
 }

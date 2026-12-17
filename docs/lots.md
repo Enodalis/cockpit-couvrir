@@ -243,15 +243,20 @@ mesure environ 6 800 px sur PC et 11 500 px au téléphone. Le cockpit passe à 
 **Téléchargements** (`/telechargements` : les stores, puis les inscriptions), **Dans l'app** (`/app` : comptes,
 notifications, monétisation), **Monitoring** (`/monitoring` : la santé technique, plantages compris). `/` mène à la
 première ; `?periode=` se garde d'une section à l'autre. Sur PC, un menu latéral (shadcn `Sidebar`) ; sur le téléphone,
-la barre d'onglets du design system, en libellés. Chaque section garde l'en-tête (date du dernier relevé, mention de
+le même menu, dépliant, ouvert par un bouton de l'en-tête (décidé le 17/12/2026, à la place de la barre d'onglets). Chaque section garde l'en-tête (date du dernier relevé, mention de
 démonstration ou « Relever maintenant », état de l'écran) ; le sélecteur de période n'est que là où une évolution en
 dépend (pas sur Monitoring). Une section qu'une source en échec nourrit le dit dans le menu, en mots. Livré après le
 lot 7, avant le lot 8.
 
 Écrans à designer : le menu sur PC et sur le téléphone, ses états (section active, source en échec), d'après la
-variante validée de la maquette du lot 7 ; ses ajouts entrent dans `docs/design-system.md` dans ce lot.
+variante validée de la maquette du lot 7 ; ses ajouts entrent dans `docs/design-system.md` dans ce lot. Les états qui
+manquaient à cette maquette, et le menu dépliant du téléphone : `docs/designs/lot-12.html` (validée le 17/12/2026).
 
-- [ ] Étant donné le cockpit, quand j'ouvre `/telechargements`, `/app` ou `/monitoring`, alors je vois la section et son en-tête, et `/` mène à Téléchargements.
-- [ ] Étant donné l'App Store en échec, quand j'ouvre « Dans l'app », alors l'état de l'écran le dit en tête, et le menu dit « App Store en échec » sur Téléchargements et sur Monitoring.
-- [ ] Étant donné 7 jours choisis, quand je passe d'une section à l'autre, alors la période reste 7 jours.
-- [ ] Étant donné le téléphone (360 px), quand j'ouvre une section, alors la barre d'onglets reste en bas, sans défilement horizontal.
+Un défaut corrigé dans ce lot : en version personnelle sans la base de l'app, les groupes Stores, Plantages et la carte
+de la sauvegarde ne s'affichaient pas, les blocs attendant la base de l'app. Chaque groupe suit désormais sa propre source.
+
+- [x] Étant donné le cockpit, quand j'ouvre `/telechargements`, `/app` ou `/monitoring`, alors je vois la section et son en-tête, et `/` mène à Téléchargements.
+- [x] Étant donné l'App Store en échec, quand j'ouvre « Dans l'app », alors l'état de l'écran le dit en tête, et le menu dit « App Store en échec » sur Téléchargements et sur Monitoring.
+- [x] Étant donné 7 jours choisis, quand je passe d'une section à l'autre, alors la période reste 7 jours.
+- [x] Étant donné le téléphone (360 px), quand j'ouvre une section, alors le menu se déplie depuis l'en-tête et se replie ; sans défilement horizontal, ouvert comme fermé ; un incident d'une autre section se lit sur le bouton du menu.
+- [x] Étant donné la version personnelle sans la base de l'app, quand j'ouvre Téléchargements et Monitoring, alors les stores, les plantages et la carte de la sauvegarde s'affichent selon leur propre source, et les cartes de la base de l'app disent « Non branché » : chaque groupe suit sa propre source.

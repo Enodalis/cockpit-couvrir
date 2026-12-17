@@ -31,23 +31,28 @@ case "$(stat -c %A "$CONF")" in ?????w???? | ????????w?) arreter "$CONF ne doit 
 source "$CONF"
 
 # --- 1. la configuration et les outils ----------------------------------------------------------------------------
-for variable in DEPOT UTILISATEUR CODE DONNEES PORT RECU_SOURCE UTILISATEUR_SAUVEGARDE; do
+for variable in DEPOT UTILISATEUR CODE DONNEES PORT RECU_SOURCE UTILISATEUR_SAUVEGARDE NODE_DOSSIER; do
   [ -n "${!variable:-}" ] || arreter "$variable est vide dans $CONF."
   if printf '%s' "${!variable}" | grep -q '[[:space:]|@"\\]'; then arreter "$variable contient un caractère refusé."; fi
 done
 [[ $DEPOT =~ ^https:// ]] || arreter "DEPOT doit être l'adresse https du dépôt."
 [[ $UTILISATEUR =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] || arreter "UTILISATEUR n'est pas un nom de compte."
 [[ $PORT =~ ^[0-9]{4,5}$ ]] && ((PORT >= 1024 && PORT <= 65535)) || arreter "PORT doit être un port de 1024 à 65535."
-for chemin in "$CODE" "$DONNEES" "$RECU_SOURCE"; do
+for chemin in "$CODE" "$DONNEES" "$RECU_SOURCE" "$NODE_DOSSIER"; do
   [[ $chemin == /* ]] || arreter "$chemin n'est pas un chemin absolu."
 done
 case "$DONNEES/" in "$CODE"/*) arreter "DONNEES ne doit pas être dans CODE (git les toucherait)." ;; esac
 id "$UTILISATEUR_SAUVEGARDE" >/dev/null 2>&1 || arreter "l'utilisateur de la sauvegarde $UTILISATEUR_SAUVEGARDE n'existe pas."
 
-for outil in node pnpm git tailscale runuser systemctl; do
+for outil in git tailscale runuser systemctl; do
   command -v "$outil" >/dev/null || arreter "$outil est introuvable (README.md, « Avant l'installation »)."
 done
-PNPM=$(command -v pnpm)
+# Le Node du cockpit, à lui seul : jamais celui du système (README.md, « Node 24 et pnpm »).
+majeure=$("$NODE_DOSSIER/bin/node" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+((majeure >= 24)) || arreter "NODE_DOSSIER doit contenir Node 24 ou plus ($NODE_DOSSIER/bin/node)."
+PNPM="$NODE_DOSSIER/bin/pnpm"
+[ -x "$PNPM" ] || arreter "pnpm est introuvable dans $NODE_DOSSIER/bin (README.md, « Node 24 et pnpm »)."
+CHEMIN="$NODE_DOSSIER/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 tailscale ip -4 >/dev/null 2>&1 || arreter "le VPS n'a pas d'adresse tailnet (tailscale status)."
 
 # --- 2. le compte et les dossiers ---------------------------------------------------------------------------------
@@ -58,7 +63,7 @@ install -d -o "$UTILISATEUR" -g "$UTILISATEUR" -m 750 "$MAISON" "$DONNEES"
 [ -d "$CODE" ] || install -d -o "$UTILISATEUR" -g "$UTILISATEUR" -m 750 "$CODE"
 
 sous_le_cockpit() {
-  runuser -u "$UTILISATEUR" -- env HOME="$MAISON" NEXT_TELEMETRY_DISABLED=1 "$@"
+  runuser -u "$UTILISATEUR" -- env PATH="$CHEMIN" HOME="$MAISON" NEXT_TELEMETRY_DISABLED=1 "$@"
 }
 
 # --- 3. le code, ses dépendances et la build ----------------------------------------------------------------------
@@ -86,6 +91,7 @@ for modele in "$BIBLIO"/unites/*; do
     -e "s|@BIBLIO@|$BIBLIO|g" \
     -e "s|@MAISON@|$MAISON|g" \
     -e "s|@PNPM@|$PNPM|g" \
+    -e "s|@CHEMIN@|$CHEMIN|g" \
     "$modele" >"$UNITES/$(basename "$modele")"
   chmod 644 "$UNITES/$(basename "$modele")"
   if grep -n '@[A-Z_]*@' "$UNITES/$(basename "$modele")"; then

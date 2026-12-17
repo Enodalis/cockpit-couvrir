@@ -41,3 +41,17 @@ export function notesDe(incident: Incident | null | undefined) {
     graphique: <NoteDIncident {...incident} pluriel />,
   };
 }
+
+/** Une carte sans valeur : le mot de son état, à la place de la valeur, et sa note. */
+export type SansValeur = { mot: string; note: string };
+
+/**
+ * Les cartes de la base de l'app quand elle n'a aucune valeur (lot 12 : chaque groupe suit sa propre source) : « Pas
+ * encore relevé » quand elle n'a jamais répondu (lot 5), « Non branché » quand la version personnelle n'a pas son accès.
+ * Rien pour une source à jour ou en échec : ses dernières valeurs restent.
+ */
+export function sansValeurDeLApp(etat: EtatDeSourceVu | null | undefined): SansValeur | null {
+  if (etat?.etat === "pas_encore_relevee") return { mot: "Pas encore relevé", note: notePasEncoreReleve(etat.depuis) };
+  if (etat?.etat === "non_branchee") return { mot: "Non branché", note: "La base de l’app n’est pas reliée au relevé." };
+  return null;
+}
