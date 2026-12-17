@@ -55,10 +55,10 @@ if ! construire; then
 fi
 systemctl start cockpit-couvrir.service
 
-# L'écran répond-il sur l'adresse tailnet ? (30 s au plus)
+# L'écran répond-il sur l'adresse tailnet ? (30 s au plus). `/` redirige vers une section (lot 12) : on suit.
 adresse="http://$(tailscale ip -4 | head -n 1):$PORT/"
 for ((i = 0; i < 30; i++)); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "$adresse" || true)
+  code=$(curl -s -L -o /dev/null -w '%{http_code}' --max-time 4 "$adresse" || true)
   [ "$code" = 200 ] && break
   sleep 1
 done
