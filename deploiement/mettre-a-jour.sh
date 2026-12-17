@@ -25,9 +25,12 @@ arreter() {
 [ "$(stat -c %U "$CONF")" = root ] || arreter "$CONF doit appartenir à root."
 # shellcheck source=/dev/null
 source "$CONF"
+[ -n "${NODE_DOSSIER:-}" ] || arreter "NODE_DOSSIER est vide dans $CONF (README.md, « Node 24 et pnpm »)."
+# Le Node du cockpit, à lui seul : jamais celui du système.
+CHEMIN="$NODE_DOSSIER/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 sous_le_cockpit() {
-  runuser -u "$UTILISATEUR" -- env HOME="$MAISON" NEXT_TELEMETRY_DISABLED=1 "$@"
+  runuser -u "$UTILISATEUR" -- env PATH="$CHEMIN" HOME="$MAISON" NEXT_TELEMETRY_DISABLED=1 "$@"
 }
 construire() {
   sous_le_cockpit bash -c 'cd "$1" && pnpm install --frozen-lockfile && pnpm build' _ "$CODE"

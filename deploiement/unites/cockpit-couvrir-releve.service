@@ -13,6 +13,7 @@ User=@UTILISATEUR@
 Group=@UTILISATEUR@
 WorkingDirectory=@CODE@
 Environment=HOME=@MAISON@
+Environment=PATH=@CHEMIN@
 Environment=NODE_ENV=production
 Environment=TZ=Europe/Paris
 Environment=COCKPIT_MODE=personnel
