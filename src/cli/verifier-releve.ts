@@ -4,10 +4,14 @@
 // différer un compte. Lit .env.local.
 
 import { getServiceVerification } from "@/services/container";
-import { texteVerificationReleve } from "./verification";
+import { texteVerificationReleve, texteTls } from "./verification";
 
 getServiceVerification()
-  .then((s) => s.verifierReleve())
+  .then(async (s) => {
+    // L'état de TLS d'abord, en mots : il dit aussi pourquoi une connexion échoue.
+    process.stdout.write(texteTls(s.tls));
+    return s.verifierReleve();
+  })
   .then((v) => {
     const { texte, code } = texteVerificationReleve(v);
     process.stdout.write(texte);

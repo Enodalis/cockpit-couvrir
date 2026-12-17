@@ -12,7 +12,7 @@ import type { SourceAppStore } from "@/data/sources/app-store";
 import { creerAppStoreConnect } from "@/data/sources/app-store-connect";
 import { type SourceGooglePlay, creerGooglePlay } from "@/data/sources/google-play";
 import { creerSourceAppPostgres } from "@/data/sources/app-postgres";
-import { connexionPostgres } from "@/data/sources/connexion-postgres";
+import { connexionPostgres, etatTls } from "@/data/sources/connexion-postgres";
 import { creerSourceSauvegardeFichier } from "@/data/sources/sauvegarde";
 import { maintenantAParis, minuteur } from "@/lib/horloge";
 import { type ServiceAudience, creerServiceAudience } from "./audience";
@@ -28,6 +28,7 @@ import { type ServiceSante, creerServiceSante } from "./sante";
 import { type ServiceSections, creerServiceSections } from "./sections";
 import { type ServiceStores, creerServiceStores, sourceDeGooglePlay, sourceDeLAppStore } from "./stores";
 import { type ServiceSauvegarde, creerServiceSauvegarde, sourceDeLaSauvegarde } from "./sauvegarde";
+import { hoteAdmis } from "./hotes";
 import { type ServiceVerification, creerServiceVerification } from "./verification";
 
 /** La graine du jeu fictif : la même graine rend toujours le même jeu. */
@@ -54,10 +55,28 @@ const RELEVE_QUOTIDIEN = { heurePrevue: "06:00", margeMinutes: 60 };
 /** La limite de taille de la base de l'app dans l'offre gratuite de Supabase : 500 Mo, comptés en mébioctets. */
 const LIMITE_BASE_OFFRE_GRATUITE_OCTETS = 500 * 1024 * 1024;
 
-/** La connexion à la vraie base de l'app (COCKPIT_APP_DB_URL), seulement en version personnelle ; sinon rien. */
+/**
+ * La connexion à la vraie base de l'app (COCKPIT_APP_DB_URL), seulement en version personnelle ; sinon rien. TLS
+ * toujours : vérifié avec le certificat racine de COCKPIT_APP_DB_CA, chiffré sans lui.
+ */
 function connexionALApp() {
-  const { mode, appDbUrl } = lireConfiguration();
-  return mode === "personnel" && appDbUrl ? () => connexionPostgres(appDbUrl) : null;
+  const { mode, appDbUrl, appDbCa } = lireConfiguration();
+  return mode === "personnel" && appDbUrl ? () => connexionPostgres(appDbUrl, { cheminCa: appDbCa }) : null;
+}
+
+/** L'état de TLS vers la vraie base de l'app, pour les vérifications ; rien sans accès. */
+function tlsDeLApp() {
+  const { mode, appDbUrl, appDbCa } = lireConfiguration();
+  return mode === "personnel" && appDbUrl ? etatTls(appDbUrl, appDbCa) : null;
+}
+
+/**
+ * Le contrôle de l'en-tête Host (src/proxy.ts, revue de sécurité) : en version personnelle, seuls les hôtes de
+ * COCKPIT_HOTES_ADMIS (ou la boucle locale sans elle) ; en démonstration, tous.
+ */
+export function requeteAdmise(hote: string | null): boolean {
+  const { mode, hotesAdmis } = lireConfiguration();
+  return hoteAdmis(hote, { personnel: mode === "personnel", hotesAdmis });
 }
 
 /** L'accès à App Store Connect (les quatre variables ASC_*), seulement en version personnelle ; sinon rien. */
@@ -119,6 +138,8 @@ export async function getServiceReleve(): Promise<ServiceReleve> {
       sauvegarde ? sourceDeLaSauvegarde(sauvegarde) : sourceNonBranchee("sauvegarde"),
     ],
     maintenant: maintenantAParis,
+    // Chaque source a son délai : une source lente passe en échec, les autres s'écrivent.
+    minuteur,
   });
 }
 
@@ -153,6 +174,7 @@ export async function getServiceVerification(): Promise<ServiceVerification> {
     // Lot 8 · pnpm verifier:googleplay : Google Play, en version personnelle seulement.
     googlePlay: accesGP ? creerGooglePlay({ acces: accesGP }) : null,
     maintenant: maintenantAParis,
+    tls: tlsDeLApp(),
   });
 }
 

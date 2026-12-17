@@ -14,6 +14,8 @@ import type { ControleDuRole, IssueDEssai } from "@/data/controle-du-role";
 import type { DepotReleves, ReleveLu } from "@/data/depot-releves";
 import type { EtatDeLaDemande, InspectionAppStore } from "@/data/sources/app-store";
 import type { InspectionGooglePlay } from "@/data/sources/google-play";
+import type { EtatTls } from "@/data/sources/connexion-postgres";
+import { ErreurAffichable } from "@/lib/erreurs";
 import { FENETRE_JOURS } from "./audience";
 import { AGE_MINIMAL_DU_COMPTE_JOURS } from "./monetisation";
 import { JOURS_RELUS_GOOGLE_PLAY, calculerAppStore, jourDepuisLequelRelire } from "./stores";
@@ -118,6 +120,8 @@ const decalerJour = (jour: string, jours: number) =>
   new Date(Date.parse(`${jour}T00:00:00Z`) + jours * 86_400_000).toISOString().slice(0, 10);
 
 export type ServiceVerification = {
+  /** L'état de TLS vers la base de l'app (revue de sécurité) ; rien sans accès. */
+  readonly tls: EtatTls | null;
   verifierReleve(): Promise<VerificationDuReleve>;
   verifierRole(): Promise<VerificationDuRole>;
   verifierAppStore(): Promise<VerificationAppStore>;
@@ -131,6 +135,7 @@ export function creerServiceVerification({
   appStore = null,
   googlePlay = null,
   maintenant = () => "",
+  tls = null,
 }: {
   depot: DepotReleves;
   /** Absents sans accès à la base de l'app. */
@@ -142,8 +147,11 @@ export function creerServiceVerification({
   googlePlay?: InspectionGooglePlay | null;
   /** Le moment présent (AAAA-MM-JJTHH:MM:SS), pour lire 35 jours comme le premier relevé. */
   maintenant?: () => string;
+  /** L'état de TLS vers la base de l'app, que container.ts lit dans la configuration. */
+  tls?: EtatTls | null;
 }): ServiceVerification {
   return {
+    tls,
     async verifierReleve() {
       if (!controleDesComptes) return { etat: "non_branchee" };
       const dernier = await depot.dernier();
@@ -191,7 +199,7 @@ export function creerServiceVerification({
           conforme,
         };
       } catch (erreur) {
-        return { etat: "en_echec", message: erreur instanceof Error ? erreur.message : String(erreur) };
+        return { etat: "en_echec", message: erreur instanceof ErreurAffichable ? erreur.message : "Erreur imprévue." };
       }
     },
     async verifierGooglePlay() {

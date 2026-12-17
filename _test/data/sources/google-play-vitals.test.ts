@@ -2,6 +2,7 @@
 // plantages et les blocages (ANR) sont des nombres de rapports d'erreur par jour. Un jour qu'Android vitals couvre sans
 // rapport compte 0 : sa fraîcheur dit quels jours il couvre. Les tests n'appellent jamais Google.
 import { describe, expect, it } from "vitest";
+import { ErreurGoogle } from "@/data/jeton-google";
 import { lireAndroidVitals } from "@/data/sources/google-play-vitals";
 import { FRAICHEUR, FRAICHEUR_VIDE, PAGES } from "../../fixtures/google-play/vitals";
 
@@ -78,5 +79,20 @@ describe("Android vitals", () => {
     const lecture = lireAndroidVitals({ paquet: PAQUET, jeton: async () => "jeton-fictif", fetch: refus, jours: 30 });
     await expect(lecture).rejects.toMatchObject({ cas: "api_non_activee", statut: 403 });
     await expect(lecture).rejects.not.toThrow(PAQUET);
+  });
+});
+
+describe("les garde-fous d'Android vitals (revue de sécurité)", () => {
+  it("s'arrête après 50 pages de la réponse", async () => {
+    let requetes = 0;
+    const f = (async (entree: string | URL | Request) => {
+      if (String(entree) === RACINE) return Response.json(FRAICHEUR);
+      requetes++;
+      return Response.json({ rows: [], nextPageToken: `page-${requetes}` });
+    }) as typeof fetch;
+    const e = (await lireAndroidVitals({ paquet: PAQUET, jeton: async () => "j", fetch: f, jours: 30 }).catch((x: unknown) => x)) as ErreurGoogle;
+    expect(e).toBeInstanceOf(ErreurGoogle);
+    expect(e.message).toBe("Google a répondu dans une forme inattendue. Plus de 50 pages : lecture arrêtée.");
+    expect(requetes).toBe(50);
   });
 });

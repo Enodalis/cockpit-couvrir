@@ -77,3 +77,20 @@ describe("le reçu de la sauvegarde dans la configuration (lot 9)", () => {
     expect(lireConfiguration({ COCKPIT_COPIE_DB: "/chemin/cockpit-copie.db" }).copieDb).toBe("/chemin/cockpit-copie.db");
   });
 });
+
+describe("la configuration de sécurité (revue de sécurité)", () => {
+  it("lit le chemin du certificat racine de la base de l'app dans COCKPIT_APP_DB_CA, sans valeur par défaut", () => {
+    expect(lireConfiguration({}).appDbCa).toBeNull();
+    expect(lireConfiguration({ COCKPIT_APP_DB_CA: "  " }).appDbCa).toBeNull();
+    expect(lireConfiguration({ COCKPIT_APP_DB_CA: " /etc/cockpit-couvrir/supabase-ca.crt " }).appDbCa).toBe("/etc/cockpit-couvrir/supabase-ca.crt");
+  });
+
+  it("lit les hôtes admis par l'écran dans COCKPIT_HOTES_ADMIS (liste séparée par des virgules), vide sans elle", () => {
+    expect(lireConfiguration({}).hotesAdmis).toEqual([]);
+    expect(lireConfiguration({ COCKPIT_HOTES_ADMIS: " , " }).hotesAdmis).toEqual([]);
+    expect(lireConfiguration({ COCKPIT_HOTES_ADMIS: "100.64.0.1:3080, Ecran.Exemple:3080" }).hotesAdmis).toEqual([
+      "100.64.0.1:3080",
+      "ecran.exemple:3080",
+    ]);
+  });
+});

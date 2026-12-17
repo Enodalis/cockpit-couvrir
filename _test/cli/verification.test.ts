@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   texteDemandeDeRapports,
+  texteTls,
   texteVerificationAppStore,
   texteVerificationGooglePlay,
   texteVerificationReleve,
@@ -221,5 +222,14 @@ describe("la réponse de pnpm verifier:googleplay (lot 8)", () => {
       texte: "Google Play n’est pas branché : COCKPIT_MODE=personnel et les trois variables GOOGLE_* sont attendus.\n",
       code: 1,
     });
+  });
+});
+
+describe("l'état de TLS dans pnpm verifier:role et verifier:releve (revue de sécurité)", () => {
+  it("le dit en mots, jamais une valeur", () => {
+    expect(texteTls("verifie")).toBe("TLS vers la base de l’app : vérifié (certificat racine et nom d’hôte).\n");
+    expect(texteTls("chiffre_non_verifie")).toBe("TLS vers la base de l’app : chiffré, certificat non vérifié : posez COCKPIT_APP_DB_CA.\n");
+    expect(texteTls("refuse")).toBe("TLS vers la base de l’app : refusé, l’adresse demande une connexion en clair (sslmode).\n");
+    expect(texteTls(null)).toBe("");
   });
 });

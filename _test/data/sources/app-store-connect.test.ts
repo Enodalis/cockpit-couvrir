@@ -1,7 +1,9 @@
 // Couche données : le lecteur d'App Store Connect (lot 7). Jamais le réseau : un fetch factice rend des réponses écrites
 // à la main, à la forme de celles d'Apple (_test/fixtures/app-store.ts). La clé de signature est tirée pour le test.
 import { generateKeyPairSync, verify } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { ErreurAffichable } from "@/lib/erreurs";
 import { creerAppStoreConnect, jetonAppStore, lireTableau } from "@/data/sources/app-store-connect";
 import { ACCES, apiFactice } from "../../fixtures/app-store";
 
@@ -134,5 +136,102 @@ describe("le lecteur d'App Store Connect", () => {
         relationships: { app: { data: { type: "apps", id: ACCES.appId } } },
       },
     });
+  });
+});
+
+describe("les garde-fous du lecteur d'App Store Connect (revue de sécurité)", () => {
+  const API = "https://api.appstoreconnect.apple.com";
+  type Reponse = (url: URL, init?: RequestInit) => Response | Promise<Response> | null;
+  /** L'API factice, dont certaines réponses sont remplacées ; chaque appel est noté, avec son signal. */
+  function apiModifiee(remplacer: Reponse) {
+    const base = apiFactice();
+    const appels: { url: string; signal: AbortSignal | null | undefined }[] = [];
+    const fetch = (async (entree: string | URL | Request, init?: RequestInit) => {
+      appels.push({ url: String(entree), signal: init?.signal });
+      return (await remplacer(new URL(String(entree)), init)) ?? base.fetch(entree, init);
+    }) as typeof globalThis.fetch;
+    return { fetch, appels };
+  }
+  const lecteurSur = (api: { fetch: typeof globalThis.fetch }, options: Partial<Parameters<typeof creerAppStoreConnect>[0]> = {}) =>
+    creerAppStoreConnect({ acces: ACCES, fetch: api.fetch, lireCle: () => CLE, instant: () => INSTANT, ...options });
+  const echec = (promesse: Promise<unknown>) =>
+    promesse.then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+  const segmentVers = (url: string, octets: Buffer) =>
+    Response.json({ data: [{ type: "analyticsReportSegments", id: "seg", attributes: { url, sizeInBytes: octets.length } }], links: {} });
+
+  it("pose un délai sur chaque appel, et dit un appel trop long par une phrase fixe", async () => {
+    const api = apiModifiee(() => null);
+    await lecteurSur(api).lire("2026-12-12");
+    expect(api.appels.length).toBeGreaterThan(0);
+    for (const appel of api.appels) expect(appel.signal, appel.url).toBeInstanceOf(AbortSignal);
+
+    const muette = apiModifiee((_, init) => new Promise((_r, rejeter) => init?.signal?.addEventListener("abort", () => rejeter(init.signal!.reason))));
+    const e = await echec(lecteurSur(muette, { delaiMs: 5 }).lire("2026-12-12"));
+    expect(e).toBeInstanceOf(ErreurAffichable);
+    expect(e?.message).toBe("App Store Connect ne répond pas dans le délai.");
+  });
+
+  it("ne suit une page suivante que sur l'adresse de l'API d'Apple", async () => {
+    const api = apiModifiee((url) =>
+      /\/reports$/.test(url.pathname) && url.origin === API
+        ? Response.json({ data: [], links: { next: "https://ailleurs.invalid/v1/vol" } })
+        : null,
+    );
+    const e = await echec(lecteurSur(api).lire("2026-12-12"));
+    expect(e).toBeInstanceOf(ErreurAffichable);
+    expect(e?.message).toBe("App Store Connect a renvoyé une page suivante hors de son adresse : lecture arrêtée.");
+    expect(api.appels.some((a) => a.url.includes("ailleurs.invalid"))).toBe(false);
+  });
+
+  it("s'arrête après 50 pages d'une même liste", async () => {
+    let n = 0;
+    const api = apiModifiee((url) =>
+      /\/reports$/.test(url.pathname) ? Response.json({ data: [], links: { next: `${API}${url.pathname}?cursor=${++n}` } }) : null,
+    );
+    const e = await echec(lecteurSur(api).lire("2026-12-12"));
+    expect(e?.message).toBe("App Store Connect renvoie plus de 50 pages : lecture arrêtée.");
+    expect(api.appels.filter((a) => a.url.includes("/reports")).length).toBe(50);
+  });
+
+  it("ne télécharge un segment qu'en https", async () => {
+    const api = apiModifiee((url) => (/\/segments$/.test(url.pathname) ? segmentVers("http://telechargement.invalid/x.csv.gz", Buffer.from("")) : null));
+    const e = await echec(lecteurSur(api).lire("2026-12-12"));
+    expect(e?.message).toBe("Un lien de téléchargement d’Apple n’est pas en https : lecture arrêtée.");
+    expect(api.appels.some((a) => a.url.startsWith("http://"))).toBe(false);
+  });
+
+  it("borne la taille d'un téléchargement, puis celle de son contenu décompressé", async () => {
+    const trop = apiModifiee((url) => (url.hostname === "telechargement.invalid" ? new Response(new Uint8Array(4096)) : null));
+    const e = await echec(lecteurSur(trop, { limites: { telechargementOctets: 1024, decompresseOctets: 4096 } }).lire("2026-12-12"));
+    expect(e?.message).toBe("Un rapport d’Apple dépasse la taille admise : lecture arrêtée.");
+
+    const bombe = gzipSync(Buffer.alloc(1_000_000));
+    const gonfle = apiModifiee((url) => (url.hostname === "telechargement.invalid" ? new Response(new Uint8Array(bombe)) : null));
+    const e2 = await echec(lecteurSur(gonfle, { limites: { telechargementOctets: 1_000_000, decompresseOctets: 64 * 1024 } }).lire("2026-12-12"));
+    expect(e2?.message).toBe("Un rapport d’Apple dépasse la taille admise : lecture arrêtée.");
+  });
+
+  it("dit une panne du réseau, une réponse illisible ou un gzip abîmé par une phrase fixe, jamais le message brut", async () => {
+    const reseau = apiModifiee(() => {
+      throw new TypeError("fetch failed: getaddrinfo ENOTFOUND api.appstoreconnect.apple.com Bearer eyJfictif");
+    });
+    const illisible = apiModifiee((url) => (url.origin === API ? new Response("<html>pas du JSON</html>", { status: 200 }) : null));
+    const abime = apiModifiee((url) =>
+      url.hostname === "telechargement.invalid" ? new Response(new Uint8Array([0x1f, 0x8b, 0x08, 0, 1, 2, 3])) : null,
+    );
+    const messages = [
+      ["App Store Connect est injoignable (réseau).", await echec(lecteurSur(reseau).lire("2026-12-12"))],
+      ["App Store Connect a répondu dans une forme inattendue.", await echec(lecteurSur(illisible).lire("2026-12-12"))],
+      ["Un rapport d’Apple est illisible (gzip).", await echec(lecteurSur(abime).lire("2026-12-12"))],
+    ] as const;
+    for (const [attendu, e] of messages) {
+      expect(e).toBeInstanceOf(ErreurAffichable);
+      expect(e?.message).toBe(attendu);
+    }
+    expect(await echec(lecteurSur(reseau).inspecter())).toBeInstanceOf(ErreurAffichable);
+    expect(await echec(lecteurSur(reseau).demander())).toBeInstanceOf(ErreurAffichable);
   });
 });

@@ -2,6 +2,7 @@
 // bucket Cloud Storage du compte développeur, en CSV mensuels UTF-16. Les tests n'appellent jamais Google : un fetch
 // factice sert les réponses écrites à la main de _test/fixtures/google-play/.
 import { describe, expect, it } from "vitest";
+import { ErreurGoogle } from "@/data/jeton-google";
 import { lireExport, moisALire, normaliserBucket } from "@/data/sources/google-play-export";
 import { BUCKET, CSV, JOURS_ATTENDUS, OBJETS, PAQUET } from "../../fixtures/google-play/export";
 
@@ -103,5 +104,25 @@ describe("l'export de la Play Console", () => {
     const { lecture } = lire({ objets: OBJETS, csv: CSV, statut: 403 });
     await expect(lecture).rejects.toMatchObject({ cas: "acces_refuse", statut: 403 });
     await expect(lecture).rejects.not.toThrow(BUCKET);
+  });
+});
+
+describe("les garde-fous de l'export (revue de sécurité)", () => {
+  it("s'arrête après 50 pages de la liste des objets", async () => {
+    const objets = Array.from({ length: 120 }, (_, i) => `stats/installs/installs_${PAQUET}_${String(i).padStart(6, "0")}_overview.csv`);
+    const { lecture, appels } = lire({ objets, csv: {}, parPage: 1 });
+    const e = (await lecture.catch((x: unknown) => x)) as ErreurGoogle;
+    expect(e).toBeInstanceOf(ErreurGoogle);
+    expect(e.message).toBe("Google a répondu dans une forme inattendue. Plus de 50 pages : lecture arrêtée.");
+    expect(appels.filter((a) => a.url.searchParams.get("prefix")?.startsWith("stats/installs/")).length).toBe(50);
+  });
+
+  it("borne la taille d'un fichier téléchargé", async () => {
+    const { f } = cloudStorage({ objets: OBJETS, csv: CSV });
+    const e = (await lireExport({ bucket: BUCKET, paquet: PAQUET, mois: ["202611", "202612"], jeton: async () => "j", fetch: f, tailleMax: 16 }).catch(
+      (x: unknown) => x,
+    )) as ErreurGoogle;
+    expect(e).toBeInstanceOf(ErreurGoogle);
+    expect(e.message).toBe("Google a répondu dans une forme inattendue. Un fichier de la Play Console dépasse la taille admise.");
   });
 });

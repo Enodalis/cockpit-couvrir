@@ -2,9 +2,14 @@
 // arrivent en paramètre. Chaque source est relevée à part : l'échec de l'une est enregistré (source, date, message) et
 // n'empêche pas les autres ; une source sans accès est « non branchée ». Les lignes lues restent en mémoire le temps du
 // calcul ; seuls des agrégats sont écrits.
+//
+// Revue de sécurité : chaque source a son délai (5 minutes) ; passé ce délai, elle est en échec et les autres
+// s'écrivent. Le message d'un échec n'est gardé que s'il est une phrase du cockpit (ErreurAffichable) : tout autre
+// message (pilote, réseau, fichier) peut nommer un chemin, une adresse ou un jeton, il devient « Erreur imprévue. ».
 
 import type { ContenuDuReleve, DepotReleves, EtatEnregistre, NomDeSource } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
+import { ErreurAffichable } from "@/lib/erreurs";
 import { calculerAudience, inscriptionsParJour } from "./audience";
 import { calculerMonetisation } from "./monetisation";
 import { calculerSante } from "./sante";
@@ -13,10 +18,24 @@ import { calculerSante } from "./sante";
 export type PartieDuReleve = Omit<ContenuDuReleve, "etats">;
 
 /**
- * Une erreur dont le message est une phrase fixe, écrite par un service, que la commande peut répéter telle quelle.
+ * Une erreur dont le message est une phrase fixe, écrite par le cockpit, que la commande peut répéter telle quelle.
  * Tout autre message (celui d'un pilote, d'un fichier) peut nommer un chemin, une adresse ou un jeton : il ne sort pas.
  */
-export class ErreurAffichable extends Error {}
+export { ErreurAffichable };
+
+/**
+ * Un minuteur : `echeance` se résout au bout de `ms` millisecondes, `arreter` l'annule. Injecté par container.ts (un
+ * vrai minuteur) ; les tests le tiennent à la main.
+ */
+export type Minuteur = (ms: number) => { echeance: Promise<void>; arreter(): void };
+
+/** Le délai d'une source : au-delà, elle est en échec et le relevé s'écrit sans elle. */
+export const DELAI_PAR_SOURCE_MS = 5 * 60_000;
+
+/** Le message gardé d'un échec : la phrase d'une erreur connue, sinon une phrase fixe. */
+const messageDeLEchec = (erreur: unknown) => (erreur instanceof ErreurAffichable ? erreur.message : "Erreur imprévue.");
+
+const SOURCE_TROP_LENTE = "La source n’a pas répondu en 5 minutes : relevé fait sans elle.";
 
 /** Une source du relevé : `relever` est absent quand elle n'est pas branchée (aucun accès configuré). */
 export type SourceDuReleve = { nom: NomDeSource; relever: ((faitLe: string) => Promise<PartieDuReleve>) | null };
@@ -55,11 +74,30 @@ export type DependancesDuReleve = {
   sources: SourceDuReleve[];
   /** Le moment présent, au format AAAA-MM-JJTHH:MM:SS. */
   maintenant: () => string;
+  /** Le minuteur du délai de chaque source ; sans lui, aucune source n'a de délai (tests). */
+  minuteur?: Minuteur;
 };
 
 export type ServiceReleve = { relever(): Promise<ResultatDuReleve> };
 
-export function creerServiceReleve({ depot, sources, maintenant }: DependancesDuReleve): ServiceReleve {
+/** Une source, bornée par son délai : le premier des deux qui finit donne l'issue. */
+async function avecDelai<T>(travail: Promise<T>, minuteur: Minuteur | undefined): Promise<T> {
+  if (!minuteur) return travail;
+  const delai = minuteur(DELAI_PAR_SOURCE_MS);
+  const expiree = delai.echeance.then((): never => {
+    throw new ErreurAffichable(SOURCE_TROP_LENTE);
+  });
+  // Le perdant de la course ne doit jamais laisser un rejet sans suite : la source peut échouer après son délai.
+  expiree.catch(() => {});
+  travail.catch(() => {});
+  try {
+    return await Promise.race([travail, expiree]);
+  } finally {
+    delai.arreter();
+  }
+}
+
+export function creerServiceReleve({ depot, sources, maintenant, minuteur }: DependancesDuReleve): ServiceReleve {
   return {
     async relever() {
       const faitLe = maintenant();
@@ -67,9 +105,9 @@ export function creerServiceReleve({ depot, sources, maintenant }: DependancesDu
         sources.map(async ({ nom, relever }) => {
           if (!relever) return { nom, etat: "non_branchee" as const, partie: {} };
           try {
-            return { nom, etat: "relevee" as const, partie: await relever(faitLe) };
+            return { nom, etat: "relevee" as const, partie: await avecDelai(relever(faitLe), minuteur) };
           } catch (erreur) {
-            const message = (erreur instanceof Error ? erreur.message : String(erreur)).slice(0, LONGUEUR_DU_MESSAGE);
+            const message = messageDeLEchec(erreur).slice(0, LONGUEUR_DU_MESSAGE);
             return { nom, etat: "en_echec" as const, message, partie: {} };
           }
         }),

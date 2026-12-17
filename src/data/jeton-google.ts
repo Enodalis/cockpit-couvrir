@@ -6,6 +6,8 @@
 // mot que le contrôle de lecture seule de .claude/rules/donnees.md y proscrit.
 
 import { sign } from "node:crypto";
+import { ErreurAffichable } from "@/lib/erreurs";
+import { delaiDepasse } from "./reseau";
 import type { CompteDeService } from "./compte-de-service-google";
 
 /** Les deux lectures du relevé : les rapports groupés (Cloud Storage) et Android vitals (Reporting API). */
@@ -29,6 +31,7 @@ export type CasDErreurGoogle =
   | "quota"
   | "indisponible"
   | "reseau"
+  | "delai"
   | "forme_inattendue";
 
 const PHRASES: Record<CasDErreurGoogle, string> = {
@@ -41,11 +44,12 @@ const PHRASES: Record<CasDErreurGoogle, string> = {
   quota: "Google limite les appels : quota atteint.",
   indisponible: "Google ne répond pas correctement (erreur de son côté).",
   reseau: "Google est injoignable (réseau).",
+  delai: "Google ne répond pas dans le délai.",
   forme_inattendue: "Google a répondu dans une forme inattendue.",
 };
 
 /** Un échec de lecture chez Google : son cas, le code HTTP s'il y en a un, et une phrase du cockpit. */
-export class ErreurGoogle extends Error {
+export class ErreurGoogle extends ErreurAffichable {
   constructor(
     readonly cas: CasDErreurGoogle,
     readonly statut?: number,
@@ -86,12 +90,12 @@ function casDuRefus(statut: number, corps: string, pointDuJeton = false): CasDEr
   return "indisponible";
 }
 
-/** Un appel réseau ; une panne du réseau devient « reseau », sans le message de l'erreur. */
+/** Un appel réseau ; une panne du réseau devient « reseau », un appel trop long « delai », sans le message de l'erreur. */
 async function appeler(f: typeof fetch, url: string, init: RequestInit): Promise<Response> {
   try {
     return await f(url, init);
-  } catch {
-    throw new ErreurGoogle("reseau");
+  } catch (erreur) {
+    throw new ErreurGoogle(delaiDepasse(erreur) ? "delai" : "reseau");
   }
 }
 

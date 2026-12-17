@@ -22,6 +22,8 @@ function Retour({ enCours, lent, issue }: { enCours: boolean; lent: boolean; iss
       );
     case "sans_app":
       return <>Relevé à {dateEtHeure(issue.faitLe).heure}, sans la base de l’app.</>;
+    case "en_cours":
+      return <>Un relevé est en cours. Rechargez la page dans quelques minutes pour voir ses chiffres.</>;
     default:
       return <>Le relevé n’a pas pu tourner. Réessayez dans un moment.</>;
   }
@@ -58,7 +60,7 @@ export function ReleverMaintenant({ action, children }: { action: () => Promise<
     });
   };
 
-  const echec = !enCours && issue !== null && issue.issue !== "releve";
+  const echec = !enCours && issue !== null && issue.issue !== "releve" && issue.issue !== "en_cours";
   return (
     <div className="flex flex-col items-start sm:items-end">
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">

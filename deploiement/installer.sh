@@ -6,7 +6,10 @@
 #   2. crée le compte système du cockpit, sans shell ni mot de passe, et ses dossiers (750) ;
 #   3. clone le dépôt public sous ce compte, installe les dépendances et construit l'écran ;
 #   4. copie les scripts, en root, dans /usr/local/lib/cockpit-couvrir : root n'exécute jamais un fichier que le compte
-#      du cockpit peut modifier ;
+#      du cockpit peut modifier. Ils viennent d'une copie de root du commit installé, tirée du dépôt public par root :
+#      jamais du clone du compte du cockpit, où root ne lance jamais git (les réglages de ce clone pourraient y faire
+#      tourner une commande en root). Le commit est lu sous le compte du cockpit ; une modification locale de
+#      deploiement/, un lien ou un fichier spécial dans la copie arrêtent l'installation ;
 #   5. écrit les unités systemd à partir des modèles, puis active l'écran, le relevé quotidien et la copie du reçu.
 #
 # Usage : sudo bash deploiement/installer.sh [/etc/cockpit-couvrir/deploiement.conf]
@@ -17,6 +20,8 @@ CONF="${1:-/etc/cockpit-couvrir/deploiement.conf}"
 BIBLIO=/usr/local/lib/cockpit-couvrir
 MAISON=/var/lib/cockpit-couvrir
 UNITES=/etc/systemd/system
+# Le dossier de la copie du reçu de la sauvegarde : à root, lisible par le groupe du cockpit (copier-recu.sh).
+RECU_COPIE=/var/lib/cockpit-couvrir-recu
 
 arreter() {
   echo "installer : $1" >&2
@@ -42,6 +47,11 @@ for chemin in "$CODE" "$DONNEES" "$RECU_SOURCE" "$NODE_DOSSIER"; do
   [[ $chemin == /* ]] || arreter "$chemin n'est pas un chemin absolu."
 done
 case "$DONNEES/" in "$CODE"/*) arreter "DONNEES ne doit pas être dans CODE (git les toucherait)." ;; esac
+# Les noms admis par l'écran, en plus de l'adresse tailnet (lancer-ecran.sh) : des noms séparés par des virgules, ou rien.
+HOTES_ADMIS="${HOTES_ADMIS:-}"
+if [ -n "$HOTES_ADMIS" ] && ! [[ $HOTES_ADMIS =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(,[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?)*$ ]]; then
+  arreter "HOTES_ADMIS doit être une liste de noms séparés par des virgules, sans port ni espace."
+fi
 id "$UTILISATEUR_SAUVEGARDE" >/dev/null 2>&1 || arreter "l'utilisateur de la sauvegarde $UTILISATEUR_SAUVEGARDE n'existe pas."
 
 for outil in git tailscale runuser systemctl; do
@@ -60,6 +70,7 @@ if ! id "$UTILISATEUR" >/dev/null 2>&1; then
   useradd --system --user-group --home-dir "$MAISON" --no-create-home --shell /usr/sbin/nologin "$UTILISATEUR"
 fi
 install -d -o "$UTILISATEUR" -g "$UTILISATEUR" -m 750 "$MAISON" "$DONNEES"
+install -d -o root -g "$UTILISATEUR" -m 750 "$RECU_COPIE"
 [ -d "$CODE" ] || install -d -o "$UTILISATEUR" -g "$UTILISATEUR" -m 750 "$CODE"
 
 sous_le_cockpit() {
@@ -73,12 +84,31 @@ fi
 sous_le_cockpit bash -c 'cd "$1" && pnpm install --frozen-lockfile && pnpm build' _ "$CODE"
 
 # --- 4. les scripts, en root --------------------------------------------------------------------------------------
-# Ceux du clone, qui est la version installée ; pas ceux d'où ce script a été lancé.
+# Ceux du commit installé (pas ceux d'où ce script a été lancé), pris dans une copie de root du dépôt public : le clone
+# du compte du cockpit n'en donne que le commit, lu sous ce compte.
+if [ -n "$(sous_le_cockpit git -C "$CODE" status --porcelain -- deploiement/)" ]; then
+  arreter "deploiement/ est modifié dans $CODE : rien n'est installé (l'annuler sous le compte du cockpit)."
+fi
+commit=$(sous_le_cockpit git -C "$CODE" rev-parse HEAD)
+[[ $commit =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || arreter "le commit installé est illisible."
+COPIE_ROOT=$(mktemp -d)
+trap 'rm -rf -- "$COPIE_ROOT"' EXIT
+install -d -m 700 "$COPIE_ROOT/copie"
+git clone --quiet --no-checkout -- "$DEPOT" "$COPIE_ROOT/depot" \
+  || arreter "le dépôt public n'a pas pu être cloné par root."
+git -C "$COPIE_ROOT/depot" cat-file -e "$commit^{commit}" 2>/dev/null \
+  || arreter "le commit installé ($commit) n'est pas dans le dépôt public."
+git -C "$COPIE_ROOT/depot" archive "$commit" deploiement | tar -x -C "$COPIE_ROOT/copie" --no-same-owner
+SOURCE_DEPLOIEMENT="$COPIE_ROOT/copie/deploiement"
+if [ -n "$(find "$SOURCE_DEPLOIEMENT" ! -type d ! -type f -print -quit)" ]; then
+  arreter "la copie de deploiement/ contient un lien ou un fichier spécial : rien n'est installé."
+fi
+
 install -d -o root -g root -m 755 "$BIBLIO" "$BIBLIO/unites"
 for script in lancer-ecran.sh copier-recu.sh mettre-a-jour.sh installer.sh; do
-  install -o root -g root -m 755 "$CODE/deploiement/$script" "$BIBLIO/$script"
+  install -o root -g root -m 755 "$SOURCE_DEPLOIEMENT/$script" "$BIBLIO/$script"
 done
-install -o root -g root -m 644 "$CODE"/deploiement/unites/* "$BIBLIO/unites/"
+install -o root -g root -m 644 "$SOURCE_DEPLOIEMENT"/unites/* "$BIBLIO/unites/"
 
 # --- 5. les unités systemd ----------------------------------------------------------------------------------------
 for modele in "$BIBLIO"/unites/*; do
@@ -88,6 +118,8 @@ for modele in "$BIBLIO"/unites/*; do
     -e "s|@DONNEES@|$DONNEES|g" \
     -e "s|@PORT@|$PORT|g" \
     -e "s|@RECU_SOURCE@|$RECU_SOURCE|g" \
+    -e "s|@RECU_COPIE@|$RECU_COPIE|g" \
+    -e "s|@HOTES_ADMIS@|$HOTES_ADMIS|g" \
     -e "s|@BIBLIO@|$BIBLIO|g" \
     -e "s|@MAISON@|$MAISON|g" \
     -e "s|@PNPM@|$PNPM|g" \
@@ -111,5 +143,7 @@ systemctl restart cockpit-couvrir.service
 echo
 echo "Installé. Il reste (README.md, « Les gestes ») :"
 echo "  - poser le secret dans $CODE/.env.local (600), puis : systemctl restart cockpit-couvrir.service"
+echo "  - le certificat racine de Supabase dans /etc/cockpit-couvrir/supabase-ca.crt (root, 644) et COCKPIT_APP_DB_CA"
 echo "  - le premier relevé : systemctl start cockpit-couvrir-releve.service"
 echo "  - l'écran : http://$(tailscale ip -4 | head -n 1):$PORT"
+echo "  - l'ancienne copie du reçu, si elle existe, peut être supprimée : rm -f $DONNEES/recu-sauvegarde.txt"

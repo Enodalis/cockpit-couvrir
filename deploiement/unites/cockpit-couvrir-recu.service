@@ -1,14 +1,37 @@
 # Modèle : installer.sh remplace chaque valeur entre arobases par celle de /etc/cockpit-couvrir/deploiement.conf.
-# La copie du reçu de la sauvegarde, lisible par le cockpit (640, groupe du cockpit). Le reçu est lu sous l'utilisateur
-# de la sauvegarde, jamais en root : un lien posé à sa place ne donne accès qu'à ce que cet utilisateur lit déjà.
+# La copie du reçu de la sauvegarde, lisible par le cockpit (640, groupe du cockpit), dans un dossier de root
+# (@RECU_COPIE@). Lancée par cockpit-couvrir-recu.path à chaque nouveau reçu, et avant chaque relevé. Le reçu est lu
+# sous l'utilisateur de la sauvegarde, jamais en root : un lien posé à sa place ne donne accès qu'à ce que cet
+# utilisateur lit déjà.
+#
+# En root (runuser) : seules les capacités dont runuser a besoin (changer d'utilisateur et de groupes, écrire son
+# journal d'audit) et celle de donner la copie au groupe du cockpit ; seul le dossier de la copie est en écriture.
 
 [Unit]
 Description=Cockpit Couvrir or not : la copie du reçu de la sauvegarde
 
 [Service]
 Type=oneshot
-ExecStart=@BIBLIO@/copier-recu.sh @RECU_SOURCE@ @UTILISATEUR_SAUVEGARDE@ @DONNEES@/recu-sauvegarde.txt @UTILISATEUR@
+ExecStart=@BIBLIO@/copier-recu.sh @RECU_SOURCE@ @UTILISATEUR_SAUVEGARDE@ @RECU_COPIE@/recu-sauvegarde.txt @UTILISATEUR@
+TimeoutStartSec=1min
 NoNewPrivileges=yes
 PrivateTmp=yes
-ProtectSystem=full
+ProtectSystem=strict
+ReadWritePaths=@RECU_COPIE@
 ProtectHome=read-only
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_AUDIT_WRITE
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

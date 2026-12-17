@@ -89,6 +89,15 @@ describe("Relever maintenant", () => {
     await vi.waitFor(() => expect(ligne().textContent).toBe("Le relevé n’a pas pu tourner. Réessayez dans un moment."));
   });
 
+  it("quand un relevé est déjà en cours, ou dépasse 2 minutes : la phrase dit de recharger plus tard, en brume", async () => {
+    render(<ReleverMaintenant action={async () => ({ issue: "en_cours" })}>date</ReleverMaintenant>);
+    fireEvent.click(bouton());
+    await vi.waitFor(() =>
+      expect(ligne().textContent).toBe("Un relevé est en cours. Rechargez la page dans quelques minutes pour voir ses chiffres."),
+    );
+    expect(ligne().className).toContain("text-brume");
+  });
+
   it("la pression suivante efface le retour précédent, remplacé par l'attente", async () => {
     const { action, terminer } = actionEnAttente();
     render(<ReleverMaintenant action={action}>date</ReleverMaintenant>);

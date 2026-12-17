@@ -5,6 +5,8 @@
 // (un vrai zéro) ; sans aucun jour couvert, aucun jour n'est rendu (« Aucun rapport » pour l'écran).
 
 import { ErreurGoogle, appelGoogle } from "../jeton-google";
+import { PAGES_MAX } from "../reseau";
+import { tropDePages } from "./google-play-export";
 
 /** Un jour couvert par Android vitals (AAAA-MM-JJ, jour de Los Angeles) : ses plantages et ses blocages. */
 export type JourAndroidVitals = { jour: string; plantages: number; blocages: number };
@@ -62,7 +64,9 @@ export async function lireAndroidVitals({
   for (let j = debut; j < fin; j = decaler(j, 1)) parJour.set(j, { jour: j, plantages: 0, blocages: 0 });
 
   let page: string | undefined;
+  let pages = 0;
   do {
+    if (++pages > PAGES_MAX) throw tropDePages();
     const corps = {
       timelineSpec: { aggregationPeriod: "DAILY", startTime: enDateTime(debut), endTime: enDateTime(fin) },
       dimensions: ["reportType"],

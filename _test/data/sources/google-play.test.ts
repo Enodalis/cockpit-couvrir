@@ -108,3 +108,24 @@ describe("l'inspection de Google Play (pnpm verifier:googleplay)", () => {
     });
   });
 });
+
+describe("le délai des appels de la source Google Play (revue de sécurité)", () => {
+  it("pose un signal sur chaque appel : le jeton, l'export et Android vitals", async () => {
+    const { f } = google();
+    const signaux: (AbortSignal | null | undefined)[] = [];
+    const espion = ((entree: string | URL | Request, init?: RequestInit) => {
+      signaux.push(init?.signal);
+      return f(entree, init);
+    }) as typeof fetch;
+    await creerGooglePlay({ acces: ACCES, fetch: espion, maintenant: () => Date.UTC(2026, 11, 16, 5), chargerCompte: async () => COMPTE }).lire(DEMANDE);
+    expect(signaux.length).toBeGreaterThan(3);
+    for (const s of signaux) expect(s).toBeInstanceOf(AbortSignal);
+  });
+
+  it("dit un appel trop long par une phrase fixe", async () => {
+    const muet = ((_: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_r, rejeter) => init?.signal?.addEventListener("abort", () => rejeter(init.signal!.reason)))) as typeof fetch;
+    const lecture = creerGooglePlay({ acces: ACCES, fetch: muet, maintenant: () => 0, chargerCompte: async () => COMPTE, delaiMs: 5 }).lire(DEMANDE);
+    await expect(lecture).rejects.toMatchObject({ cas: "delai" });
+  });
+});

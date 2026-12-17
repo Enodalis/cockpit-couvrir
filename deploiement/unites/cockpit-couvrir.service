@@ -1,6 +1,11 @@
 # Modèle : installer.sh remplace chaque valeur entre arobases par celle de /etc/cockpit-couvrir/deploiement.conf.
 # L'écran du cockpit, version personnelle. Il n'écoute que sur l'adresse tailnet du VPS : le lanceur la lit au
-# démarrage (tailscale ip -4), refuse toute adresse hors de la plage du tailnet, puis lance Next.js sur elle seule.
+# démarrage (tailscale ip -4), refuse toute adresse hors de la plage du tailnet, puis lance Next.js sur elle seule. Il
+# ne répond qu'aux hôtes admis (l'adresse tailnet et les noms de HOTES_ADMIS) : src/proxy.ts refuse les autres.
+#
+# Durcissement (revue de sécurité) : système en lecture seule sauf les données, le dossier du compte et la build
+# (.next/cache), aucune capacité, appels système d'un service ordinaire. Jamais MemoryDenyWriteExecute : il casse le
+# JIT de V8. AF_NETLINK reste permis : Node lit les interfaces réseau par lui (os.networkInterfaces).
 
 [Unit]
 Description=Cockpit Couvrir or not : l'écran, sur l'adresse tailnet seulement
@@ -19,15 +24,32 @@ Environment=NEXT_TELEMETRY_DISABLED=1
 Environment=TZ=Europe/Paris
 Environment=COCKPIT_MODE=personnel
 Environment=COCKPIT_DB_URL=file:@DONNEES@/cockpit.db
-Environment=COCKPIT_RECU_SAUVEGARDE=@DONNEES@/recu-sauvegarde.txt
-ExecStart=@BIBLIO@/lancer-ecran.sh @PORT@
+Environment=COCKPIT_RECU_SAUVEGARDE=@RECU_COPIE@/recu-sauvegarde.txt
+ExecStart=@BIBLIO@/lancer-ecran.sh @PORT@ @HOTES_ADMIS@
 Restart=on-failure
 RestartSec=10
 UMask=0027
 NoNewPrivileges=yes
 PrivateTmp=yes
-ProtectSystem=full
+ProtectSystem=strict
+ReadWritePaths=@DONNEES@ @MAISON@ -@CODE@/.next
 ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=multi-user.target
