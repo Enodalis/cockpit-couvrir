@@ -2,7 +2,13 @@
 // `pnpm verifier:releve` (critère 2) et `pnpm verifier:role` (critère 1) n'écrivent jamais une valeur lue : seulement
 // « égal » ou « différent », « refusée » ou « acceptée », et le code de la base.
 import { describe, expect, it } from "vitest";
-import { texteDemandeDeRapports, texteVerificationAppStore, texteVerificationReleve, texteVerificationRole } from "@/cli/verification";
+import {
+  texteDemandeDeRapports,
+  texteVerificationAppStore,
+  texteVerificationGooglePlay,
+  texteVerificationReleve,
+  texteVerificationRole,
+} from "@/cli/verification";
 
 describe("la réponse de pnpm verifier:releve", () => {
   it("dit le relevé vérifié, puis égal ou différent par chiffre, et sort en erreur si un chiffre diffère", () => {
@@ -152,3 +158,68 @@ describe("la réponse de pnpm appstore:demander", () => {
   });
 });
 
+
+describe("la réponse de pnpm verifier:googleplay (lot 8)", () => {
+  const conforme = {
+    etat: "verifie" as const,
+    compte: { ok: true as const },
+    jeton: { ok: true as const },
+    export: { ok: true as const, fichiers: { installations: 4, fiche: 4 }, jours: 87, du: "2026-09-17", au: "2026-12-12", installations: true, vues: true },
+    androidVitals: { ok: true as const, jours: 30, du: "2026-11-15", au: "2026-12-14" },
+    conforme: true,
+  };
+
+  it("dit chaque étape lue et sa forme, jamais une valeur, et sort sans erreur", () => {
+    const { texte, code } = texteVerificationGooglePlay(conforme);
+    expect(texte).toBe(
+      [
+        "Google Play : l’état et la forme de la lecture, jamais une clé, un identifiant ni une valeur.",
+        "Compte de service : fichier lu.",
+        "Jeton : accepté (rapports groupés, Android vitals).",
+        "Export de la Play Console : bucket lisible.",
+        "  Fichiers mensuels lus : 4 d’installations · 4 de la fiche du store",
+        "  Jours lus : 87 (du 17 sept. au 12 déc.)",
+        "  Installations présentes : oui · Vues de la fiche présentes : oui",
+        "Android vitals : accessible.",
+        "  Jours couverts : 30 (du 15 nov. au 14 déc.)",
+        "Tout est lisible.",
+        "",
+      ].join("\n"),
+    );
+    expect(code).toBe(0);
+  });
+
+  it("dit l'étape qui échoue avec la phrase du cockpit et son code, et quand attendre le premier export", () => {
+    const refus = { ok: false as const, statut: 403, message: "Google refuse la lecture." };
+    const v = texteVerificationGooglePlay({ ...conforme, export: refus, androidVitals: { ok: true as const, jours: 0, du: null, au: null }, conforme: false });
+    expect(v.texte).toContain("Export de la Play Console : Google refuse la lecture. (HTTP 403)");
+    expect(v.texte).toContain("Jours couverts : 0 (Android vitals n’a encore publié aucun jour pour l’app)");
+    expect(v.code).toBe(1);
+    const neuf = texteVerificationGooglePlay({
+      ...conforme,
+      export: { ok: true as const, fichiers: { installations: 0, fiche: 0 }, jours: 0, du: null, au: null, installations: false, vues: false },
+      conforme: false,
+    });
+    expect(neuf.texte).toContain("Jours lus : 0 (la Play Console dépose le premier export 3 à 7 jours après les premières installations)");
+  });
+
+  it("s'arrête au jeton refusé ou au fichier illisible, et sort en erreur", () => {
+    const sansJeton = texteVerificationGooglePlay({
+      ...conforme,
+      jeton: { ok: false as const, statut: 400, message: "Google refuse le jeton." },
+      export: null,
+      androidVitals: null,
+      conforme: false,
+    });
+    expect(sansJeton.texte).toContain("Jeton : Google refuse le jeton. (HTTP 400)");
+    expect(sansJeton.texte).not.toContain("Export");
+    expect(sansJeton.code).toBe(1);
+  });
+
+  it("dit Google Play non branché, et sort en erreur", () => {
+    expect(texteVerificationGooglePlay({ etat: "non_branchee" })).toEqual({
+      texte: "Google Play n’est pas branché : COCKPIT_MODE=personnel et les trois variables GOOGLE_* sont attendus.\n",
+      code: 1,
+    });
+  });
+});

@@ -169,6 +169,9 @@ export const VUE_STORES: VueStores = {
     return { jour, parStore: { app_store: n }, total: n };
   }),
   tauxDInscription: { taux: 102 / 229, comptes: 102, installations: 229, du: "2026-11-15", au: "2026-12-14", stores: ["app_store"] },
-  plantages: { app_store: { plantages: 11, joursPublies: 2, jours: 30, du: "2026-11-15", au: "2026-12-14" }, google_play: null },
+  plantages: {
+    app_store: { plantages: 11, blocages: null, joursPublies: 2, joursAvecPlantages: 2, joursAvecBlocages: null, vraiZero: false, jours: 30, du: "2026-11-15", au: "2026-12-14" },
+    google_play: null,
+  },
 };
 

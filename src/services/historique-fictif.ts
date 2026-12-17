@@ -6,8 +6,9 @@
 import type { DepotReleves } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
 import type { SourceAppStore } from "@/data/sources/app-store";
+import type { SourceGooglePlay } from "@/data/sources/google-play";
 import { ErreurAffichable, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
-import { sourceDeLAppStore } from "./stores";
+import { sourceDeGooglePlay, sourceDeLAppStore } from "./stores";
 
 /** Une source qui sait dire le monde tel qu'il était à un moment passé (le jeu fictif). */
 export type SourceDatee = { aLaDate(moment: string): SourceApp };
@@ -17,6 +18,8 @@ export type DependancesDeLHistorique = {
   source: SourceDatee;
   /** L'App Store fictif, tel qu'il était publié à un moment passé (lot 7) ; sans lui, l'App Store n'est pas branché. */
   appStore?: { aLaDate(moment: string): SourceAppStore };
+  /** Google Play fictif, tel qu'il était publié à un moment passé (lot 8) ; sans lui, Google Play n'est pas branché. */
+  googlePlay?: { aLaDate(moment: string): SourceGooglePlay };
   /** Le moment présent, au format AAAA-MM-JJTHH:MM:SS, à l'heure de Paris. */
   maintenant: () => string;
   /** Le nombre de jours d'historique, aujourd'hui compris. */
@@ -38,6 +41,7 @@ export function creerServiceHistoriqueFictif({
   depot,
   source,
   appStore,
+  googlePlay,
   maintenant,
   jours,
 }: DependancesDeLHistorique): ServiceHistoriqueFictif {
@@ -60,7 +64,7 @@ export function creerServiceHistoriqueFictif({
           sources: [
             sourceDeLApp(source.aLaDate(moment)),
             appStore ? sourceDeLAppStore(appStore.aLaDate(moment), depot) : sourceNonBranchee("app_store"),
-            sourceNonBranchee("google_play"),
+            googlePlay ? sourceDeGooglePlay(googlePlay.aLaDate(moment)) : sourceNonBranchee("google_play"),
             sourceNonBranchee("sauvegarde"),
           ],
           maintenant: () => moment,

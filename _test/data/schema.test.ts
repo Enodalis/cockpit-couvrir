@@ -121,8 +121,17 @@ describe("les migrations de la base du cockpit", () => {
       "telechargements",
       "telechargements_depuis_fiche",
     ]);
-    expect(await colonnes("plantages_par_jour")).toEqual(["releve_id", "store", "jour", "version", "plantages"]);
-    expect(MIGRATIONS).toHaveLength(7);
+    expect((await colonnes("plantages_par_jour")).slice(0, 5)).toEqual(["releve_id", "store", "jour", "version", "plantages"]);
+  });
+
+  it("ajoutent les blocages (ANR) aux plantages (lot 8, migration 9) : vides pour l'App Store, qui n'en publie pas", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = (await base.execute("SELECT name, type, \"notnull\" FROM pragma_table_info('plantages_par_jour')")).rows;
+    expect(colonnes.map((c) => c.name)).toEqual(["releve_id", "store", "jour", "version", "plantages", "blocages"]);
+    expect(colonnes.at(-1)).toMatchObject({ type: "INTEGER", notnull: 0 });
+    // La migration 8 est celle du lot 9 (la sauvegarde) : jusqu'à sa fusion, celle du lot 8 est la dernière du tableau.
+    expect(MIGRATIONS.at(-1)).toEqual(["ALTER TABLE plantages_par_jour ADD COLUMN blocages INTEGER"]);
   });
 
   it("notent la base de l'app relevée pour chaque relevé fait avant la migration 5", async () => {

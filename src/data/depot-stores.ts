@@ -16,8 +16,11 @@ export type JourDeStore = {
   telechargementsDepuisLaFiche: number;
 };
 
-/** Les plantages d'un jour publié, pour une version de l'app. */
-export type PlantagesDuJour = { jour: string; version: string; plantages: number };
+/**
+ * Les plantages d'un jour publié, pour une version de l'app. Android vitals (lot 8) n'est pas réparti par version
+ * (`version` vide) ; il donne aussi les blocages (ANR), et écrit chaque jour qu'il couvre, même sans rapport.
+ */
+export type PlantagesDuJour = { jour: string; version: string; plantages: number; blocages?: number };
 
 /** Ce qu'un relevé a recopié d'un store. */
 export type StoreEnregistre = { jours: JourDeStore[]; plantages: PlantagesDuJour[] };
@@ -42,8 +45,8 @@ export function instructionsDesStores(id: string, stores: StoresEnregistres): In
       args: [store, j.jour, j.vuesFiche, j.telechargements, j.telechargementsDepuisLaFiche],
     })),
     ...(s?.plantages ?? []).map((p) => ({
-      sql: `INSERT INTO plantages_par_jour (releve_id, store, jour, version, plantages) VALUES (${id}, ?, ?, ?, ?)`,
-      args: [store, p.jour, p.version, p.plantages],
+      sql: `INSERT INTO plantages_par_jour (releve_id, store, jour, version, plantages, blocages) VALUES (${id}, ?, ?, ?, ?, ?)`,
+      args: [store, p.jour, p.version, p.plantages, p.blocages ?? null],
     })),
   ]);
 }
@@ -60,7 +63,7 @@ export async function lireHistoriqueStores(base: Client, depuisJour: string): Pr
       args: [depuisJour],
     }),
     base.execute({
-      sql: `SELECT p.releve_id, r.fait_le, p.store, p.jour, p.version, p.plantages
+      sql: `SELECT p.releve_id, r.fait_le, p.store, p.jour, p.version, p.plantages, p.blocages
             FROM plantages_par_jour p JOIN releves r ON r.id = p.releve_id WHERE p.jour >= ?
             ORDER BY r.fait_le, r.id, p.store, p.jour, p.version`,
       args: [depuisJour],
@@ -81,6 +84,7 @@ export async function lireHistoriqueStores(base: Client, depuisJour: string): Pr
       jour: String(l.jour),
       version: String(l.version),
       plantages: Number(l.plantages),
+      ...(l.blocages === null || l.blocages === undefined ? {} : { blocages: Number(l.blocages) }),
     })),
   };
 }
@@ -88,5 +92,11 @@ export async function lireHistoriqueStores(base: Client, depuisJour: string): Pr
 /** Le dernier jour publié qu'un relevé a recopié de ce store, ou null. */
 export async function lireDernierJourDeStore(base: Client, store: NomDeStore): Promise<string | null> {
   const l = (await base.execute({ sql: "SELECT MAX(jour) AS jour FROM stores_par_jour WHERE store = ?", args: [store] })).rows[0];
+  return l?.jour === null || l?.jour === undefined ? null : String(l.jour);
+}
+
+/** Le dernier jour de plantages qu'un relevé a recopié de ce store, ou null (lot 8 : Android vitals publie à part). */
+export async function lireDernierJourDePlantages(base: Client, store: NomDeStore): Promise<string | null> {
+  const l = (await base.execute({ sql: "SELECT MAX(jour) AS jour FROM plantages_par_jour WHERE store = ?", args: [store] })).rows[0];
   return l?.jour === null || l?.jour === undefined ? null : String(l.jour);
 }

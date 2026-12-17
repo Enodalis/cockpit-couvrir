@@ -6,9 +6,11 @@ import { lireConfiguration } from "@/data/configuration";
 import { creerControleDesComptes } from "@/data/controle-des-comptes";
 import { creerControleDuRole } from "@/data/controle-du-role";
 import { creerSourceAppStoreFictive } from "@/data/fictif/app-store-fictive";
+import { creerSourceGooglePlayFictive } from "@/data/fictif/google-play-fictive";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
 import type { SourceAppStore } from "@/data/sources/app-store";
 import { creerAppStoreConnect } from "@/data/sources/app-store-connect";
+import { type SourceGooglePlay, creerGooglePlay } from "@/data/sources/google-play";
 import { creerSourceAppPostgres } from "@/data/sources/app-postgres";
 import { connexionPostgres } from "@/data/sources/connexion-postgres";
 import { maintenantAParis, minuteur } from "@/lib/horloge";
@@ -22,7 +24,7 @@ import { reglagesDuMode, sourceDuMode } from "./mode";
 import { type ServiceReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
 import { type ServiceReleveALaDemande, creerReleveALaDemande } from "./releve-a-la-demande";
 import { type ServiceSante, creerServiceSante } from "./sante";
-import { type ServiceStores, creerServiceStores, sourceDeLAppStore } from "./stores";
+import { type ServiceStores, creerServiceStores, sourceDeGooglePlay, sourceDeLAppStore } from "./stores";
 import { type ServiceVerification, creerServiceVerification } from "./verification";
 
 /** La graine du jeu fictif : la même graine rend toujours le même jeu. */
@@ -61,21 +63,31 @@ function accesALAppStore() {
   return mode === "personnel" ? appStore : null;
 }
 
+/** L'accès à Google Play (les trois variables GOOGLE_*), seulement en version personnelle ; sinon rien (lot 8). */
+function accesAGooglePlay() {
+  const { mode, googlePlay } = lireConfiguration();
+  return mode === "personnel" ? googlePlay : null;
+}
+
 /** Le monde fictif de l'app, le même que celui de l'historique fictif : le relevé du jour le prolonge sans saut. */
 const appFictive = () =>
   creerSourceAppFictive({ graine: GRAINE_DU_JEU_FICTIF, maintenant: maintenantAParis, historique: JOURS_D_HISTORIQUE_FICTIF });
 
 /** L'App Store fictif, adossé aux comptes du monde fictif de l'app. */
 const appStoreFictif = () => creerSourceAppStoreFictive({ graine: GRAINE_DU_JEU_FICTIF, app: appFictive(), maintenant: maintenantAParis });
+/** Google Play fictif, adossé aux comptes du monde fictif de l'app, sur son propre flux de hasard (lot 8). */
+const googlePlayFictif = () =>
+  creerSourceGooglePlayFictive({ graine: GRAINE_DU_JEU_FICTIF, app: appFictive(), maintenant: maintenantAParis });
 
 /**
  * Le service du relevé. La démonstration ne lit que le jeu fictif ; la version personnelle lit la vraie base de l'app
- * (lot 6) et App Store Connect (lot 7), ou les dit non branchées sans leurs variables. Google Play se branche au lot 8 ;
+ * (lot 6), App Store Connect (lot 7) et Google Play (lot 8), ou les dit non branchées sans leurs variables ;
  * la sauvegarde ne se lit que sur le VPS, au lot 9.
  */
 export async function getServiceReleve(): Promise<ServiceReleve> {
   const connexion = connexionALApp();
   const acces = accesALAppStore();
+  const accesGP = accesAGooglePlay();
   const depot = (await ouvrir()).releves;
   const app = sourceDuMode(mode(), {
     fictive: appFictive,
@@ -85,12 +97,16 @@ export async function getServiceReleve(): Promise<ServiceReleve> {
     fictive: appStoreFictif,
     ...(acces ? { reelle: () => creerAppStoreConnect({ acces }) } : {}),
   });
+  const googlePlay = sourceDuMode<SourceGooglePlay>(mode(), {
+    fictive: googlePlayFictif,
+    ...(accesGP ? { reelle: () => creerGooglePlay({ acces: accesGP }) } : {}),
+  });
   return creerServiceReleve({
     depot,
     sources: [
       app ? sourceDeLApp(app) : sourceNonBranchee("app"),
       appStore ? sourceDeLAppStore(appStore, depot) : sourceNonBranchee("app_store"),
-      sourceNonBranchee("google_play"),
+      googlePlay ? sourceDeGooglePlay(googlePlay) : sourceNonBranchee("google_play"),
       sourceNonBranchee("sauvegarde"),
     ],
     maintenant: maintenantAParis,
@@ -118,12 +134,15 @@ export async function getServiceReleveALaDemande(): Promise<ServiceReleveALaDema
 export async function getServiceVerification(): Promise<ServiceVerification> {
   const connexion = connexionALApp();
   const acces = accesALAppStore();
+  const accesGP = accesAGooglePlay();
   return creerServiceVerification({
     depot: (await ouvrir()).releves,
     controleDesComptes: connexion ? creerControleDesComptes(connexion) : null,
     controleDuRole: connexion ? creerControleDuRole(connexion) : null,
     // Lot 7 · pnpm verifier:appstore : App Store Connect, en version personnelle seulement.
     appStore: acces ? creerAppStoreConnect({ acces }) : null,
+    // Lot 8 · pnpm verifier:googleplay : Google Play, en version personnelle seulement.
+    googlePlay: accesGP ? creerGooglePlay({ acces: accesGP }) : null,
     maintenant: maintenantAParis,
   });
 }
@@ -183,6 +202,7 @@ export async function getServiceHistoriqueFictif(): Promise<ServiceHistoriqueFic
     depot: (await ouvrir()).releves,
     source: appFictive(),
     appStore: appStoreFictif(),
+    googlePlay: googlePlayFictif(),
     maintenant: maintenantAParis,
     jours: JOURS_D_HISTORIQUE_FICTIF,
   });

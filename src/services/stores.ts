@@ -1,13 +1,17 @@
-// Couche service : les stores (lot 7, écrit pour plusieurs stores : Google Play au lot 8). Fonctions pures : les lignes
+// Couche service : les stores (lot 7, écrit pour plusieurs stores ; Google Play au lot 8). Fonctions pures : les lignes
 // des rapports, le dépôt et le moment du relevé arrivent en paramètre.
 //  - au relevé, les lignes d'un rapport deviennent des comptes par jour publié (vues de la fiche, premiers téléchargements,
-//    ceux faits depuis la fiche, plantages par version) ; le relevé relit les cinq derniers jours connus, que le store
-//    corrige, et 35 jours au premier passage (ce que le store garde) ;
+//    ceux faits depuis la fiche, plantages par version). L'App Store relit les cinq derniers jours connus, qu'Apple
+//    corrige, et 35 jours au premier passage (ce qu'Apple garde) ; Google Play relit 90 jours à chaque passage (Google
+//    garde ses fichiers mensuels) et Android vitals sur 30 jours, plantages et blocages (ANR), chaque jour couvert écrit ;
 //  - à l'écran, chaque jour d'un store se prend dans le dernier relevé qui l'a recopié ; la période choisie s'arrête au
-//    dernier jour publié. Un jour non publié n'est jamais un zéro.
+//    dernier jour publié par tous les stores qui ont publié (les jours communs, lot 8), pour que l'ensemble, le graphique
+//    empilé et le taux additionnent les mêmes jours. Un jour non publié n'est jamais un zéro ; un jour qu'Android vitals
+//    couvre sans rapport, si (un vrai zéro). Les plantages de chaque store ont leurs propres 30 jours.
 
 import type { DepotReleves, JourDeStore, NomDeStore, PlantagesDuJour, StoreEnregistre } from "@/data/depot-releves";
 import type { LignesAppStore, SourceAppStore } from "@/data/sources/app-store";
+import type { LignesGooglePlay, SourceGooglePlay } from "@/data/sources/google-play";
 import { type Periode, lirePeriode } from "./evolution";
 import type { SourceDuReleve } from "./releve";
 
@@ -23,6 +27,10 @@ const JOURS_RELUS = 5;
 export const JOURS_GARDES_PAR_LE_STORE = 35;
 /** La fenêtre des plantages, comme toute la santé technique. */
 const JOURS_DE_PLANTAGES = 30;
+/** Ce que Google Play relit à chaque relevé : la plus longue période de l'écran (lot 8). */
+export const JOURS_RELUS_GOOGLE_PLAY = 90;
+/** Android vitals n'est pas réparti par version : ses plantages portent une version vide. */
+const SANS_VERSION = "";
 
 const decaler = (jour: string, jours: number) => new Date(Date.parse(`${jour}T00:00:00Z`) + jours * JOUR).toISOString().slice(0, 10);
 const egal = (texte: string, attendu: string) => texte.trim().toLowerCase() === attendu;
@@ -87,6 +95,32 @@ export function sourceDeLAppStore(source: SourceAppStore, depot: Pick<DepotRelev
   };
 }
 
+/**
+ * Les comptes par jour de Google Play : les jours de l'export à partir de `depuis` (installations, visiteurs de la
+ * fiche, acquisitions depuis la fiche), et chaque jour qu'Android vitals couvre, avec ses plantages et ses blocages.
+ */
+export function calculerGooglePlay(lignes: LignesGooglePlay, depuis: string): StoreEnregistre {
+  return {
+    jours: lignes.export
+      .filter((j) => j.jour >= depuis)
+      .map((j) => ({ jour: j.jour, vuesFiche: j.vuesFiche, telechargements: j.installations, telechargementsDepuisLaFiche: j.installationsDepuisFiche })),
+    plantages: lignes.androidVitals.map((j) => ({ jour: j.jour, version: SANS_VERSION, plantages: j.plantages, blocages: j.blocages })),
+  };
+}
+
+/** Google Play, source du relevé : 90 jours d'export et 30 jours d'Android vitals, recopiés dans le relevé. */
+export function sourceDeGooglePlay(source: SourceGooglePlay): SourceDuReleve {
+  return {
+    nom: "google_play",
+    async relever(faitLe) {
+      const jusquAu = faitLe.slice(0, 10);
+      const depuis = decaler(jusquAu, -JOURS_RELUS_GOOGLE_PLAY);
+      const lignes = await source.lire({ depuis, jusquAu, joursAndroidVitals: JOURS_DE_PLANTAGES });
+      return { stores: { google_play: calculerGooglePlay(lignes, depuis) } };
+    },
+  };
+}
+
 /** Les chiffres d'un store, ou de l'ensemble des stores, sur la période. */
 export type ChiffresDeStore = {
   vuesFiche: number;
@@ -96,8 +130,29 @@ export type ChiffresDeStore = {
   conversion: number | null;
 };
 
-/** Les plantages d'un store sur les 30 jours qui finissent au dernier jour publié, et les jours qu'il a publiés. */
-export type PlantagesDeStore = { plantages: number; joursPublies: number; jours: number; du: string; au: string };
+/**
+ * L'ensemble des stores : il additionne des vues et des conversions de définitions voisines (Apple : vues uniques de la
+ * fiche ; Google : visiteurs qui n'avaient pas l'app), donc approché (lot 8).
+ */
+export type EnsembleDesStores = ChiffresDeStore & { approche: true };
+
+/**
+ * Les plantages d'un store sur ses 30 derniers jours de plantages, et les jours qu'il a publiés. Les blocages (ANR) et
+ * le vrai zéro sont ceux d'Android vitals, qui écrit chaque jour couvert (lot 8) ; Apple ne publie ni l'un ni l'autre.
+ */
+export type PlantagesDeStore = {
+  plantages: number;
+  /** Null pour un store qui ne publie pas de blocages (l'App Store). */
+  blocages: number | null;
+  joursPublies: number;
+  joursAvecPlantages: number;
+  joursAvecBlocages: number | null;
+  /** Vrai quand un jour publié sans plantage vaut 0 (Android vitals) ; faux quand le store tait ces jours (Apple). */
+  vraiZero: boolean;
+  jours: number;
+  du: string;
+  au: string;
+};
 
 /** Le taux d'inscription, approché : deux sources (les comptes de l'app, les installations des stores), mêmes jours. */
 export type TauxDInscription = {
@@ -117,8 +172,8 @@ export type VueStores = {
   au: string | null;
   /** Les chiffres de chaque store sur la période ; null quand il n'a publié aucun jour de la période. */
   stores: Record<NomDeStore, ChiffresDeStore | null>;
-  /** L'ensemble des stores, dès que deux ont des chiffres. */
-  ensemble: ChiffresDeStore | null;
+  /** L'ensemble des stores, dès que deux ont des chiffres ; approché. */
+  ensemble: EnsembleDesStores | null;
   /** Les installations de tous les stores, cumulées. */
   installations: number;
   /** Chaque jour de la période, les installations de chaque store qui l'a publié et leur total (null : aucun). */
@@ -159,8 +214,18 @@ export function creerServiceStores(depot: DepotReleves): ServiceStores {
   return {
     async lire(periodeDemandee) {
       const periode = lirePeriode(periodeDemandee);
-      // La période finit au dernier jour publié, tous stores confondus.
-      const dernierJour = (await Promise.all(STORES.map((s) => depot.dernierJourDeStore(s)))).filter((j): j is string => j !== null).sort().at(-1) ?? null;
+      const [derniersJours, derniersPlantages] = await Promise.all([
+        Promise.all(STORES.map((s) => depot.dernierJourDeStore(s))),
+        Promise.all(STORES.map((s) => depot.dernierJourDePlantages(s))),
+      ]);
+      // Les jours communs : la période finit au dernier jour publié par tous les stores qui ont publié.
+      const au = derniersJours.filter((j): j is string => j !== null).sort()[0] ?? null;
+      // Les plantages d'un store finissent à son dernier jour connu : son dernier jour publié, ou le dernier qu'Android
+      // vitals couvre, au-delà de l'export.
+      const auDesPlantages = parStore((s) => {
+        const i = STORES.indexOf(s);
+        return [derniersJours[i], derniersPlantages[i]].filter((j): j is string => j !== null).sort().at(-1) ?? null;
+      });
       const vide: VueStores = {
         periode,
         du: null,
@@ -172,16 +237,48 @@ export function creerServiceStores(depot: DepotReleves): ServiceStores {
         tauxDInscription: null,
         plantages: parStore(() => null),
       };
-      if (!dernierJour) return vide;
+      const bornes = [
+        ...(au ? [decaler(au, -(periode - 1))] : []),
+        ...STORES.flatMap((s) => {
+          const fin = auDesPlantages[s];
+          return fin ? [decaler(fin, -(JOURS_DE_PLANTAGES - 1))] : [];
+        }),
+      ].sort();
+      if (bornes.length === 0) return vide;
 
-      const au = dernierJour;
-      const du = decaler(au, -(periode - 1));
-      const duPlantages = decaler(au, -(JOURS_DE_PLANTAGES - 1));
-      const historique = await depot.historiqueStores(du < duPlantages ? du : duPlantages);
-      const jours = dernierParJour(historique.jours);
+      const historique = await depot.historiqueStores(bornes[0]);
       const plantages = dernierParJour(historique.plantages);
+      const vuePlantages = parStore((s): PlantagesDeStore | null => {
+        const fin = auDesPlantages[s];
+        if (!fin) return null;
+        const debut = decaler(fin, -(JOURS_DE_PLANTAGES - 1));
+        const parJour = new Map<string, { plantages: number; blocages: number | null }>();
+        for (const p of plantages) {
+          if (p.store !== s || p.jour < debut || p.jour > fin) continue;
+          const j = parJour.get(p.jour) ?? { plantages: 0, blocages: null };
+          j.plantages += p.plantages;
+          if (p.blocages !== undefined && p.blocages !== null) j.blocages = (j.blocages ?? 0) + p.blocages;
+          parJour.set(p.jour, j);
+        }
+        const jours = [...parJour.values()];
+        const avecBlocages = jours.some((j) => j.blocages !== null);
+        return {
+          plantages: jours.reduce((n, j) => n + j.plantages, 0),
+          blocages: avecBlocages ? jours.reduce((n, j) => n + (j.blocages ?? 0), 0) : null,
+          joursPublies: jours.length,
+          joursAvecPlantages: jours.filter((j) => j.plantages > 0).length,
+          joursAvecBlocages: avecBlocages ? jours.filter((j) => (j.blocages ?? 0) > 0).length : null,
+          vraiZero: avecBlocages,
+          jours: JOURS_DE_PLANTAGES,
+          du: debut,
+          au: fin,
+        };
+      });
+      if (!au) return { ...vide, plantages: vuePlantages };
+
+      const du = decaler(au, -(periode - 1));
+      const jours = dernierParJour(historique.jours);
       const dansLaPeriode = jours.filter((j) => j.jour >= du && j.jour <= au);
-      const publies = new Set(jours.map((j) => j.store));
 
       const stores = parStore((s) => {
         const deSt = dansLaPeriode.filter((j) => j.store === s);
@@ -203,7 +300,7 @@ export function creerServiceStores(depot: DepotReleves): ServiceStores {
         du,
         au,
         stores,
-        ensemble: avecChiffres.length >= 2 ? additionner(dansLaPeriode) : null,
+        ensemble: avecChiffres.length >= 2 ? { ...additionner(dansLaPeriode), approche: true } : null,
         installations: dansLaPeriode.reduce((s, j) => s + j.telechargements, 0),
         parJour: joursDeLaPeriode.map((jour) => {
           const duJour = dansLaPeriode.filter((j) => j.jour === jour);
@@ -224,17 +321,7 @@ export function creerServiceStores(depot: DepotReleves): ServiceStores {
                 stores: avecChiffres,
               }
             : null,
-        plantages: parStore((s) => {
-          if (!publies.has(s)) return null;
-          const deSt = plantages.filter((p) => p.store === s && p.jour >= duPlantages && p.jour <= au);
-          return {
-            plantages: deSt.reduce((n, p) => n + p.plantages, 0),
-            joursPublies: new Set(deSt.map((p) => p.jour)).size,
-            jours: JOURS_DE_PLANTAGES,
-            du: duPlantages,
-            au,
-          };
-        }),
+        plantages: vuePlantages,
       };
     },
   };

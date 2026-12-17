@@ -4,7 +4,13 @@
 
 import { dateEtHeure } from "@/components/format";
 import type { IssueDeLaDemande } from "@/services/demande-de-rapports";
-import type { EssaiVerifie, VerificationAppStore, VerificationDuReleve, VerificationDuRole } from "@/services/verification";
+import type {
+  EssaiVerifie,
+  VerificationAppStore,
+  VerificationDuReleve,
+  VerificationDuRole,
+  VerificationGooglePlay,
+} from "@/services/verification";
 
 type Reponse = { texte: string; code: number };
 
@@ -72,6 +78,48 @@ export function texteVerificationAppStore(v: VerificationAppStore): Reponse {
       `Vues de la fiche présentes : ${ouiNon(v.vues)} · Premiers téléchargements présents : ${ouiNon(v.installations)} · Plantages : ${v.joursDePlantages} jour${v.joursDePlantages > 1 ? "s" : ""} publié${v.joursDePlantages > 1 ? "s" : ""}`,
     );
   }
+  return { texte: `${lignes.join("\n")}\n`, code: v.conforme ? 0 : 1 };
+}
+
+// Lot 8 · pnpm verifier:googleplay : chaque étape de la lecture de Google Play et la forme de ce qu'elle a lu, jamais une
+// clé, un identifiant (ni le paquet, ni le bucket, ni l'adresse du compte de service) ni une valeur.
+
+const echec = (e: { message: string; statut: number | null }) => `${e.message}${e.statut ? ` (HTTP ${e.statut})` : ""}`;
+const periode = (n: number, du: string | null, au: string | null) => (du && au ? `${n} (du ${jour(du)} au ${jour(au)})` : `${n}`);
+
+/** pnpm verifier:googleplay : le compte, le jeton, l'export et Android vitals (critères 1 et 2 du lot 8). */
+export function texteVerificationGooglePlay(v: VerificationGooglePlay): Reponse {
+  if (v.etat === "non_branchee") {
+    return { texte: "Google Play n’est pas branché : COCKPIT_MODE=personnel et les trois variables GOOGLE_* sont attendus.\n", code: 1 };
+  }
+  const lignes = ["Google Play : l’état et la forme de la lecture, jamais une clé, un identifiant ni une valeur."];
+  lignes.push(v.compte.ok ? "Compte de service : fichier lu." : `Compte de service : ${echec(v.compte)}`);
+  if (v.jeton) lignes.push(v.jeton.ok ? "Jeton : accepté (rapports groupés, Android vitals)." : `Jeton : ${echec(v.jeton)}`);
+  if (v.export) {
+    if (!v.export.ok) lignes.push(`Export de la Play Console : ${echec(v.export)}`);
+    else {
+      const { fichiers, jours, du, au } = v.export;
+      lignes.push(
+        "Export de la Play Console : bucket lisible.",
+        `  Fichiers mensuels lus : ${fichiers.installations} d’installations · ${fichiers.fiche} de la fiche du store`,
+        jours > 0
+          ? `  Jours lus : ${periode(jours, du, au)}`
+          : "  Jours lus : 0 (la Play Console dépose le premier export 3 à 7 jours après les premières installations)",
+        `  Installations présentes : ${ouiNon(v.export.installations)} · Vues de la fiche présentes : ${ouiNon(v.export.vues)}`,
+      );
+    }
+  }
+  if (v.androidVitals) {
+    if (!v.androidVitals.ok) lignes.push(`Android vitals : ${echec(v.androidVitals)}`);
+    else {
+      const { jours, du, au } = v.androidVitals;
+      lignes.push(
+        "Android vitals : accessible.",
+        jours > 0 ? `  Jours couverts : ${periode(jours, du, au)}` : "  Jours couverts : 0 (Android vitals n’a encore publié aucun jour pour l’app)",
+      );
+    }
+  }
+  if (v.conforme) lignes.push("Tout est lisible.");
   return { texte: `${lignes.join("\n")}\n`, code: v.conforme ? 0 : 1 };
 }
 

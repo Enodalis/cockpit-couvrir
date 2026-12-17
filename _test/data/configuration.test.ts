@@ -43,4 +43,24 @@ describe("la configuration du cockpit", () => {
       expect(lireConfiguration({ ...env, [manquante]: "  " }).appStore).toBeNull();
     }
   });
+
+  it("lit l'accès à Google Play dans les trois variables GOOGLE_*, toutes présentes ou aucun accès (lot 8)", () => {
+    const env = {
+      GOOGLE_SERVICE_ACCOUNT_PATH: "/chemin/fictif/compte.json",
+      GOOGLE_PLAY_PACKAGE: "com.example.cockpit",
+      // Copié de la Play Console, avec gs:// et un chemin : seul le nom du bucket est gardé.
+      GOOGLE_PLAY_BUCKET: "gs://pubsite_prod_rev_exemple/stats/installs/",
+    };
+    expect(lireConfiguration(env).googlePlay).toEqual({
+      cheminCompte: "/chemin/fictif/compte.json",
+      paquet: "com.example.cockpit",
+      bucket: "pubsite_prod_rev_exemple",
+    });
+    expect(lireConfiguration({}).googlePlay).toBeNull();
+    for (const manquante of Object.keys(env)) {
+      expect(lireConfiguration({ ...env, [manquante]: "" }).googlePlay).toBeNull();
+      expect(lireConfiguration({ ...env, [manquante]: "  " }).googlePlay).toBeNull();
+    }
+    expect(lireConfiguration({ ...env, GOOGLE_PLAY_BUCKET: "gs://" }).googlePlay).toBeNull();
+  });
 });

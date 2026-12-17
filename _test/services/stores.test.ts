@@ -5,8 +5,19 @@ import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { JourDeStore } from "@/data/depot-releves";
 import type { LignesAppStore, SourceAppStore } from "@/data/sources/app-store";
 import { creerServiceReleve } from "@/services/releve";
-import { calculerAppStore, creerServiceStores, jourDepuisLequelRelire, sourceDeLAppStore } from "@/services/stores";
+import type { LignesGooglePlay, SourceGooglePlay } from "@/data/sources/google-play";
+import {
+  calculerAppStore,
+  calculerGooglePlay,
+  creerServiceStores,
+  jourDepuisLequelRelire,
+  sourceDeGooglePlay,
+  sourceDeLAppStore,
+} from "@/services/stores";
 import { avecAudience } from "../fixtures/releve";
+
+/** Apple ne publie ni blocage ni jour sans plantage : ses plantages n'ont pas de vrai zéro (lot 8). */
+const SANS_BLOCAGES = { blocages: null, joursAvecBlocages: null, vraiZero: false };
 
 const AUDIENCE = { utilisateurs: 248, utilisateursActifs: 133, chevaux: 386, utilisateursNotifsActives: 178, notificationsEnvoyees: 420 };
 
@@ -150,7 +161,7 @@ describe("la vue des stores", () => {
       },
     });
     const vue = await creerServiceStores(depot).lire("7");
-    expect(vue.ensemble).toEqual({ vuesFiche: 54, telechargements: 10, telechargementsDepuisLaFiche: 8, conversion: 8 / 54 });
+    expect(vue.ensemble).toEqual({ vuesFiche: 54, telechargements: 10, telechargementsDepuisLaFiche: 8, conversion: 8 / 54, approche: true });
     expect(vue.installations).toBe(10);
     expect(vue.parJour.at(-1)).toEqual({ jour: "2026-12-14", parStore: { app_store: 6, google_play: 4 }, total: 10 });
   });
@@ -173,7 +184,7 @@ describe("la vue des stores", () => {
 
   it("compte les plantages des 30 derniers jours publiés et le nombre de jours qu'Apple a publiés", async () => {
     const vue = await creerServiceStores(await depotAvecDeuxReleves()).lire("7");
-    expect(vue.plantages.app_store).toEqual({ plantages: 11, joursPublies: 2, jours: 30, du: "2026-11-15", au: "2026-12-14" });
+    expect(vue.plantages.app_store).toEqual({ ...SANS_BLOCAGES, plantages: 11, joursPublies: 2, joursAvecPlantages: 2, jours: 30, du: "2026-11-15", au: "2026-12-14" });
     expect(vue.plantages.google_play).toBeNull();
   });
 
@@ -181,11 +192,136 @@ describe("la vue des stores", () => {
     const depot = creerDepotEnMemoire();
     await depot.enregistrer("2026-12-16T06:00:00", { stores: { app_store: { jours: [jourDeStore("2026-12-14", 2)], plantages: [] } } });
     expect((await creerServiceStores(depot).lire()).plantages.app_store).toEqual({
+      ...SANS_BLOCAGES,
+      joursAvecPlantages: 0,
       plantages: 0,
       joursPublies: 0,
       jours: 30,
       du: "2026-11-15",
       au: "2026-12-14",
     });
+  });
+});
+
+describe("Google Play (lot 8)", () => {
+  const LIGNES: LignesGooglePlay = {
+    export: [
+      { jour: "2026-09-16", installations: 9, vuesFiche: 90, installationsDepuisFiche: 8 },
+      { jour: "2026-12-11", installations: 3, vuesFiche: 14, installationsDepuisFiche: 2 },
+      { jour: "2026-12-12", installations: 0, vuesFiche: 5, installationsDepuisFiche: 0 },
+    ],
+    androidVitals: [
+      { jour: "2026-12-13", plantages: 0, blocages: 0 },
+      { jour: "2026-12-14", plantages: 2, blocages: 1 },
+    ],
+  };
+
+  it("étant donné l'export de la Play Console, compte par jour les installations, les visiteurs de la fiche et ses acquisitions", () => {
+    expect(calculerGooglePlay(LIGNES, "2026-09-17")).toEqual({
+      jours: [
+        { jour: "2026-12-11", vuesFiche: 14, telechargements: 3, telechargementsDepuisLaFiche: 2 },
+        { jour: "2026-12-12", vuesFiche: 5, telechargements: 0, telechargementsDepuisLaFiche: 0 },
+      ],
+      // Android vitals n'est pas réparti par version : chaque jour couvert est écrit, même sans rapport.
+      plantages: [
+        { jour: "2026-12-13", version: "", plantages: 0, blocages: 0 },
+        { jour: "2026-12-14", version: "", plantages: 2, blocages: 1 },
+      ],
+    });
+  });
+
+  it("relit les 90 derniers jours à chaque relevé, et Android vitals sur 30 jours", async () => {
+    const depot = creerDepotEnMemoire();
+    const demandes: unknown[] = [];
+    const source: SourceGooglePlay = { nom: "google_play", lire: async (d) => (demandes.push(d), LIGNES) };
+    const reponse = await creerServiceReleve({ depot, sources: [sourceDeGooglePlay(source)], maintenant: () => "2026-12-16T06:00:00" }).relever();
+    expect(reponse.sources).toEqual([{ nom: "google_play", etat: "relevée" }]);
+    expect(demandes).toEqual([{ depuis: "2026-09-17", jusquAu: "2026-12-16", joursAndroidVitals: 30 }]);
+    expect(await depot.dernierJourDeStore("google_play")).toBe("2026-12-12");
+    expect(await depot.dernierJourDePlantages("google_play")).toBe("2026-12-14");
+  });
+
+  /** L'App Store publie jusqu'au 14 déc., Google Play jusqu'au 12. */
+  async function deuxStores() {
+    const depot = creerDepotEnMemoire();
+    await depot.enregistrer("2026-12-16T06:00:00", {
+      ...avecAudience(AUDIENCE),
+      inscriptions: jours("2026-09-18", "2026-12-16").map((jour) => ({ jour, nombre: 2 })),
+      stores: {
+        app_store: { jours: jours("2026-11-01", "2026-12-14").map((j) => jourDeStore(j, 5)), plantages: [] },
+        google_play: {
+          jours: jours("2026-11-01", "2026-12-12").map((j) => ({ jour: j, vuesFiche: 10, telechargements: 2, telechargementsDepuisLaFiche: 1 })),
+          plantages: jours("2026-11-15", "2026-12-14").map((j) => ({
+            jour: j,
+            version: "",
+            plantages: j === "2026-12-01" ? 3 : j === "2026-12-05" ? 1 : 0,
+            blocages: j === "2026-12-05" ? 2 : 0,
+          })),
+        },
+      },
+    });
+    return depot;
+  }
+
+  it("étant donné l'export de la Play Console, met Google Play à côté de l'App Store, sur les jours que les deux ont publiés", async () => {
+    const vue = await creerServiceStores(await deuxStores()).lire("7");
+    expect(vue).toMatchObject({ du: "2026-12-06", au: "2026-12-12" });
+    expect(vue.stores.app_store).toEqual({ vuesFiche: 140, telechargements: 35, telechargementsDepuisLaFiche: 28, conversion: 28 / 140 });
+    expect(vue.stores.google_play).toEqual({ vuesFiche: 70, telechargements: 14, telechargementsDepuisLaFiche: 7, conversion: 7 / 70 });
+    // L'ensemble additionne deux définitions voisines de la vue de la fiche : approché.
+    expect(vue.ensemble).toEqual({ vuesFiche: 210, telechargements: 49, telechargementsDepuisLaFiche: 35, conversion: 35 / 210, approche: true });
+    expect(vue.installations).toBe(49);
+    expect(vue.parJour.at(-1)).toEqual({ jour: "2026-12-12", parStore: { app_store: 5, google_play: 2 }, total: 7 });
+  });
+
+  it("compte les installations des deux stores dans le taux d'inscription, sur les mêmes jours", async () => {
+    const vue = await creerServiceStores(await deuxStores()).lire("7");
+    expect(vue.tauxDInscription).toEqual({
+      taux: 14 / 49,
+      comptes: 14,
+      installations: 49,
+      du: "2026-12-06",
+      au: "2026-12-12",
+      stores: ["app_store", "google_play"],
+    });
+  });
+
+  it("étant donné Android vitals, compte les plantages et les blocages sur ses 30 jours, un jour sans rapport valant 0", async () => {
+    const vue = await creerServiceStores(await deuxStores()).lire("7");
+    // Android vitals couvre jusqu'au 14 déc., au-delà de l'export (12 déc.) : les plantages ont leurs propres jours.
+    expect(vue.plantages.google_play).toEqual({
+      plantages: 4,
+      blocages: 2,
+      joursPublies: 30,
+      joursAvecPlantages: 2,
+      joursAvecBlocages: 1,
+      vraiZero: true,
+      jours: 30,
+      du: "2026-11-15",
+      au: "2026-12-14",
+    });
+  });
+
+  it("n'a pas d'ensemble quand Google Play n'a rien publié, et ne retient pas l'App Store", async () => {
+    const depot = creerDepotEnMemoire();
+    await depot.enregistrer("2026-12-16T06:00:00", {
+      stores: { app_store: { jours: [jourDeStore("2026-12-14", 6)], plantages: [] }, google_play: { jours: [], plantages: [] } },
+    });
+    const vue = await creerServiceStores(depot).lire("7");
+    expect(vue.au).toBe("2026-12-14");
+    expect(vue.stores.google_play).toBeNull();
+    expect(vue.ensemble).toBeNull();
+    expect(vue.plantages.google_play).toBeNull();
+  });
+
+  it("donne les plantages Android même sans aucun export publié", async () => {
+    const depot = creerDepotEnMemoire();
+    await depot.enregistrer("2026-12-16T06:00:00", {
+      stores: { google_play: { jours: [], plantages: [{ jour: "2026-12-14", version: "", plantages: 1, blocages: 0 }] } },
+    });
+    const vue = await creerServiceStores(depot).lire();
+    expect(vue.au).toBeNull();
+    expect(vue.stores.google_play).toBeNull();
+    expect(vue.plantages.google_play).toMatchObject({ plantages: 1, blocages: 0, joursPublies: 1, vraiZero: true, au: "2026-12-14" });
   });
 });

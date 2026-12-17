@@ -105,7 +105,7 @@ describe("le groupe Plantages", () => {
   });
 
   it("dit « Aucun rapport » quand Apple n'a publié aucun jour de plantages, jamais 0", () => {
-    const aucun: VueStores = { ...VUE_STORES, plantages: { ...VUE_STORES.plantages, app_store: { plantages: 0, joursPublies: 0, jours: 30, du: "2026-11-15", au: "2026-12-14" } } };
+    const aucun: VueStores = { ...VUE_STORES, plantages: { ...VUE_STORES.plantages, app_store: { plantages: 0, blocages: null, joursPublies: 0, joursAvecPlantages: 0, joursAvecBlocages: null, vraiZero: false, jours: 30, du: "2026-11-15", au: "2026-12-14" } } };
     render(<GroupePlantages vue={aucun} etats={A_JOUR} />);
     expect(texte()).toContain("Plantages iOSAucun rapportApple ne publie pas un jour où moins de 5 utilisateurs sont concernés.");
   });

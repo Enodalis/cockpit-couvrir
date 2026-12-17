@@ -140,6 +140,9 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, store, jour, version)
      )`,
   ],
+  // 9 · lot 8 : les blocages (ANR) d'Android vitals, à côté de ses plantages ; vides pour l'App Store, qui n'en publie
+  // pas. La migration 8 est celle du lot 9 (la sauvegarde) : à sa fusion, elle passe avant celle-ci.
+  ["ALTER TABLE plantages_par_jour ADD COLUMN blocages INTEGER"],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

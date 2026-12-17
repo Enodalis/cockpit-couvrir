@@ -63,7 +63,7 @@ describe("le tableau par store", () => {
     const deux: VueStores = {
       ...VUE_STORES,
       stores: { ...VUE_STORES.stores, google_play: { vuesFiche: 602, telechargements: 130, telechargementsDepuisLaFiche: 130, conversion: 130 / 602 } },
-      ensemble: { vuesFiche: 1463, telechargements: 359, telechargementsDepuisLaFiche: 350, conversion: 350 / 1463 },
+      ensemble: { vuesFiche: 1463, telechargements: 359, telechargementsDepuisLaFiche: 350, conversion: 350 / 1463, approche: true },
     };
     render(<TableauStores vue={deux} etats={{ app_store: { etat: "a_jour" }, google_play: { etat: "a_jour" } }} />);
     expect(rangee("Google Play")).toBe("Google Play60213021,6 %");
