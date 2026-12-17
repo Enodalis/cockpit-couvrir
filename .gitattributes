@@ -1,3 +1,15 @@
-# Les scripts et les unités du déploiement tournent sur Linux, et le reçu de la sauvegarde y est écrit : fins de ligne LF.
-deploiement/** text eol=lf
-_test/fixtures/sauvegarde/** text eol=lf
+# Fins de ligne LF partout, dans le dépôt comme dans la copie de travail, quel que soit le système : le code tourne sur
+# Linux (le VPS, Vercel) et un script ou une unité en CRLF n'y tourne pas.
+* text=auto eol=lf
+
+# Les fichiers binaires ne sont jamais convertis.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.gz binary
