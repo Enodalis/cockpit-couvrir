@@ -9,6 +9,7 @@ import { creerDepotEnMemoire } from "@/data/depot-releves";
 import { creerSourceAppFictive } from "@/data/fictif/source-app-fictive";
 import { creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "@/services/releve";
 import type { EtatDeLaDemande, InspectionAppStore, LignesAppStore } from "@/data/sources/app-store";
+import type { InspectionDeGooglePlay, InspectionGooglePlay } from "@/data/sources/google-play";
 import { bornesDuReleve, creerServiceVerification } from "@/services/verification";
 
 const MAINTENANT = "2026-12-15T06:00:00";
@@ -216,3 +217,65 @@ describe("la vérification de l'App Store", () => {
   });
 });
 
+
+// Lot 8 · pnpm verifier:googleplay : l'état et la forme de chaque lecture de Google Play, jamais une valeur ni un identifiant.
+describe("la vérification de Google Play", () => {
+  const OK = { ok: true } as const;
+  const EXPORT = [
+    { jour: "2026-12-11", installations: 3, vuesFiche: 14, installationsDepuisFiche: 2 },
+    { jour: "2026-12-12", installations: 0, vuesFiche: 5, installationsDepuisFiche: 0 },
+  ];
+  const VITALS = [
+    { jour: "2026-12-13", plantages: 0, blocages: 0 },
+    { jour: "2026-12-14", plantages: 2, blocages: 1 },
+  ];
+  const TOUT_LU: InspectionDeGooglePlay = {
+    compte: OK,
+    jeton: OK,
+    export: { ok: true, jours: EXPORT, fichiers: { installations: 4, fiche: 4 } },
+    androidVitals: { ok: true, jours: VITALS },
+  };
+  const googlePlay = (inspection: InspectionDeGooglePlay): InspectionGooglePlay & { demandes: unknown[] } => {
+    const demandes: unknown[] = [];
+    return {
+      nom: "google_play",
+      demandes,
+      lire: async () => Promise.reject(new Error("la vérification n'appelle que inspecter")),
+      inspecter: async (d) => (demandes.push(d), inspection),
+    };
+  };
+  const service = (gp: InspectionGooglePlay | null) =>
+    creerServiceVerification({ depot: creerDepotEnMemoire(), controleDesComptes: null, controleDuRole: null, googlePlay: gp, maintenant: () => "2026-12-16T09:00:00" });
+
+  it("dit Google Play non branché sans accès configuré", async () => {
+    expect(await service(null).verifierGooglePlay()).toEqual({ etat: "non_branchee" });
+  });
+
+  it("lit comme le relevé (90 jours d'export, 30 d'Android vitals) et ne dit que la forme de chaque étape : conforme", async () => {
+    const gp = googlePlay(TOUT_LU);
+    expect(await service(gp).verifierGooglePlay()).toEqual({
+      etat: "verifie",
+      compte: OK,
+      jeton: OK,
+      export: { ok: true, fichiers: { installations: 4, fiche: 4 }, jours: 2, du: "2026-12-11", au: "2026-12-12", installations: true, vues: true },
+      androidVitals: { ok: true, jours: 2, du: "2026-12-13", au: "2026-12-14" },
+      conforme: true,
+    });
+    expect(gp.demandes).toEqual([{ depuis: "2026-09-17", jusquAu: "2026-12-16", joursAndroidVitals: 30 }]);
+  });
+
+  it("n'est pas conforme quand une étape échoue, et la dit avec sa phrase et son code", async () => {
+    const refus = { ok: false as const, statut: 403, message: "Google refuse la lecture." };
+    const v = await service(googlePlay({ ...TOUT_LU, export: refus })).verifierGooglePlay();
+    expect(v).toMatchObject({ etat: "verifie", export: refus, androidVitals: { ok: true, jours: 2 }, conforme: false });
+  });
+
+  it("n'est pas conforme quand rien n'est encore publié (app pas encore publique, premier export à venir)", async () => {
+    const v = await service(googlePlay({ ...TOUT_LU, export: { ok: true, jours: [], fichiers: { installations: 0, fiche: 0 } }, androidVitals: { ok: true, jours: [] } })).verifierGooglePlay();
+    expect(v).toMatchObject({
+      export: { ok: true, jours: 0, du: null, au: null, installations: false, vues: false },
+      androidVitals: { ok: true, jours: 0, du: null, au: null },
+      conforme: false,
+    });
+  });
+});

@@ -14,7 +14,7 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1 à 7 et 9 à 11 livrés ; lot 12 (trois sections et un menu) en revue. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
+État : socle, lots 1 à 7 et 9 à 12 livrés ; lot 8 (Google Play) en revue. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
 fixe dans `container.ts`) ; en version personnelle, la vraie base de l'app (lot 6, ci-dessous). Il calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
@@ -81,6 +81,20 @@ créés et installations sur les mêmes jours) et les plantages sur 30 jours. É
 (`src/data/fictif/app-store-fictive.ts`) suit les comptes du jeu fictif de l'app, sur son propre flux de hasard.
 `pnpm verifier:appstore` dit l'état et la forme de la lecture, jamais une valeur.
 
+**Google Play** (lot 8) : `src/data/sources/google-play.ts` lit, avec un seul jeton, l'export de la Play Console (les
+rapports groupés du bucket `pubsite_prod_rev_…`, CSV mensuels UTF-16 : `google-play-export.ts`, `csv.ts` ; « Daily User
+Installs », « Store listing visitors » et « Store listing acquisitions », pays additionnés) et Android vitals
+(`google-play-vitals.ts`, Reporting API : `errorCountMetricSet`, rapports CRASH et ANR par jour de Los Angeles ; un jour
+couvert sans rapport vaut 0). Le jeton est un JWT RS256 signé par `node:crypto` (`src/data/jeton-google.ts`, hors de
+`sources/`, comme le fichier du compte de service : `compte-de-service-google.ts`), sans dépendance Google ; toute erreur
+sort en phrase du cockpit (`ErreurGoogle`), jamais le message de Google. Trois variables `GOOGLE_*`, version personnelle
+seulement. `stores.ts` relit 90 jours d'export et 30 d'Android vitals à chaque relevé ; les blocages vivent dans la
+colonne `blocages` de `plantages_par_jour` (migration 9). La vue arrête la période aux **jours communs** (le dernier jour
+publié par tous les stores qui ont publié), rend l'ensemble « approché », et donne à chaque store ses 30 jours de
+plantages (blocages et vrai zéro pour Android). Jeu fictif : `src/data/fictif/google-play-fictive.ts` (son propre flux,
+export à J−4, Android vitals à J−2). `pnpm verifier:googleplay` dit chaque étape (compte, jeton, export, Android
+vitals) et la forme de la lecture ; si Google Cloud demande la facturation pour lire le bucket, on s'arrête.
+
 **Deux modes** (lot 10), choisis par `COCKPIT_MODE` (lu dans `src/data/configuration.ts`) : la **démonstration** par
 défaut, la **version personnelle** seulement avec exactement `COCKPIT_MODE=personnel`. `src/services/mode.ts` dit ce que
 le mode change : en démonstration, le relevé ne branche que le jeu fictif (la vraie source n'est jamais construite),
@@ -121,6 +135,7 @@ pnpm verifier:role                    # lot 6, sur la vraie base : les essais du
 pnpm verifier:releve                  # lot 6, sur la vraie base : le dernier relevé contre des comptes faits à la main
 pnpm appstore:demander                # lot 7, une fois : la demande de rapports continue d'App Store Connect (clé Admin)
 pnpm verifier:appstore                # lot 7 : l'état et la forme de la lecture d'App Store Connect, jamais une valeur
+pnpm verifier:googleplay              # lot 8 : chaque étape de la lecture de Google Play et sa forme, jamais une valeur
 pnpm --silent base:copier             # lot 9 : une copie cohérente de la base dans COCKPIT_COPIE_DB (après le relevé)
 ```
 

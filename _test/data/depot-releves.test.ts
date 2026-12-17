@@ -264,6 +264,32 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
     await depot.enregistrer("2026-12-15T06:00:00", { stores: { app_store: { jours: [], plantages: [] } } });
     expect(await depot.dernierJourDeStore("app_store")).toBeNull();
     expect(await depot.historiqueStores("2026-01-01")).toEqual({ jours: [], plantages: [] });
+    expect(await depot.dernierJourDePlantages("app_store")).toBeNull();
+  });
+
+  it("garde les plantages et les blocages d'Android vitals, jours sans rapport compris, sans blocage pour l'App Store (lot 8)", async () => {
+    const depot = await creer();
+    await depot.enregistrer("2026-12-16T06:00:00", {
+      stores: {
+        app_store: { jours: [], plantages: [{ jour: "2026-12-13", version: "1.5.1", plantages: 6 }] },
+        google_play: {
+          jours: [],
+          plantages: [
+            { jour: "2026-12-13", version: "", plantages: 0, blocages: 0 },
+            { jour: "2026-12-14", version: "", plantages: 2, blocages: 1 },
+          ],
+        },
+      },
+    });
+    expect((await depot.historiqueStores("2026-12-01")).plantages.map(({ store, jour, version, plantages, blocages }) => ({ store, jour, version, plantages, ...(blocages === undefined ? {} : { blocages }) }))).toEqual([
+      { store: "app_store", jour: "2026-12-13", version: "1.5.1", plantages: 6 },
+      { store: "google_play", jour: "2026-12-13", version: "", plantages: 0, blocages: 0 },
+      { store: "google_play", jour: "2026-12-14", version: "", plantages: 2, blocages: 1 },
+    ]);
+    // Android vitals publie sans l'export : un dernier jour de plantages, et aucun jour de store.
+    expect(await depot.dernierJourDePlantages("google_play")).toBe("2026-12-14");
+    expect(await depot.dernierJourDePlantages("app_store")).toBe("2026-12-13");
+    expect(await depot.dernierJourDeStore("google_play")).toBeNull();
   });
 
   it("garde le reçu de la sauvegarde lu à chaque relevé, dans l'ordre des relevés (lot 9)", async () => {

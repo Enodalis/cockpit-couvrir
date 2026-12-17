@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CarteTauxDInscription, GroupePlantages, GroupeStores } from "@/components/groupe-stores";
 import type { VueStores } from "@/services/stores";
-import { VUE_STORES } from "../fixtures/vues";
+import { VUE_DEUX_STORES, VUE_STORES } from "../fixtures/vues";
 
 afterEach(cleanup);
 
@@ -100,12 +100,12 @@ describe("le groupe Plantages", () => {
     const t = texte();
     expect(screen.getByText("Plantages")).toBeTruthy();
     expect(t).toContain("Plantages iOS11sur 30 jours, jusqu’au 14 déc.2 jours publiés sur 30 · seuil d’Apple : 5 utilisateurs");
-    expect(t).toContain("Plantages AndroidNon branchéLa Play Console n’est pas reliée au relevé.");
-    expect(t).toContain("Blocages AndroidNon branchéLa Play Console n’est pas reliée au relevé.");
+    expect(t).toContain("Plantages AndroidNon branchéLe compte de service Google n’est pas configuré.");
+    expect(t).toContain("Blocages AndroidNon branchéLe compte de service Google n’est pas configuré.");
   });
 
   it("dit « Aucun rapport » quand Apple n'a publié aucun jour de plantages, jamais 0", () => {
-    const aucun: VueStores = { ...VUE_STORES, plantages: { ...VUE_STORES.plantages, app_store: { plantages: 0, joursPublies: 0, jours: 30, du: "2026-11-15", au: "2026-12-14" } } };
+    const aucun: VueStores = { ...VUE_STORES, plantages: { ...VUE_STORES.plantages, app_store: { plantages: 0, blocages: null, joursPublies: 0, joursAvecPlantages: 0, joursAvecBlocages: null, vraiZero: false, jours: 30, du: "2026-11-15", au: "2026-12-14" } } };
     render(<GroupePlantages vue={aucun} etats={A_JOUR} />);
     expect(texte()).toContain("Plantages iOSAucun rapportApple ne publie pas un jour où moins de 5 utilisateurs sont concernés.");
   });
@@ -114,5 +114,75 @@ describe("le groupe Plantages", () => {
     const sans: VueStores = { ...VUE_STORES, plantages: { app_store: null, google_play: null } };
     render(<GroupePlantages vue={sans} etats={{ app_store: { etat: "non_branchee" }, google_play: { etat: "non_branchee" } }} />);
     expect(texte()).toContain("Plantages iOSNon branchéLa clé App Store Connect n’est pas configurée.");
+  });
+});
+
+describe("Google Play branché (lot 8)", () => {
+  const DEUX = { app_store: { etat: "a_jour" as const }, google_play: { etat: "a_jour" as const } };
+
+  it("empile Google Play sur l'App Store et dit les deux stores cumulés jusqu'au dernier jour commun", () => {
+    render(<GroupeStores vue={VUE_DEUX_STORES} etats={DEUX} />);
+    const t = texte();
+    expect(t).toContain("Sur 30 jours, jusqu’au 12 déc. · 339 installations, App Store et Google Play cumulés");
+    expect(t).toContain("App StoreGoogle Play");
+  });
+
+  it("nomme Google Play dans la note du graphique quand il est en échec : le graphique mêle deux sources", () => {
+    render(<GroupeStores vue={VUE_DEUX_STORES} etats={{ ...DEUX, google_play: ECHEC }} />);
+    expect(texte()).toContain("Google Play : valeurs du 15 déc. à 06:00 · en échec depuis le 16 déc.");
+  });
+
+  it("dit Google Play « aucun rapport » dans la légende, sans rien empiler pour lui", () => {
+    render(<GroupeStores vue={VUE_STORES} etats={DEUX} />);
+    expect(texte()).toContain("App StoreGoogle Play aucun rapport");
+  });
+
+  it("compte les installations des deux stores dans le taux d'inscription, et nomme Google Play en échec", () => {
+    render(<CarteTauxDInscription vue={VUE_DEUX_STORES} etats={DEUX} />);
+    expect(texte()).toBe("Taux d’inscription · approché29 %99 comptes pour 339 installationsDu 13 nov. au 12 déc.");
+    cleanup();
+    render(<CarteTauxDInscription vue={VUE_DEUX_STORES} etats={{ ...DEUX, google_play: ECHEC }} />);
+    expect(texte()).toContain("Google Play : valeurs du 15 déc. à 06:00 · en échec depuis le 16 déc.");
+    cleanup();
+    render(<CarteTauxDInscription vue={VUE_STORES} etats={DEUX} />);
+    expect(texte()).toContain("· sans Google Play, aucun rapport");
+  });
+});
+
+describe("les plantages et les blocages Android (lot 8)", () => {
+  const DEUX = { app_store: { etat: "a_jour" as const }, google_play: { etat: "a_jour" as const } };
+  const avecAndroid = (google_play: VueStores["plantages"]["google_play"]): VueStores => ({ ...VUE_DEUX_STORES, plantages: { ...VUE_DEUX_STORES.plantages, google_play } });
+
+  it("étant donné Android vitals, montre les plantages et les blocages Android à côté des plantages iOS", () => {
+    render(<GroupePlantages vue={VUE_DEUX_STORES} etats={DEUX} />);
+    const t = texte();
+    expect(t).toContain("Plantages iOS11");
+    expect(t).toContain("Plantages Android6sur 30 jours, jusqu’au 14 déc.5 jours avec un plantage sur 30");
+    expect(t).toContain("Blocages Android2sur 30 jours, jusqu’au 14 déc.1 jour sur 30 où l’app ne répondait plus (ANR)");
+  });
+
+  it("écrit un vrai zéro quand Android vitals couvre les 30 jours sans rapport", () => {
+    const zero = avecAndroid({ ...VUE_DEUX_STORES.plantages.google_play!, plantages: 0, blocages: 0, joursAvecPlantages: 0, joursAvecBlocages: 0 });
+    render(<GroupePlantages vue={zero} etats={DEUX} />);
+    expect(texte()).toContain("Plantages Android0sur 30 jours, jusqu’au 14 déc.Android vitals couvre les 30 jours : aucun plantage.");
+    expect(texte()).toContain("Blocages Android0sur 30 jours, jusqu’au 14 déc.Android vitals couvre les 30 jours : aucun blocage.");
+  });
+
+  it("dit le nombre de jours couverts quand Android vitals n'en couvre pas encore 30", () => {
+    const court = avecAndroid({ ...VUE_DEUX_STORES.plantages.google_play!, plantages: 0, blocages: 0, joursAvecPlantages: 0, joursAvecBlocages: 0, joursPublies: 12 });
+    render(<GroupePlantages vue={court} etats={DEUX} />);
+    expect(texte()).toContain("Android vitals couvre 12 jours sur 30 : aucun plantage.");
+  });
+
+  it("dit « Aucun rapport » quand Android vitals n'a publié aucun jour, jamais 0", () => {
+    render(<GroupePlantages vue={avecAndroid(null)} etats={DEUX} />);
+    expect(texte()).toContain("Plantages AndroidAucun rapportAndroid vitals n’a encore publié aucun jour pour l’app.");
+    expect(texte()).toContain("Blocages AndroidAucun rapportAndroid vitals n’a encore publié aucun jour pour l’app.");
+  });
+
+  it("garde les dernières valeurs quand Google Play est en échec, avec la note d'incident", () => {
+    render(<GroupePlantages vue={VUE_DEUX_STORES} etats={{ ...DEUX, google_play: ECHEC }} />);
+    expect(texte()).toContain("Plantages Android6sur 30 jours, jusqu’au 14 déc.Valeur du 15 déc. à 06:00 · en échec depuis le 16 déc.");
+    expect(texte()).toContain("Blocages Android2sur 30 jours, jusqu’au 14 déc.Valeur du 15 déc. à 06:00 · en échec depuis le 16 déc.");
   });
 });

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { creerDepotEnMemoire } from "@/data/depot-releves";
 import type { LignesApp, SourceApp } from "@/data/sources/app";
 import type { SourceAppStore } from "@/data/sources/app-store";
+import type { SourceGooglePlay } from "@/data/sources/google-play";
 import { genererSante } from "@/data/fictif/sante-fictive";
 import { creerServiceHistoriqueFictif } from "@/services/historique-fictif";
 import { ErreurAffichable } from "@/services/releve";
@@ -132,5 +133,25 @@ describe("l'historique fictif", () => {
     expect(lus[1]).toEqual(["2026-09-18T06:00:00", "2026-09-11"]);
     expect((await depot.historiqueStores("2026-01-01")).jours).toHaveLength(90);
     expect((await depot.etats()).filter((e) => e.source === "app_store").every((e) => e.etat === "relevee")).toBe(true);
+  });
+
+  it("relève chaque jour Google Play fictif tel qu'il était ce jour-là, 90 jours d'export et 30 d'Android vitals (lot 8)", async () => {
+    const depot = creerDepotEnMemoire();
+    const lus: [string, unknown][] = [];
+    const googlePlay = {
+      aLaDate: (moment: string): SourceGooglePlay => ({
+        nom: "google_play",
+        lire: async (demande) => {
+          lus.push([moment, demande]);
+          const jour = new Date(Date.parse(moment) - 4 * 86_400_000).toISOString().slice(0, 10);
+          return { export: [{ jour, installations: 2, vuesFiche: 9, installationsDepuisFiche: 1 }], androidVitals: [{ jour, plantages: 0, blocages: 0 }] };
+        },
+      }),
+    };
+    await creerServiceHistoriqueFictif({ depot, source: sourceDatee(), googlePlay, maintenant: () => MAINTENANT, jours: 90 }).remplir();
+    expect(lus).toHaveLength(90);
+    expect(lus[0]).toEqual(["2026-09-17T06:00:00", { depuis: "2026-06-19", jusquAu: "2026-09-17", joursAndroidVitals: 30 }]);
+    expect((await depot.historiqueStores("2026-01-01")).jours.filter((j) => j.store === "google_play")).toHaveLength(90);
+    expect((await depot.etats()).filter((e) => e.source === "google_play").every((e) => e.etat === "relevee")).toBe(true);
   });
 });

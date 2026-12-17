@@ -19,6 +19,7 @@ import {
   type NomDeStore,
   type StoresEnregistres,
   instructionsDesStores,
+  lireDernierJourDePlantages,
   lireDernierJourDeStore,
   lireHistoriqueStores,
 } from "./depot-stores";
@@ -171,6 +172,8 @@ export interface DepotReleves {
   historiqueStores(depuisJour: string): Promise<HistoriqueStores>;
   /** Le dernier jour publié qu'un relevé a recopié de ce store, ou null (lot 7). */
   dernierJourDeStore(store: NomDeStore): Promise<string | null>;
+  /** Le dernier jour de plantages qu'un relevé a recopié de ce store, ou null (lot 8). */
+  dernierJourDePlantages(store: NomDeStore): Promise<string | null>;
 }
 
 /** Les états à écrire : sans état de l'app, un relevé qui porte une audience l'a lue. */
@@ -327,6 +330,7 @@ export function creerDepotLibsql(base: Client): DepotReleves {
     sauvegardes: () => lireSauvegardes(base),
     historiqueStores: (depuisJour) => lireHistoriqueStores(base, depuisJour),
     dernierJourDeStore: (store) => lireDernierJourDeStore(base, store),
+    dernierJourDePlantages: (store) => lireDernierJourDePlantages(base, store),
 
     async dernier() {
       const resultat = await base.execute(
@@ -509,6 +513,10 @@ export function creerDepotEnMemoire(): DepotReleves {
     },
     async dernierJourDeStore(store) {
       const jours = chronologie().flatMap(({ contenu }) => (contenu.stores?.[store]?.jours ?? []).map((j) => j.jour));
+      return jours.length ? jours.sort().at(-1)! : null;
+    },
+    async dernierJourDePlantages(store) {
+      const jours = chronologie().flatMap(({ contenu }) => (contenu.stores?.[store]?.plantages ?? []).map((p) => p.jour));
       return jours.length ? jours.sort().at(-1)! : null;
     },
     async sauvegardes() {

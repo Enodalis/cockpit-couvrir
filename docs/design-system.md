@@ -353,6 +353,9 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   - **aucun rapport** (lot 7) : la source répond, mais n'a rien publié pour ces jours (demande de rapports toute neuve,
     seuil de confidentialité d'Apple) ; jamais « 0 », jamais « en échec » ; à la place, « Aucun rapport » (Inter 500, 16,
     `brume`), et la note dit pourquoi (« Apple ne publie pas un jour où moins de 5 utilisateurs sont concernés. »).
+    **Un vrai zéro** (lot 8) : une source qui dit quels jours elle couvre (Android vitals) écrit 0 pour un jour couvert
+    sans rapport (« Android vitals couvre les 30 jours : aucun plantage. ») ; « Aucun rapport » reste pour les jours
+    qu'elle ne couvre pas, et pour Apple.
 - **Évolution** (lot 4) : la carte montre l'évolution du chiffre sur la période choisie (voir « L'écran du
   cockpit »), sans changer de taille.
   - **Le tracé**, à droite de la valeur, aligné sur son bas, 12 entre les deux : **136 × 40**, sans graduation ni
@@ -383,7 +386,9 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   valeur ne dépend pas de la longueur de l'historique : elle se compte au dernier relevé. **Les chiffres des stores**
   (lot 7 : vues de la fiche, installations, conversion, taux d'inscription) sont aussi des valeurs de la période ; ils
   s'arrêtent au dernier jour publié par le store, que leur sous-titre ou leur note dit (« du 15 nov. au 14 déc. »),
-  puisqu'il n'est pas celui du relevé. Un rapport qui rapproche deux sources (le taux d'inscription : les comptes de
+  puisqu'il n'est pas celui du relevé. **Les jours communs** (lot 8) : ils s'arrêtent au dernier jour publié par tous les
+  stores qui ont des valeurs (« le dernier jour publié par les deux stores ») ; un store sans valeur (aucun rapport, non
+  branché) ne retient pas les autres. Un rapport qui rapproche deux sources (le taux d'inscription : les comptes de
   l'app, les installations des stores) se calcule sur les mêmes jours, et porte « approché ».
 - **Survol** (souris seulement) : le fond passe à `nuit-survol`, rien d'autre. Une carte ne se focalise pas : elle ne
   mène nulle part.
@@ -560,11 +565,13 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   valeur en Archivo 600 `foin`, alignée à droite.
 - **Source en échec** : le graphique garde ses dernières valeurs ; sous son sous-titre, une seconde ligne
   (Inter 14 `brume`, l'heure en `foin`) porte la note du `Chiffre` : « Valeurs du 14 déc. à **06:00** · en échec
-  depuis le 15 déc. ». Même règle pour un tableau.
+  depuis le 15 déc. ». Même règle pour un tableau. Un graphique qui mêle deux sources (lot 8) nomme celle qui est en
+  échec : « Google Play : valeurs du 15 déc. à **06:00** · en échec depuis le 16 déc. ».
 - **Installations par jour** (lot 7) : un seul graphique pour les deux stores, qui s'additionnent : barres empilées par
   store, sur la période choisie, le total de la période écrit dans le sous-titre (« **222** installations »), celui du
-  jour en titre de l'infobulle, puis une ligne par store. Un store non branché garde sa place dans la légende, écrit
-  sans carré (« Google Play non branché ») : rien n'est empilé pour lui, jamais un zéro.
+  jour en titre de l'infobulle, puis une ligne par store. Un store sans valeur garde sa place dans la légende, écrit
+  sans carré, avec son mot (« Google Play non branché », « Google Play aucun rapport ») : rien n'est empilé pour lui,
+  jamais un zéro.
 - **Un graphique sans valeur** (lot 7 : source non branchée, aucun rapport) : sa carte garde titre et sous-titre, puis
   le mot de l'état (Inter 500, 16, `brume`) et sa note, comme le `Chiffre` ; ni tracé, ni axe.
 - **Ne jamais** : deux axes verticaux, une couleur d'état hors d'un graphique d'états, une série ou une catégorie
@@ -582,8 +589,10 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   téléphone : ni couleur, ni pastille, ni icône.
 - **Le tableau par store** (lot 7) : une rangée par store, les mêmes colonnes (Vues de la fiche, Installations,
   Conversion). Un store sans valeur garde sa rangée : son nom, puis sur la seconde ligne son état (« **Non branché** ·
-  l'app n'est pas encore publique sur Google Play. », « **Aucun rapport** · … », « **En échec** depuis … »), jamais 0 ni
-  un tiret. Quand deux stores ont des valeurs, une dernière rangée « Ensemble », sous un filet 1 `brume`.
+  le compte de service Google n'est pas configuré. » : aucun accès configuré, lot 8), « **Aucun rapport** · … » (branché,
+  mais rien de publié : app pas encore publique, premier export pas encore produit), « **En échec** depuis … »), jamais 0 ni
+  un tiret. Quand deux stores ont des valeurs, une dernière rangée « Ensemble · approché » (lot 8 : elle additionne des
+  vues et des conversions de définitions voisines, pas identiques), sous un filet 1 `brume`.
 
 ### Formulaires
 

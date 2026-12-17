@@ -89,17 +89,23 @@ export const JAMAIS_RELEVEE: Record<NomDeSource, string> = {
 /** Les stores (lot 7). */
 export const STORES: Record<NomDeStore, string> = { app_store: "App Store", google_play: "Google Play" };
 
-/** Ce qui manque à un store non branché, en fin de phrase. */
+/** Ce qui manque à un store non branché (aucun accès configuré), en fin de phrase. */
 export const STORES_NON_BRANCHES: Record<NomDeStore, string> = {
   app_store: "la clé App Store Connect n’est pas configurée.",
-  google_play: "l’app n’est pas encore publique sur Google Play.",
+  google_play: "le compte de service Google n’est pas configuré.",
 };
 
-/** Un store qui répond mais n'a rien publié sur la période, en fin de phrase. */
+/**
+ * Un store qui répond mais n'a rien publié sur la période, en fin de phrase. Google Play (lot 8) : l'app n'est pas
+ * encore publique, ou la Play Console n'a pas encore déposé son premier export.
+ */
 export const STORES_SANS_RAPPORT: Record<NomDeStore, string> = {
   app_store: "Apple publie les premiers rapports 1 à 2 jours après la demande.",
-  google_play: "Google Play n’a encore publié aucun rapport.",
+  google_play: "la Play Console n’a encore publié aucun export pour l’app (3 à 7 jours après les premières installations).",
 };
+
+/** Qui a publié le dernier jour de la période (lot 8, les jours communs) : « les deux stores », « l’App Store ». */
+export const PUBLIE_PAR: Record<NomDeStore, string> = { app_store: "l’App Store", google_play: "Google Play" };
 
 /** Les plateformes d'une erreur. */
 export const PLATEFORMES: Record<PlateformeDErreur, string> = { ios: "iOS", android: "Android", web: "Web" };

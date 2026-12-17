@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { dateEtHeure, entier, jourCourt, pourcentageUneDecimale } from "@/components/format";
-import { SOURCES, STORES, STORES_NON_BRANCHES, STORES_SANS_RAPPORT } from "@/components/libelles";
+import { PUBLIE_PAR, SOURCES, STORES, STORES_NON_BRANCHES, STORES_SANS_RAPPORT } from "@/components/libelles";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { EtatDeSourceVu } from "@/services/etat-des-sources";
 import { type ChiffresDeStore, type NomDeStore, STORES as ORDRE_DES_STORES, type VueStores } from "@/services/stores";
@@ -60,11 +60,15 @@ export function TableauStores({ vue, etats }: { vue: VueStores; etats: EtatsDesS
     chiffres: vue.stores[store],
     etat: etatDuStore(store, etats[store], vue.stores[store] !== null),
   }));
-  if (vue.ensemble) rangees.push({ cle: "ensemble", nom: "Ensemble", chiffres: vue.ensemble, etat: null, ensemble: true });
+  // L'ensemble additionne deux définitions voisines de la vue de la fiche : approché (lot 8).
+  if (vue.ensemble) {
+    rangees.push({ cle: "ensemble", nom: vue.ensemble.approche ? "Ensemble · approché" : "Ensemble", chiffres: vue.ensemble, etat: null, ensemble: true });
+  }
+  // Les jours communs (lot 8) : le dernier jour publié par tous les stores qui ont des valeurs, que le sous-titre nomme.
+  const avecValeurs = ORDRE_DES_STORES.filter((s) => vue.stores[s] !== null);
+  const parQui = avecValeurs.length > 1 ? "les deux stores" : avecValeurs.length === 1 ? PUBLIE_PAR[avecValeurs[0]] : "les stores";
   const sousTitre =
-    vue.du && vue.au
-      ? `Sur ${vue.periode} jours, du ${jourCourt(vue.du)} au ${jourCourt(vue.au)} · le dernier jour publié par les stores`
-      : `Sur ${vue.periode} jours`;
+    vue.du && vue.au ? `Sur ${vue.periode} jours, du ${jourCourt(vue.du)} au ${jourCourt(vue.au)} · le dernier jour publié par ${parQui}` : `Sur ${vue.periode} jours`;
   const rangee = "border-nuit-trait transition-colors duration-120 hover:bg-nuit-survol motion-reduce:transition-none";
 
   return (

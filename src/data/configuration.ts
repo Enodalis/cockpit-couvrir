@@ -11,16 +11,27 @@
 // Lot 7 : l'accès à App Store Connect se lit dans quatre variables, toutes nécessaires (ASC_ISSUER_ID, ASC_KEY_ID,
 // ASC_PRIVATE_KEY_PATH, ASC_APP_ID). Il en manque une : l'App Store n'est pas branché. Le fichier de la clé (.p8) n'est
 // lu qu'au moment de signer, par le lecteur.
+//
+// Lot 8 : l'accès à Google Play se lit dans trois variables, toutes nécessaires (GOOGLE_SERVICE_ACCOUNT_PATH, le chemin
+// du JSON du compte de service, hors du dépôt ; GOOGLE_PLAY_PACKAGE ; GOOGLE_PLAY_BUCKET, tel que la Play Console le
+// fait copier, « gs://… » et chemin compris). Il en manque une : Google Play n'est pas branché. Le fichier du compte de
+// service n'est lu qu'au relevé, par la source.
+
+import { normaliserBucket } from "./sources/google-play-export";
 
 export type ModeDuCockpit = "demonstration" | "personnel";
 
 /** L'accès à App Store Connect : la clé d'équipe (émetteur, identifiant, chemin du fichier .p8) et l'app. */
 export type AccesAppStore = { issuerId: string; keyId: string; cheminCle: string; appId: string };
 
+/** L'accès à Google Play : le chemin du fichier du compte de service, le nom du paquet de l'app et le bucket des rapports. */
+export type AccesGooglePlay = { cheminCompte: string; paquet: string; bucket: string };
+
 export type Configuration = {
   mode: ModeDuCockpit;
   appDbUrl: string | null;
   appStore: AccesAppStore | null;
+  googlePlay: AccesGooglePlay | null;
   /** Lot 9 : la copie du reçu de la sauvegarde, sur le VPS. */
   recuSauvegarde: string | null;
   /** Lot 9 : la copie de la base faite après chaque relevé, sur le VPS. */
@@ -38,12 +49,21 @@ function lireAccesAppStore(env: Record<string, string | undefined>): AccesAppSto
   return issuerId && keyId && cheminCle && appId ? { issuerId, keyId, cheminCle, appId } : null;
 }
 
+function lireAccesGooglePlay(env: Record<string, string | undefined>): AccesGooglePlay | null {
+  const cheminCompte = valeur(env.GOOGLE_SERVICE_ACCOUNT_PATH);
+  const paquet = valeur(env.GOOGLE_PLAY_PACKAGE);
+  const bucket = valeur(env.GOOGLE_PLAY_BUCKET);
+  const nomDuBucket = bucket ? valeur(normaliserBucket(bucket)) : null;
+  return cheminCompte && paquet && nomDuBucket ? { cheminCompte, paquet, bucket: nomDuBucket } : null;
+}
+
 export function lireConfiguration(env: Record<string, string | undefined> = process.env): Configuration {
   const appDbUrl = env.COCKPIT_APP_DB_URL?.trim() ? env.COCKPIT_APP_DB_URL : null;
   return {
     mode: env.COCKPIT_MODE === "personnel" ? "personnel" : "demonstration",
     appDbUrl,
     appStore: lireAccesAppStore(env),
+    googlePlay: lireAccesGooglePlay(env),
     recuSauvegarde: valeur(env.COCKPIT_RECU_SAUVEGARDE),
     copieDb: valeur(env.COCKPIT_COPIE_DB),
   };

@@ -149,6 +149,9 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        fichier_le TEXT
      )`,
   ],
+  // 9 · lot 8 : les blocages (ANR) d'Android vitals, à côté de ses plantages ; vides pour l'App Store, qui n'en publie
+  // pas. Elle suit la 8, celle du lot 9.
+  ["ALTER TABLE plantages_par_jour ADD COLUMN blocages INTEGER"],
 ];
 
 /** La version du schéma de la base : 0 pour une base neuve. */

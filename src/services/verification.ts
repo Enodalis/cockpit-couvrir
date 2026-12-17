@@ -5,15 +5,18 @@
 //    compte que s'il a le code attendu (42501, droits insuffisants), tout autre code laisse l'essai « indéterminé » ;
 //    aucune vue du schéma `cockpit` ne doit avoir de colonne d'e-mail ;
 //  - `verifierAppStore` (lot 7, critère 1) lit App Store Connect comme le premier relevé (35 jours) et ne dit que
-//    l'état et la forme de la lecture : la demande, les rapports, les jours lus, ce qu'ils contiennent.
+//    l'état et la forme de la lecture : la demande, les rapports, les jours lus, ce qu'ils contiennent ;
+//  - `verifierGooglePlay` (lot 8) lit Google Play comme le relevé (90 jours d'export, 30 d'Android vitals) et ne dit que
+//    chaque étape (compte, jeton, export, Android vitals), son échec en phrase du cockpit, et la forme de ce qu'elle a lu.
 
 import type { BornesDuControle, ComptesALaMain, ControleDesComptes } from "@/data/controle-des-comptes";
 import type { ControleDuRole, IssueDEssai } from "@/data/controle-du-role";
 import type { DepotReleves, ReleveLu } from "@/data/depot-releves";
 import type { EtatDeLaDemande, InspectionAppStore } from "@/data/sources/app-store";
+import type { InspectionGooglePlay } from "@/data/sources/google-play";
 import { FENETRE_JOURS } from "./audience";
 import { AGE_MINIMAL_DU_COMPTE_JOURS } from "./monetisation";
-import { calculerAppStore, jourDepuisLequelRelire } from "./stores";
+import { JOURS_RELUS_GOOGLE_PLAY, calculerAppStore, jourDepuisLequelRelire } from "./stores";
 
 export type ChiffreVerifie = { chiffre: string; egal: boolean };
 
@@ -82,10 +85,43 @@ export type VerificationAppStore =
       conforme: boolean;
     };
 
+/** Une étape de la lecture de Google Play : réussie, ou en échec avec la phrase du cockpit et le code HTTP. */
+export type EtapeVerifiee = { ok: true } | { ok: false; message: string; statut: number | null };
+
+/** La lecture de Google Play, sans une valeur : chaque étape, et la forme de ce qu'elle a lu (lot 8). */
+export type VerificationGooglePlay =
+  | { etat: "non_branchee" }
+  | {
+      etat: "verifie";
+      compte: EtapeVerifiee;
+      jeton: EtapeVerifiee | null;
+      export:
+        | null
+        | Extract<EtapeVerifiee, { ok: false }>
+        | {
+            ok: true;
+            fichiers: { installations: number; fiche: number };
+            jours: number;
+            du: string | null;
+            au: string | null;
+            installations: boolean;
+            vues: boolean;
+          };
+      androidVitals: null | Extract<EtapeVerifiee, { ok: false }> | { ok: true; jours: number; du: string | null; au: string | null };
+      conforme: boolean;
+    };
+
+/** Les jours d'Android vitals lus par la vérification, comme le relevé. */
+const JOURS_ANDROID_VITALS = 30;
+
+const decalerJour = (jour: string, jours: number) =>
+  new Date(Date.parse(`${jour}T00:00:00Z`) + jours * 86_400_000).toISOString().slice(0, 10);
+
 export type ServiceVerification = {
   verifierReleve(): Promise<VerificationDuReleve>;
   verifierRole(): Promise<VerificationDuRole>;
   verifierAppStore(): Promise<VerificationAppStore>;
+  verifierGooglePlay(): Promise<VerificationGooglePlay>;
 };
 
 export function creerServiceVerification({
@@ -93,6 +129,7 @@ export function creerServiceVerification({
   controleDesComptes,
   controleDuRole,
   appStore = null,
+  googlePlay = null,
   maintenant = () => "",
 }: {
   depot: DepotReleves;
@@ -101,6 +138,8 @@ export function creerServiceVerification({
   controleDuRole: ControleDuRole | null;
   /** App Store Connect (lot 7) ; absent sans accès. */
   appStore?: InspectionAppStore | null;
+  /** Google Play (lot 8) ; absent sans accès. */
+  googlePlay?: InspectionGooglePlay | null;
   /** Le moment présent (AAAA-MM-JJTHH:MM:SS), pour lire 35 jours comme le premier relevé. */
   maintenant?: () => string;
 }): ServiceVerification {
@@ -154,6 +193,34 @@ export function creerServiceVerification({
       } catch (erreur) {
         return { etat: "en_echec", message: erreur instanceof Error ? erreur.message : String(erreur) };
       }
+    },
+    async verifierGooglePlay() {
+      if (!googlePlay) return { etat: "non_branchee" };
+      const jusquAu = maintenant().slice(0, 10);
+      const demande = { depuis: decalerJour(jusquAu, -JOURS_RELUS_GOOGLE_PLAY), jusquAu, joursAndroidVitals: JOURS_ANDROID_VITALS };
+      const { compte, jeton, export: lu, androidVitals: vitals } = await googlePlay.inspecter(demande);
+      const etape = (e: { ok: true } | { ok: false; message: string; statut: number | null }): EtapeVerifiee =>
+        e.ok ? { ok: true } : { ok: false, message: e.message, statut: e.statut };
+      const exporte: Extract<VerificationGooglePlay, { etat: "verifie" }>["export"] = !lu
+        ? null
+        : !lu.ok
+          ? { ok: false, message: lu.message, statut: lu.statut }
+          : {
+              ok: true,
+              fichiers: lu.fichiers,
+              jours: lu.jours.length,
+              du: lu.jours[0]?.jour ?? null,
+              au: lu.jours.at(-1)?.jour ?? null,
+              installations: lu.jours.some((j) => j.installations > 0),
+              vues: lu.jours.some((j) => j.vuesFiche > 0),
+            };
+      const android: Extract<VerificationGooglePlay, { etat: "verifie" }>["androidVitals"] = !vitals
+        ? null
+        : !vitals.ok
+          ? { ok: false, message: vitals.message, statut: vitals.statut }
+          : { ok: true, jours: vitals.jours.length, du: vitals.jours[0]?.jour ?? null, au: vitals.jours.at(-1)?.jour ?? null };
+      const conforme = compte.ok && !!jeton?.ok && !!exporte?.ok && exporte.jours > 0 && !!android?.ok && android.jours > 0;
+      return { etat: "verifie", compte: etape(compte), jeton: jeton ? etape(jeton) : null, export: exporte, androidVitals: android, conforme };
     },
   };
 }
