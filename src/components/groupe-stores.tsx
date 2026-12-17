@@ -15,9 +15,15 @@ type Props = { vue: VueStores; etats: EtatsDesStores };
 
 /** Un store branché : sa source a un accès, qu'elle ait répondu ou non. */
 const estBranche = (etats: EtatsDesStores, store: NomDeStore) => Boolean(etats[store]) && etats[store]?.etat !== "non_branchee";
-/** L'incident du premier store en échec, ou rien. */
-const premierIncident = (etats: EtatsDesStores, stores: readonly NomDeStore[]) =>
-  stores.map((s) => incidentDe(etats[s])).find((i) => i !== null) ?? null;
+/**
+ * L'incident du premier store en échec, ou rien. Quand le chiffre mêle plusieurs stores, la note nomme celui qui est en
+ * échec (lot 8).
+ */
+function premierIncident(etats: EtatsDesStores, stores: readonly NomDeStore[]) {
+  const enEchec = stores.find((s) => incidentDe(etats[s]) !== null);
+  if (!enEchec) return null;
+  return { ...incidentDe(etats[enEchec])!, ...(stores.length > 1 ? { source: STORES[enEchec] } : {}) };
+}
 /** « App Store et Google Play » */
 const enumerer = (noms: string[]) => (noms.length < 2 ? noms.join("") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
 
@@ -51,7 +57,7 @@ function GraphiqueInstallations({ vue, etats }: Props) {
       series={avecValeurs.map((s) => ({ cle: s, nom: STORES[s], couleur: COULEURS_DES_STORES[s] }))}
       legende
       legendeSansCouleur={ORDRE_DES_STORES.filter((s) => vue.stores[s] === null).map(
-        (s) => `${STORES[s]} ${estBranche(etats, s) ? "sans rapport" : "non branché"}`,
+        (s) => `${STORES[s]} ${estBranche(etats, s) ? "aucun rapport" : "non branché"}`,
       )}
       nomDuTotal={{ un: "installation", plusieurs: "installations" }}
       jours={vue.parJour.map((j) => ({ jour: j.jour, valeurs: j.parStore as Record<string, number>, total: j.total }))}
@@ -105,7 +111,7 @@ export function CarteTauxDInscription({ vue, etats, app = null }: Props & { app?
   }
   const incident = premierIncident(etats, taux.stores);
   const absents = ORDRE_DES_STORES.filter((s) => !taux.stores.includes(s)).map(
-    (s) => ` · sans ${STORES[s]}, ${estBranche(etats, s) ? "sans rapport" : "non branché"}`,
+    (s) => ` · sans ${STORES[s]}, ${estBranche(etats, s) ? "aucun rapport" : "non branché"}`,
   );
   return (
     <Chiffre
@@ -118,15 +124,52 @@ export function CarteTauxDInscription({ vue, etats, app = null }: Props & { app?
   );
 }
 
+/** « 1 jour », « 5 jours » */
+const jours = (n: number) => `${entier(n)} ${n > 1 ? "jours" : "jour"}`;
+
+/**
+ * Une carte Android vitals (lot 8) : le nombre de rapports de plantage, ou de blocage (ANR), sur ses 30 jours. Android
+ * vitals dit quels jours il couvre : un jour couvert sans rapport est un vrai zéro. Sans aucun jour couvert, « Aucun
+ * rapport » ; sans accès configuré, « Non branché » ; en échec, la dernière valeur et sa note.
+ */
+function CarteAndroid({ sorte, vue, etats }: Props & { sorte: "plantages" | "blocages" }) {
+  const libelle = sorte === "plantages" ? "Plantages Android" : "Blocages Android";
+  const etat = etats.google_play;
+  const p = vue.plantages.google_play;
+  if (!etat || etat.etat === "non_branchee") return <Chiffre libelle={libelle} absent="Non branché" note="Le compte de service Google n’est pas configuré." />;
+  const nombre = sorte === "plantages" ? p?.plantages : p?.blocages;
+  const avec = sorte === "plantages" ? p?.joursAvecPlantages : p?.joursAvecBlocages;
+  if (!p || nombre === null || nombre === undefined) {
+    return <Chiffre libelle={libelle} absent="Aucun rapport" note="Android vitals n’a encore publié aucun jour pour l’app." />;
+  }
+  const incident = incidentDe(etat);
+  const couverts = p.joursPublies >= p.jours ? `les ${p.jours} jours` : `${jours(p.joursPublies)} sur ${p.jours}`;
+  let note;
+  if (incident) note = <NoteDIncident {...incident} />;
+  else if (nombre === 0) note = `Android vitals couvre ${couverts} : aucun ${sorte === "plantages" ? "plantage" : "blocage"}.`;
+  else {
+    note =
+      sorte === "plantages" ? (
+        <>
+          <span className="text-foin">{entier(avec ?? 0)}</span> {(avec ?? 0) > 1 ? "jours" : "jour"} avec un plantage sur {p.jours}
+        </>
+      ) : (
+        <>
+          <span className="text-foin">{entier(avec ?? 0)}</span> {(avec ?? 0) > 1 ? "jours" : "jour"} sur {p.jours} où l’app ne répondait plus (ANR)
+        </>
+      );
+  }
+  return <Chiffre libelle={libelle} valeur={entier(nombre)} complement={`sur ${p.jours} jours, jusqu’au ${jourCourt(p.au)}`} note={note} />;
+}
+
 /**
  * Le groupe Plantages (lot 7, santé technique) : les plantages iOS des jours qu'Apple a publiés, et combien de jours ;
- * Android et ses blocages attendent le lot 8. Sans jour publié, « Aucun rapport », jamais 0.
+ * puis les plantages et les blocages Android (lot 8, Android vitals). Sans jour publié, « Aucun rapport », jamais 0.
  */
 export function GroupePlantages({ vue, etats }: Props) {
   const etat = etats.app_store;
   const p = vue.plantages.app_store;
   const incident = incidentDe(etat);
-  const android = (libelle: string) => <Chiffre libelle={libelle} absent="Non branché" note="La Play Console n’est pas reliée au relevé." />;
   let ios;
   if (!etat || etat.etat === "non_branchee") {
     ios = <Chiffre libelle="Plantages iOS" absent="Non branché" note="La clé App Store Connect n’est pas configurée." />;
@@ -156,8 +199,8 @@ export function GroupePlantages({ vue, etats }: Props) {
   return (
     <GroupeDeChiffres titre="Plantages">
       {ios}
-      {android("Plantages Android")}
-      {android("Blocages Android")}
+      <CarteAndroid sorte="plantages" vue={vue} etats={etats} />
+      <CarteAndroid sorte="blocages" vue={vue} etats={etats} />
     </GroupeDeChiffres>
   );
 }

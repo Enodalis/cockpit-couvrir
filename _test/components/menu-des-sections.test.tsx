@@ -60,6 +60,16 @@ describe("le menu sur PC", () => {
     ]);
   });
 
+  it("Étant donné Google Play en échec, alors le menu dit « Google Play en échec » sur Téléchargements et sur Monitoring (lot 8)", () => {
+    dans(<NavigationLaterale menu={vueDuMenu({ courante: "app", sources: { ...SOURCES, google_play: EN_ECHEC } })} demonstration />);
+    const liens = within(screen.getByRole("navigation", { name: "Sections" })).getAllByRole("link").map((l) => texte(l));
+    expect(liens).toEqual([
+      "TéléchargementsGoogle Play en échec",
+      "Dans l’appComptes, notifications, monétisation",
+      "MonitoringGoogle Play en échec",
+    ]);
+  });
+
   it("nomme toutes les sources en échec, dans l'ordre des sources", () => {
     dans(<NavigationLaterale menu={vueDuMenu({ courante: "telechargements", sources: { ...AS_EN_ECHEC, app: EN_ECHEC } })} demonstration />);
     const liens = within(screen.getByRole("navigation", { name: "Sections" })).getAllByRole("link").map((l) => texte(l));

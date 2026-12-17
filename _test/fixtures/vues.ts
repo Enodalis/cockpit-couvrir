@@ -175,3 +175,25 @@ export const VUE_STORES: VueStores = {
   },
 };
 
+
+/**
+ * Lot 8 : les deux stores branchés. Les jours communs vont jusqu'au 12 déc. (Google Play publie l'export en 3 à 7 jours) ;
+ * Android vitals couvre ses 30 jours jusqu'au 14 déc.
+ */
+export const VUE_DEUX_STORES: VueStores = {
+  ...VUE_STORES,
+  du: "2026-11-13",
+  au: "2026-12-12",
+  stores: {
+    app_store: { vuesFiche: 835, telechargements: 214, telechargementsDepuisLaFiche: 190, conversion: 190 / 835 },
+    google_play: { vuesFiche: 582, telechargements: 125, telechargementsDepuisLaFiche: 99, conversion: 99 / 582 },
+  },
+  ensemble: { vuesFiche: 1417, telechargements: 339, telechargementsDepuisLaFiche: 289, conversion: 289 / 1417, approche: true },
+  installations: 339,
+  parJour: VUE_STORES.parJour.map((j) => ({ ...j, parStore: { ...j.parStore, google_play: 4 }, total: (j.total ?? 0) + 4 })),
+  tauxDInscription: { taux: 99 / 339, comptes: 99, installations: 339, du: "2026-11-13", au: "2026-12-12", stores: ["app_store", "google_play"] },
+  plantages: {
+    app_store: VUE_STORES.plantages.app_store,
+    google_play: { plantages: 6, blocages: 2, joursPublies: 30, joursAvecPlantages: 5, joursAvecBlocages: 1, vraiZero: true, jours: 30, du: "2026-11-15", au: "2026-12-14" },
+  },
+};

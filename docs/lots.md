@@ -162,7 +162,8 @@ branché) ; les plantages et les blocages Android. Maquette validée : `docs/des
 
 Les deux critères se prouvent sur la vraie source par la propriétaire : `pnpm verifier:googleplay` (l'état et la forme
 de la lecture, jamais une clé, un identifiant ni une valeur). Si un geste côté Google Cloud demande d'activer la
-facturation (lecture du bucket), on s'arrête avant toute dépense.
+facturation (lecture du bucket), on s'arrête avant toute dépense. Les tests les rejouent sur des réponses écrites à la
+main ; captures de l'écran sur le jeu fictif : `docs/designs/captures/lot-8-*.png`.
 
 - [ ] Étant donné l'export de la Play Console, quand le relevé tourne, alors je vois les installations Android, les vues de la fiche et la conversion, à côté de celles de l'App Store.
 - [ ] Étant donné l'API de suivi de qualité, quand le relevé tourne, alors je vois les plantages et les blocages Android.

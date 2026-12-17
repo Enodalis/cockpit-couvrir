@@ -17,13 +17,14 @@ export const jamaisReleveeDepuis = (etat: EtatDeSourceVu | null | undefined): st
 
 /**
  * La provenance d'une valeur dont la source est en échec (design system, `Chiffre` et « Graphiques ») : « Valeur du
- * 14 déc. à 06:00 · en échec depuis le 15 déc. », l'heure en foin.
+ * 14 déc. à 06:00 · en échec depuis le 15 déc. », l'heure en foin. Un chiffre qui mêle deux sources nomme celle qui
+ * est en échec (lot 8) : « Google Play : valeurs du 15 déc. à 06:00 · en échec depuis le 16 déc. ».
  */
-export function NoteDIncident({ valeurDu, depuis, pluriel = false }: Incident & { pluriel?: boolean }) {
+export function NoteDIncident({ valeurDu, depuis, pluriel = false, source }: Incident & { pluriel?: boolean; source?: string }) {
   const { date, heure } = dateEtHeure(valeurDu);
   return (
     <>
-      {pluriel ? "Valeurs" : "Valeur"} du {date} à <span className="text-foin">{heure}</span> · en échec depuis le{" "}
+      {source ? `${source} : valeurs` : pluriel ? "Valeurs" : "Valeur"} du {date} à <span className="text-foin">{heure}</span> · en échec depuis le{" "}
       {finDePhrase(dateEtHeure(depuis).date)}
     </>
   );

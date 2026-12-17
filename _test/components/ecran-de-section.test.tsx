@@ -376,7 +376,7 @@ describe("les stores et les plantages (lot 7)", () => {
     expect(position("Stores")).toBeLessThan(position("Par store"));
     expect(position("Par store")).toBeLessThan(position("Inscriptions"));
     expect(position("Taux d’inscription · approché")).toBeGreaterThan(position("Inscriptions"));
-    expect(texte()).toContain("Google PlayNon branché · l’app n’est pas encore publique sur Google Play.");
+    expect(texte()).toContain("Google PlayNon branché · le compte de service Google n’est pas configuré.");
   });
 
   it("Monitoring place les plantages après les erreurs de l'app", () => {
