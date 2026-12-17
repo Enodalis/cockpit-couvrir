@@ -223,6 +223,11 @@ describe("l'installation", () => {
     expect(lire("installer.sh")).toContain("une valeur n'a pas été remplacée");
   });
 
+  // Depuis le lot 12, `/` redirige vers une section : la vérification de la mise à jour suit la redirection.
+  it("vérifie, après une mise à jour, que l'écran répond en suivant la redirection de /", () => {
+    expect(lire("mettre-a-jour.sh")).toMatch(/curl -sL? -L|curl -s -L|curl -sL/);
+  });
+
   // Le VPS peut porter d'autres applications sur un autre Node : le cockpit a le sien (Node 24), dans NODE_DOSSIER,
   // et ne touche jamais au Node du système.
   it("fait tourner le cockpit sur son propre Node, jamais sur celui du système", () => {
