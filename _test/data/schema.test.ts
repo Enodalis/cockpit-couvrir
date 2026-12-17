@@ -106,6 +106,7 @@ describe("les migrations de la base du cockpit", () => {
     await appliquerMigrations(base);
     const colonnes = await base.execute("SELECT name FROM pragma_table_info('inscriptions_par_jour')");
     expect(colonnes.rows.map((r) => r.name)).toEqual(["releve_id", "jour", "nombre"]);
+    expect(MIGRATIONS[5].join("\n")).toContain("CREATE TABLE inscriptions_par_jour");
   });
 
   it("créent les tables des stores (lot 7, migration 7) : des comptes par jour publié, jamais un utilisateur", async () => {
@@ -122,6 +123,16 @@ describe("les migrations de la base du cockpit", () => {
       "telechargements_depuis_fiche",
     ]);
     expect((await colonnes("plantages_par_jour")).slice(0, 5)).toEqual(["releve_id", "store", "jour", "version", "plantages"]);
+    expect(MIGRATIONS[6].join("\n")).toContain("CREATE TABLE stores_par_jour");
+  });
+
+  it("créent la table du reçu de la sauvegarde (lot 9, migration 8) : deux moments par relevé, rien qui désigne un utilisateur", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = await base.execute("SELECT name FROM pragma_table_info('sauvegarde')");
+    expect(colonnes.rows.map((r) => r.name)).toEqual(["releve_id", "recu_le", "fichier_le"]);
+    // La 8ᵉ migration, après la 7 du lot 7 : le numéro d'une migration est sa position dans MIGRATIONS.
+    expect(MIGRATIONS[7].join("\n")).toContain("CREATE TABLE sauvegarde");
   });
 
   it("ajoutent les blocages (ANR) aux plantages (lot 8, migration 9) : vides pour l'App Store, qui n'en publie pas", async () => {
@@ -130,8 +141,8 @@ describe("les migrations de la base du cockpit", () => {
     const colonnes = (await base.execute("SELECT name, type, \"notnull\" FROM pragma_table_info('plantages_par_jour')")).rows;
     expect(colonnes.map((c) => c.name)).toEqual(["releve_id", "store", "jour", "version", "plantages", "blocages"]);
     expect(colonnes.at(-1)).toMatchObject({ type: "INTEGER", notnull: 0 });
-    // La migration 8 est celle du lot 9 (la sauvegarde) : jusqu'à sa fusion, celle du lot 8 est la dernière du tableau.
-    expect(MIGRATIONS.at(-1)).toEqual(["ALTER TABLE plantages_par_jour ADD COLUMN blocages INTEGER"]);
+    // La 9ᵉ migration, après la 8 du lot 9 : le numéro d'une migration est sa position dans MIGRATIONS.
+    expect(MIGRATIONS[8]).toEqual(["ALTER TABLE plantages_par_jour ADD COLUMN blocages INTEGER"]);
   });
 
   it("notent la base de l'app relevée pour chaque relevé fait avant la migration 5", async () => {

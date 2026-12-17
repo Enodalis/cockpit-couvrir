@@ -1,0 +1,3 @@
+# Les scripts et les unités du déploiement tournent sur Linux, et le reçu de la sauvegarde y est écrit : fins de ligne LF.
+deploiement/** text eol=lf
+_test/fixtures/sauvegarde/** text eol=lf

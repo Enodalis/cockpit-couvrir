@@ -15,7 +15,8 @@
     "verifier:role": "tsx --env-file-if-exists=.env.local src/cli/verifier-role.ts",
     "verifier:appstore": "tsx --env-file-if-exists=.env.local src/cli/verifier-app-store.ts",
     "verifier:googleplay": "tsx --env-file-if-exists=.env.local src/cli/verifier-google-play.ts",
-    "appstore:demander": "tsx --env-file-if-exists=.env.local src/cli/demander-rapports-app-store.ts"
+    "appstore:demander": "tsx --env-file-if-exists=.env.local src/cli/demander-rapports-app-store.ts",
+    "base:copier": "tsx --env-file-if-exists=.env.local src/cli/copier-base.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -21,3 +21,12 @@ export function minuteur(ms: number): { echeance: Promise<void>; arreter(): void
   });
   return { echeance, arreter: () => clearTimeout(minuterie) };
 }
+
+/**
+ * Un instant UTC (AAAA-MM-JJTHH:MM:SSZ) à l'heure de Paris, au format des relevés (AAAA-MM-JJTHH:MM:SS) : le reçu de la
+ * sauvegarde est horodaté en UTC (lot 9). Fonction pure : elle ne lit pas l'horloge.
+ */
+export function aParis(instant: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(instant)) throw new Error(`Instant UTC attendu : ${instant}`);
+  return new Date(instant).toLocaleString("sv-SE", { timeZone: "Europe/Paris" }).replace(" ", "T");
+}

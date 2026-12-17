@@ -17,7 +17,7 @@ La base du cockpit et les lecteurs des sources (`src/data/`).
   implémentation et une factice (en mémoire, ou le jeu fictif de `src/data/fictif/`). Seul `container.ts` importe
   une implémentation.
 - **Lecture seule sur l'app.** Le lecteur de la base de l'app (`src/data/sources/`) se connecte avec le rôle du
-  cockpit, jamais avec `sauvegarde_lecture` ni la clé de service. Il n'émet que des `select`, nomme ses colonnes
+  cockpit, jamais avec le rôle de la sauvegarde ni la clé de service. Il n'émet que des `select`, nomme ses colonnes
   (jamais `select *`), ne lit que les tables utiles et jamais une adresse e-mail.
 - **Les clés se lisent dans l'environnement, ici seulement** : connexion à la base de l'app, clé App Store Connect,
   compte de service Google, jeton Turso. Aucune valeur par défaut dans le code ; une variable absente rend la source

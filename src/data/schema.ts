@@ -140,8 +140,17 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, store, jour, version)
      )`,
   ],
+  // 8 · lot 9 : le reçu de la sauvegarde lu à chaque relevé, le moment du reçu et celui du fichier écrit sur le NAS
+  // (vide quand le tirage n'a rien écrit). Elle suit la 7, celle du lot 7 : le numéro est la position dans MIGRATIONS.
+  [
+    `CREATE TABLE sauvegarde (
+       releve_id  INTEGER PRIMARY KEY REFERENCES releves (id),
+       recu_le    TEXT    NOT NULL,
+       fichier_le TEXT
+     )`,
+  ],
   // 9 · lot 8 : les blocages (ANR) d'Android vitals, à côté de ses plantages ; vides pour l'App Store, qui n'en publie
-  // pas. La migration 8 est celle du lot 9 (la sauvegarde) : à sa fusion, elle passe avant celle-ci.
+  // pas. Elle suit la 8, celle du lot 9.
   ["ALTER TABLE plantages_par_jour ADD COLUMN blocages INTEGER"],
 ];
 

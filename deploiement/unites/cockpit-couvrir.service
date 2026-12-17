@@ -1,0 +1,32 @@
+# Modèle : installer.sh remplace chaque valeur entre arobases par celle de /etc/cockpit-couvrir/deploiement.conf.
+# L'écran du cockpit, version personnelle. Il n'écoute que sur l'adresse tailnet du VPS : le lanceur la lit au
+# démarrage (tailscale ip -4), refuse toute adresse hors de la plage du tailnet, puis lance Next.js sur elle seule.
+
+[Unit]
+Description=Cockpit Couvrir or not : l'écran, sur l'adresse tailnet seulement
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=@UTILISATEUR@
+Group=@UTILISATEUR@
+WorkingDirectory=@CODE@
+Environment=HOME=@MAISON@
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=TZ=Europe/Paris
+Environment=COCKPIT_MODE=personnel
+Environment=COCKPIT_DB_URL=file:@DONNEES@/cockpit.db
+Environment=COCKPIT_RECU_SAUVEGARDE=@DONNEES@/recu-sauvegarde.txt
+ExecStart=@BIBLIO@/lancer-ecran.sh @PORT@
+Restart=on-failure
+RestartSec=10
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

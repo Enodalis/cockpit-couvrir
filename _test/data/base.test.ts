@@ -22,3 +22,32 @@ describe("l'ouverture de la base du cockpit", () => {
     base.fermer();
   });
 });
+
+describe("la copie de la base du cockpit (lot 9)", () => {
+  it("écrit une copie cohérente de la base dans un fichier, et la remplace à la copie suivante", async () => {
+    const { mkdtempSync, rmSync, existsSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { createClient } = await import("@libsql/client");
+    const dossier = mkdtempSync(join(tmpdir(), "cockpit-copie-"));
+    const vers = join(dossier, "cockpit-copie.db");
+    const base = await ouvrirBase({ COCKPIT_DB_URL: ":memory:" });
+    try {
+      await base.releves.enregistrer("2026-12-16T06:00:00", {});
+      await base.copier(vers);
+      await base.releves.enregistrer("2026-12-17T06:00:00", {});
+      await base.copier(vers);
+      expect(existsSync(`${vers}.tmp`)).toBe(false);
+      const copie = createClient({ url: `file:${vers}` });
+      const lignes = await copie.execute("SELECT fait_le FROM releves ORDER BY id");
+      expect(lignes.rows.map((r) => r.fait_le)).toEqual(["2026-12-16T06:00:00", "2026-12-17T06:00:00"]);
+      copie.close();
+    } finally {
+      base.fermer();
+      // Sous Windows, le module natif de SQLite peut tenir le fichier un instant : le ménage ne fait pas échouer le test.
+      try {
+        rmSync(dossier, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      } catch {}
+    }
+  });
+});

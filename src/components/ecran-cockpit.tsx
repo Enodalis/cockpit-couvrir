@@ -14,6 +14,7 @@ import type { VueEvolution } from "@/services/evolution";
 import type { VueMonetisation } from "@/services/monetisation";
 import type { IssueDuReleve } from "@/services/releve-a-la-demande";
 import type { VueSante } from "@/services/sante";
+import type { VueSauvegarde } from "@/services/sauvegarde";
 import type { VueStores } from "@/services/stores";
 
 /** La date du dernier relevé, dans l'en-tête : elle vaut pour tous les chiffres de l'écran. */
@@ -105,6 +106,7 @@ export function EcranCockpit({
   monetisation,
   evolution = null,
   sante = null,
+  sauvegarde = null,
   ecran,
   demonstration = false,
   releverMaintenant,
@@ -115,6 +117,8 @@ export function EcranCockpit({
   /** L'évolution des chiffres sur la période choisie (lot 4). */
   evolution?: VueEvolution | null;
   sante?: VueSante | null;
+  /** La date de la dernière sauvegarde sur le NAS (lot 9, version personnelle). */
+  sauvegarde?: VueSauvegarde | null;
   /** La date du dernier relevé et l'état des sources ; sans elle, l'écran se fie à l'audience. */
   ecran?: VueEcran;
   /** La démonstration en ligne : le jeu fictif, sur une base fixe (lot 10). */
@@ -175,6 +179,7 @@ export function EcranCockpit({
             sante={sante}
             app={ecran?.sources.app ?? null}
             sauvegarde={ecran?.sources.sauvegarde ?? null}
+            derniereSauvegarde={sauvegarde}
             stores={stores}
             etatsDesStores={etatsDesStores}
           />
