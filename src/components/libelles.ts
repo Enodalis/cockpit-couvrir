@@ -70,6 +70,14 @@ export const SOURCES: Record<NomDeSource, string> = {
   sauvegarde: "La sauvegarde",
 };
 
+/** Le nom court d'une source, dans le menu des sections (lot 12) : « App Store en échec ». */
+export const SOURCES_COURTES: Record<NomDeSource, string> = {
+  app: "Base de l’app",
+  app_store: "App Store",
+  google_play: "Google Play",
+  sauvegarde: "Sauvegarde",
+};
+
 /** Une source qui n'a encore jamais répondu, accordée à son genre. */
 export const JAMAIS_RELEVEE: Record<NomDeSource, string> = {
   app: "Elle n’a encore jamais été relevée.",
@@ -145,8 +153,10 @@ export function nomDuRythme(rythme: Rythme): string {
 }
 
 /** Le titre de l'onglet : il nomme la démonstration (lot 10). */
-export function titreDeLOnglet(demonstration: boolean): string {
-  return demonstration ? "Cockpit · démonstration · Couvrir or not" : "Cockpit · Couvrir or not";
+export function titreDeLOnglet(demonstration: boolean, section?: string): string {
+  const titre = demonstration ? "Cockpit · démonstration · Couvrir or not" : "Cockpit · Couvrir or not";
+  // Lot 12 : le nom de la section devant.
+  return section ? `${section} · ${titre}` : titre;
 }
 
 // Les couleurs des graphiques (lot 11, design system « Graphiques · Couleurs ») : un jeton par catégorie, choisi une

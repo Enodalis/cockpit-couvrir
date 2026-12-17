@@ -239,8 +239,8 @@ manquaient à cette maquette, et le menu dépliant du téléphone : `docs/design
 Un défaut corrigé dans ce lot : en version personnelle sans la base de l'app, les groupes Stores, Plantages et la carte
 de la sauvegarde ne s'affichaient pas, les blocs attendant la base de l'app. Chaque groupe suit désormais sa propre source.
 
-- [ ] Étant donné le cockpit, quand j'ouvre `/telechargements`, `/app` ou `/monitoring`, alors je vois la section et son en-tête, et `/` mène à Téléchargements.
-- [ ] Étant donné l'App Store en échec, quand j'ouvre « Dans l'app », alors l'état de l'écran le dit en tête, et le menu dit « App Store en échec » sur Téléchargements et sur Monitoring.
-- [ ] Étant donné 7 jours choisis, quand je passe d'une section à l'autre, alors la période reste 7 jours.
-- [ ] Étant donné le téléphone (360 px), quand j'ouvre une section, alors le menu se déplie depuis l'en-tête et se replie ; sans défilement horizontal, ouvert comme fermé ; un incident d'une autre section se lit sur le bouton du menu.
-- [ ] Étant donné la version personnelle sans la base de l'app, quand j'ouvre Téléchargements et Monitoring, alors les stores, les plantages et la carte de la sauvegarde s'affichent selon leur propre source, et les cartes de la base de l'app disent « Non branché » : chaque groupe suit sa propre source.
+- [x] Étant donné le cockpit, quand j'ouvre `/telechargements`, `/app` ou `/monitoring`, alors je vois la section et son en-tête, et `/` mène à Téléchargements.
+- [x] Étant donné l'App Store en échec, quand j'ouvre « Dans l'app », alors l'état de l'écran le dit en tête, et le menu dit « App Store en échec » sur Téléchargements et sur Monitoring.
+- [x] Étant donné 7 jours choisis, quand je passe d'une section à l'autre, alors la période reste 7 jours.
+- [x] Étant donné le téléphone (360 px), quand j'ouvre une section, alors le menu se déplie depuis l'en-tête et se replie ; sans défilement horizontal, ouvert comme fermé ; un incident d'une autre section se lit sur le bouton du menu.
+- [x] Étant donné la version personnelle sans la base de l'app, quand j'ouvre Téléchargements et Monitoring, alors les stores, les plantages et la carte de la sauvegarde s'affichent selon leur propre source, et les cartes de la base de l'app disent « Non branché » : chaque groupe suit sa propre source.

@@ -23,6 +23,7 @@ import { reglagesDuMode, sourceDuMode, sourceReelleDuMode } from "./mode";
 import { type ServiceReleve, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
 import { type ServiceReleveALaDemande, creerReleveALaDemande } from "./releve-a-la-demande";
 import { type ServiceSante, creerServiceSante } from "./sante";
+import { type ServiceSections, creerServiceSections } from "./sections";
 import { type ServiceStores, creerServiceStores, sourceDeLAppStore } from "./stores";
 import { type ServiceSauvegarde, creerServiceSauvegarde, sourceDeLaSauvegarde } from "./sauvegarde";
 import { type ServiceVerification, creerServiceVerification } from "./verification";
@@ -165,6 +166,14 @@ export async function getServiceEcran(): Promise<ServiceEcran> {
     ...RELEVE_QUOTIDIEN,
     baseFixe: reglagesDuMode(mode()).baseFixe,
   });
+}
+
+/**
+ * Le service que lit chaque section (lot 12) : l'écran (date du dernier relevé, état, sources) et le menu des trois
+ * sections, avec leurs sources en échec.
+ */
+export async function getServiceSections(): Promise<ServiceSections> {
+  return creerServiceSections(await getServiceEcran());
 }
 
 /** Le service que lit l'écran : la date de la dernière sauvegarde sur le NAS (lot 9). */

@@ -4,7 +4,9 @@ import { GraphiqueParJour } from "@/components/graphique-par-jour";
 import { GraphiqueSansValeur } from "@/components/graphique-sans-valeur";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
 import { COULEURS_DES_STORES, STORES } from "@/components/libelles";
-import { NoteDIncident, incidentDe } from "@/components/note-d-incident";
+import { NoteDIncident, incidentDe, sansValeurDeLApp } from "@/components/note-d-incident";
+import { cn } from "@/lib/utils";
+import type { EtatDeSourceVu } from "@/services/etat-des-sources";
 import { SurTitre } from "@/components/sur-titre";
 import { type EtatsDesStores, TableauStores } from "@/components/tableau-stores";
 import { type NomDeStore, STORES as ORDRE_DES_STORES, type VueStores } from "@/services/stores";
@@ -57,11 +59,14 @@ function GraphiqueInstallations({ vue, etats }: Props) {
   );
 }
 
-/** Le groupe Stores (lot 7) : le tableau par store et les installations par jour, côte à côte sur PC. */
-export function GroupeStores({ vue, etats }: Props) {
+/**
+ * Le groupe Stores (lot 7) : le tableau par store et les installations par jour, côte à côte sur PC. Le premier groupe
+ * de la section Téléchargements (lot 12).
+ */
+export function GroupeStores({ vue, etats, premier = false }: Props & { premier?: boolean }) {
   return (
     <>
-      <SurTitre className="mt-4 mb-2">Stores</SurTitre>
+      <SurTitre className={cn("mb-2", !premier && "mt-4")}>Stores</SurTitre>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TableauStores vue={vue} etats={etats} />
         <GraphiqueInstallations vue={vue} etats={etats} />
@@ -74,11 +79,17 @@ export function GroupeStores({ vue, etats }: Props) {
  * Le taux d'inscription (lot 7, `Chiffre` · valeur de la période, approché) : les comptes créés sur les installations,
  * sur les mêmes jours. Sans installation, il dit pourquoi, jamais 0.
  */
-export function CarteTauxDInscription({ vue, etats }: Props) {
+export function CarteTauxDInscription({ vue, etats, app = null }: Props & { app?: EtatDeSourceVu | null }) {
   const libelle = "Taux d’inscription";
   const taux = vue.tauxDInscription;
+  // Lot 12 : sans la base de l'app, ce sont les comptes créés qui manquent, pas les rapports des stores.
+  const sansComptes = sansValeurDeLApp(app);
   if (!taux) {
     const aucunBranche = !ORDRE_DES_STORES.some((s) => estBranche(etats, s));
+    if (!aucunBranche && sansComptes) {
+      const raison = app?.etat === "non_branchee" ? "la base de l’app n’est pas reliée au relevé" : "la base de l’app n’a jamais répondu";
+      return <Chiffre libelle={libelle} approche absent={sansComptes.mot} note={`Il lui faut les comptes créés : ${raison}.`} />;
+    }
     return (
       <Chiffre
         libelle={libelle}

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-// Présentation : le bloc Santé technique (lot 5), d'après la maquette docs/designs/lot-5.html.
+// Présentation : le bloc Santé technique (lot 5), d'après la maquette docs/designs/lot-5.html ; le contenu de la
+// section Monitoring depuis le lot 12, où chaque groupe suit sa propre source.
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BlocSante } from "@/components/bloc-sante";
-import { VUE_SANTE } from "../fixtures/vues";
+import { VUE_SANTE, VUE_STORES } from "../fixtures/vues";
 
 afterEach(cleanup);
 
@@ -17,12 +18,13 @@ const EN_ECHEC = {
 };
 
 describe("le bloc Santé technique", () => {
-  it("a son titre et ses quatre groupes", () => {
+  it("a ses quatre groupes, la météo en premier, sans titre de bloc : le titre est celui de la section Monitoring (lot 12)", () => {
     render(<BlocSante sante={VUE_SANTE} {...A_JOUR} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Santé technique" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     for (const groupe of ["Erreurs de l’app", "Tâches planifiées", "Météo", "Base et sauvegarde"]) {
       expect(screen.getByText(groupe)).toBeTruthy();
     }
+    expect(texte().indexOf("Météo")).toBe(0);
   });
 
   it("étant donné des erreurs de deux versions sur les deux plateformes, les montre par jour, par version, par plateforme et par origine", () => {
@@ -131,9 +133,16 @@ describe("le bloc Santé technique", () => {
     expect(t).not.toMatch(/\d+ Mo/);
   });
 
-  it("ne s'affiche pas tant qu'aucun relevé n'a lu la santé technique", () => {
+  it("tant qu'aucun relevé n'a lu la santé technique, ne montre que ce qui vient d'autres sources : la carte de la sauvegarde (lot 12)", () => {
+    // Le texte du bloc seul : Recharts laisse dans la page un élément de mesure des tests précédents.
     const { container } = render(<BlocSante sante={null} {...A_JOUR} />);
-    expect(container.textContent).toBe("");
+    expect(container.textContent).toBe("Base et sauvegardeDernière sauvegarde sur le NASNon branchéLe reçu de la sauvegarde ne se lit que sur le VPS.");
+  });
+
+  it("montre les plantages même sans santé lue : ils viennent de l'App Store (lot 12)", () => {
+    render(<BlocSante sante={null} app={{ etat: "non_branchee" }} sauvegarde={{ etat: "non_branchee" }} stores={VUE_STORES} etatsDesStores={{ app_store: { etat: "a_jour" }, google_play: { etat: "non_branchee" } }} />);
+    expect(texte()).toContain("Plantages iOS11sur 30 jours, jusqu’au 14 déc.");
+    expect(texte()).toContain("Erreurs remontéesNon branchéLa base de l’app n’est pas reliée au relevé.");
   });
 });
 
