@@ -11,6 +11,22 @@
 import type { LignesApp, MentionDuConseil, SourceApp } from "@/data/sources/app";
 import type { Connexion, Requeteur } from "./connexion-postgres";
 
+// Les valeurs vides (NULL). Une colonne obligatoire qui arrive vide fait échouer la lecture : l'erreur nomme la requête
+// et la colonne, jamais une valeur. Une colonne facultative est lue comme absente (`null`), ou la ligne est écartée en
+// SQL quand elle ne sert à rien sans elle ; le contrôle des comptes (src/data/controle-des-comptes.ts) écarte les mêmes.
+//  - facultatives, lues comme absentes : chevaux.coupe (jamais tondu), couvertures.grammage, .retiree_le, .marque,
+//    liners.retiree_le, recommandations.ce_que_l_app_dit, erreurs_app.version_app (jamais comptée) ;
+//  - booléens : vides, ils valent « non » (jetons.actives, envois.reel, couvertures.polaire, .impermeable, .usee) ;
+//  - écartées en SQL : un lieu sans commune, sans nom ou sans centre (jamais un point à 0/0), un passage sans état ;
+//  - remplacée en SQL : une tâche sans nom prend « tache-<identifiant> », dans les tâches comme dans les passages ;
+//  - toutes les autres sont obligatoires (identifiants, dates, mode de vie, motifs, statuts, origines, grammage d'un
+//    liner, taille de la base).
+
+/** Un lieu qui peut se poser sur la carte : sa commune, son nom et son centre sont renseignés. */
+const LIEU_COMPLET = "code_insee is not null and nom is not null and latitude is not null and longitude is not null";
+/** Le nom d'une tâche, ou « tache-<identifiant> » si elle n'en a pas (`cron.job.jobname` est facultatif). */
+const NOM_DE_TACHE = (j: string) => `coalesce(${j}jobname, 'tache-' || ${j}jobid) as jobname`;
+
 /** Les requêtes du lecteur, par la clé de `LignesApp` (ou de sa santé) qu'elles remplissent. */
 export const REQUETES = {
   comptes: "select id, created_at from cockpit.users",
@@ -26,12 +42,16 @@ export const REQUETES = {
   conseils:
     "select id, user_id, cheval_id, jour_vise::text as jour_vise, calculee_le, ce_que_l_app_dit -> 'mentions' as mentions " +
     "from cockpit.recommandations where jour_vise >= $1::date",
-  lieux: "select id, user_id, code_insee, nom, latitude, longitude from cockpit.lieux",
+  lieux: `select id, user_id, code_insee, nom, latitude, longitude from cockpit.lieux where ${LIEU_COMPLET}`,
   erreurs: "select recu_le, version_app, plateforme, origine from cockpit.erreurs_app",
-  taches: "select jobname, schedule, command from cockpit.job where active",
+  // Le service ne demande à la commande que si elle appelle une fonction du serveur : la base le calcule (la même
+  // règle que /\bnet\.http_post\b/, \m et \M bornant un mot), et la commande ne sort pas.
+  taches:
+    `select ${NOM_DE_TACHE("")}, schedule, coalesce(command ~ '\\mnet\\.http_post\\M', false) as appelle_une_fonction ` +
+    "from cockpit.job where active",
   passages:
-    "select j.jobname, d.status, d.start_time from cockpit.job_run_details d join cockpit.job j on j.jobid = d.jobid " +
-    "where j.active and d.start_time >= $1::timestamptz",
+    `select ${NOM_DE_TACHE("j.")}, d.status, d.start_time from cockpit.job_run_details d join cockpit.job j on j.jobid = d.jobid ` +
+    "where j.active and d.status is not null and d.start_time >= $1::timestamptz",
   receptionsMeteo: "select statut, origine, demandee_le from cockpit.meteo_receptions",
   taille: "select pg_database_size(current_database())::text as octets",
 } as const;
@@ -55,11 +75,36 @@ export function bornesDeLecture(maintenant: string): { conseilsDepuis: string; p
   return { conseilsDepuis: decaler(jour, -JOURS_LUS), passagesDepuis: `${decaler(jour, -JOURS_LUS - 1)}T00:00:00.000Z` };
 }
 
+/** Une colonne obligatoire arrivée vide. Le message nomme la requête et la colonne, jamais une valeur. */
+export class ValeurVide extends Error {
+  constructor(
+    readonly requete: keyof typeof REQUETES,
+    readonly colonne: string,
+  ) {
+    super(`Valeur vide : requête ${requete}, colonne ${colonne}.`);
+  }
+}
+
+type Ligne = Record<string, unknown>;
+const vide = (v: unknown) => v === null || v === undefined;
 /** Un instant de la base (un `Date`, ou du texte) en ISO 8601. */
-const instant = (v: unknown): string => (v instanceof Date ? v : new Date(String(v))).toISOString();
-const instantOuRien = (v: unknown): string | null => (v === null || v === undefined ? null : instant(v));
-const texte = (v: unknown): string => String(v);
-const nombre = (v: unknown): number => Number(v);
+const versInstant = (v: unknown): string => (v instanceof Date ? v : new Date(String(v))).toISOString();
+
+/** Les lectures des colonnes d'une requête : une colonne obligatoire vide lève `ValeurVide`. */
+function colonnesDe(requete: keyof typeof REQUETES) {
+  const valeur = (l: Ligne, colonne: string) => {
+    if (vide(l[colonne])) throw new ValeurVide(requete, colonne);
+    return l[colonne];
+  };
+  return {
+    texte: (l: Ligne, c: string) => String(valeur(l, c)),
+    nombre: (l: Ligne, c: string) => Number(valeur(l, c)),
+    instant: (l: Ligne, c: string) => versInstant(valeur(l, c)),
+    texteOuRien: (l: Ligne, c: string) => (vide(l[c]) ? null : String(l[c])),
+    nombreOuRien: (l: Ligne, c: string) => (vide(l[c]) ? null : Number(l[c])),
+    instantOuRien: (l: Ligne, c: string) => (vide(l[c]) ? null : versInstant(l[c])),
+  };
+}
 
 type Objet = Record<string, unknown>;
 const estObjet = (v: unknown): v is Objet => typeof v === "object" && v !== null;
@@ -127,94 +172,119 @@ export async function lireLignesApp(requeteur: Requeteur, maintenant: string): P
   const receptionsMeteo = await lire("receptionsMeteo");
   const [taille] = await lire("taille");
 
+  const c = {
+    comptes: colonnesDe("comptes"),
+    chevaux: colonnesDe("chevaux"),
+    jetons: colonnesDe("jetons"),
+    envois: colonnesDe("envois"),
+    evaluations: colonnesDe("evaluations"),
+    ecarts: colonnesDe("ecarts"),
+    changementsPorte: colonnesDe("changementsPorte"),
+    couvertures: colonnesDe("couvertures"),
+    liners: colonnesDe("liners"),
+    conseils: colonnesDe("conseils"),
+    lieux: colonnesDe("lieux"),
+    erreurs: colonnesDe("erreurs"),
+    taches: colonnesDe("taches"),
+    passages: colonnesDe("passages"),
+    receptionsMeteo: colonnesDe("receptionsMeteo"),
+    taille: colonnesDe("taille"),
+  };
+  type L = LignesApp;
+  type S = LignesApp["sante"];
+
   return {
-    comptes: comptes.map((l) => ({ id: texte(l.id), creeLe: instant(l.created_at) })),
+    comptes: comptes.map((l) => ({ id: c.comptes.texte(l, "id"), creeLe: c.comptes.instant(l, "created_at") })),
     chevaux: chevaux.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      modeDeVie: texte(l.mode_de_vie) as LignesApp["chevaux"][number]["modeDeVie"],
-      coupe: texte(l.coupe) as LignesApp["chevaux"][number]["coupe"],
+      id: c.chevaux.texte(l, "id"),
+      userId: c.chevaux.texte(l, "user_id"),
+      modeDeVie: c.chevaux.texte(l, "mode_de_vie") as L["chevaux"][number]["modeDeVie"],
+      coupe: c.chevaux.texteOuRien(l, "coupe") as L["chevaux"][number]["coupe"],
     })),
-    jetons: jetons.map((l) => ({ userId: texte(l.user_id), actives: l.actives === true })),
+    jetons: jetons.map((l) => ({ userId: c.jetons.texte(l, "user_id"), actives: l.actives === true })),
     envois: envois.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      groupe: texte(l.groupe),
+      id: c.envois.texte(l, "id"),
+      userId: c.envois.texte(l, "user_id"),
+      groupe: c.envois.texte(l, "groupe"),
       reel: l.reel === true,
-      passeLe: instant(l.passe_le),
+      passeLe: c.envois.instant(l, "passe_le"),
     })),
     evaluations: evaluations.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      confort: texte(l.confort) as LignesApp["evaluations"][number]["confort"],
-      reponduLe: instant(l.repondu_le),
+      id: c.evaluations.texte(l, "id"),
+      userId: c.evaluations.texte(l, "user_id"),
+      confort: c.evaluations.texte(l, "confort") as L["evaluations"][number]["confort"],
+      reponduLe: c.evaluations.instant(l, "repondu_le"),
     })),
     ecarts: ecarts.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      motif: texte(l.motif) as LignesApp["ecarts"][number]["motif"],
-      reponduLe: instant(l.repondu_le),
+      id: c.ecarts.texte(l, "id"),
+      userId: c.ecarts.texte(l, "user_id"),
+      motif: c.ecarts.texte(l, "motif") as L["ecarts"][number]["motif"],
+      reponduLe: c.ecarts.instant(l, "repondu_le"),
     })),
     changementsPorte: changementsPorte.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      origine: texte(l.origine) as LignesApp["changementsPorte"][number]["origine"],
-      porteLe: instant(l.porte_le),
+      id: c.changementsPorte.texte(l, "id"),
+      userId: c.changementsPorte.texte(l, "user_id"),
+      origine: c.changementsPorte.texte(l, "origine") as L["changementsPorte"][number]["origine"],
+      porteLe: c.changementsPorte.instant(l, "porte_le"),
     })),
     couvertures: couvertures.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      grammage: l.grammage === null ? null : nombre(l.grammage),
+      id: c.couvertures.texte(l, "id"),
+      userId: c.couvertures.texte(l, "user_id"),
+      grammage: c.couvertures.nombreOuRien(l, "grammage"),
       polaire: l.polaire === true,
-      type: texte(l.type) as LignesApp["couvertures"][number]["type"],
+      type: c.couvertures.texte(l, "type") as L["couvertures"][number]["type"],
       impermeable: l.impermeable === true,
       usee: l.usee === true,
-      retireeLe: instantOuRien(l.retiree_le),
-      marque: l.marque === null ? null : texte(l.marque),
-      creeLe: instant(l.cree_le),
+      retireeLe: c.couvertures.instantOuRien(l, "retiree_le"),
+      marque: c.couvertures.texteOuRien(l, "marque"),
+      creeLe: c.couvertures.instant(l, "cree_le"),
     })),
     liners: liners.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      couvertureId: texte(l.couverture_id),
-      grammage: nombre(l.grammage),
-      retireeLe: instantOuRien(l.retiree_le),
+      id: c.liners.texte(l, "id"),
+      userId: c.liners.texte(l, "user_id"),
+      couvertureId: c.liners.texte(l, "couverture_id"),
+      grammage: c.liners.nombre(l, "grammage"),
+      retireeLe: c.liners.instantOuRien(l, "retiree_le"),
     })),
     conseils: conseils.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      chevalId: texte(l.cheval_id),
-      jourVise: texte(l.jour_vise),
-      calculeeLe: instant(l.calculee_le),
+      id: c.conseils.texte(l, "id"),
+      userId: c.conseils.texte(l, "user_id"),
+      chevalId: c.conseils.texte(l, "cheval_id"),
+      jourVise: c.conseils.texte(l, "jour_vise"),
+      calculeeLe: c.conseils.instant(l, "calculee_le"),
       mentions: mentionsDe(l.mentions),
     })),
     lieux: lieux.map((l) => ({
-      id: texte(l.id),
-      userId: texte(l.user_id),
-      codeInsee: texte(l.code_insee),
-      nom: texte(l.nom),
-      latitude: nombre(l.latitude),
-      longitude: nombre(l.longitude),
+      id: c.lieux.texte(l, "id"),
+      userId: c.lieux.texte(l, "user_id"),
+      codeInsee: c.lieux.texte(l, "code_insee"),
+      nom: c.lieux.texte(l, "nom"),
+      latitude: c.lieux.nombre(l, "latitude"),
+      longitude: c.lieux.nombre(l, "longitude"),
     })),
     sante: {
       erreurs: erreurs.map((l) => ({
-        recuLe: instant(l.recu_le),
-        versionApp: texte(l.version_app),
-        plateforme: texte(l.plateforme) as LignesApp["sante"]["erreurs"][number]["plateforme"],
-        origine: texte(l.origine) as LignesApp["sante"]["erreurs"][number]["origine"],
+        recuLe: c.erreurs.instant(l, "recu_le"),
+        versionApp: c.erreurs.texteOuRien(l, "version_app"),
+        plateforme: c.erreurs.texte(l, "plateforme") as S["erreurs"][number]["plateforme"],
+        origine: c.erreurs.texte(l, "origine") as S["erreurs"][number]["origine"],
       })),
-      taches: taches.map((l) => ({ nom: texte(l.jobname), planification: texte(l.schedule), commande: texte(l.command) })),
+      taches: taches.map((l) => ({
+        nom: c.taches.texte(l, "jobname"),
+        planification: c.taches.texte(l, "schedule"),
+        appelleUneFonction: l.appelle_une_fonction === true,
+      })),
       passages: passages.map((l) => ({
-        nom: texte(l.jobname),
-        statut: texte(l.status) as LignesApp["sante"]["passages"][number]["statut"],
-        debutLe: instant(l.start_time),
+        nom: c.passages.texte(l, "jobname"),
+        statut: c.passages.texte(l, "status") as S["passages"][number]["statut"],
+        debutLe: c.passages.instant(l, "start_time"),
       })),
       receptionsMeteo: receptionsMeteo.map((l) => ({
-        origine: texte(l.origine) as LignesApp["sante"]["receptionsMeteo"][number]["origine"],
-        statut: texte(l.statut) as LignesApp["sante"]["receptionsMeteo"][number]["statut"],
-        demandeeLe: instant(l.demandee_le),
+        origine: c.receptionsMeteo.texte(l, "origine") as S["receptionsMeteo"][number]["origine"],
+        statut: c.receptionsMeteo.texte(l, "statut") as S["receptionsMeteo"][number]["statut"],
+        demandeeLe: c.receptionsMeteo.instant(l, "demandee_le"),
       })),
-      tailleBaseOctets: nombre(taille?.octets),
+      tailleBaseOctets: c.taille.nombre(taille ?? {}, "octets"),
     },
   };
 }
@@ -223,16 +293,20 @@ export async function lireLignesApp(requeteur: Requeteur, maintenant: string): P
 const INJOIGNABLE = /^(E[A-Z]+|CONNECT_TIMEOUT|CONNECTION_.*)$/;
 
 /**
- * Le message d'un échec, gardé dans la base du cockpit : une phrase fixe et le code, jamais le texte du pilote (il
- * peut nommer l'hôte, le rôle ou une valeur).
+ * Le message d'un échec, gardé dans la base du cockpit : une phrase fixe, le code et la requête en cause, jamais le
+ * texte du pilote (il peut nommer l'hôte, le rôle ou une valeur).
  */
 export function messageDEchec(erreur: unknown): string {
+  if (erreur instanceof ValeurVide) {
+    return `La base de l’app a rendu une valeur vide (requête ${erreur.requete}, colonne ${erreur.colonne}).`;
+  }
   const code = estObjet(erreur) && typeof erreur.code === "string" ? erreur.code : null;
-  if (!code) return "La base de l’app a renvoyé une erreur.";
+  const requete = estObjet(erreur) && typeof erreur.requete === "string" && erreur.requete in REQUETES ? erreur.requete : null;
+  const precisions = [code, requete ? `requête ${requete}` : null].filter(Boolean).join(", ");
   if (code === "28P01" || code === "28000") return `La base de l’app a refusé la connexion (${code}).`;
-  if (code === "42501") return `La base de l’app a refusé une lecture (${code}).`;
-  if (INJOIGNABLE.test(code) || code.startsWith("08")) return `La base de l’app est injoignable (${code}).`;
-  return `La base de l’app a renvoyé une erreur (${code}).`;
+  if (code && (INJOIGNABLE.test(code) || code.startsWith("08"))) return `La base de l’app est injoignable (${code}).`;
+  if (code === "42501") return `La base de l’app a refusé une lecture (${precisions}).`;
+  return precisions ? `La base de l’app a renvoyé une erreur (${precisions}).` : "La base de l’app a renvoyé une erreur.";
 }
 
 /**
@@ -250,13 +324,15 @@ export function creerSourceAppPostgres({
   return {
     nom: "app",
     async lire() {
-      const c = connexion();
+      // La connexion se crée dans le try : une adresse illisible donne aussi le message fixe, jamais l'adresse.
+      let c: Connexion | null = null;
       try {
+        c = connexion();
         return await c.transaction("lecture", (requeteur) => lireLignesApp(requeteur, maintenant()));
       } catch (erreur) {
         throw new Error(messageDEchec(erreur));
       } finally {
-        await c.fermer().catch(() => {});
+        await c?.fermer().catch(() => {});
       }
     },
   };

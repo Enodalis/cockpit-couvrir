@@ -18,12 +18,15 @@ vi.setConfig({ testTimeout: 60_000 });
 const MAINTENANT = "2026-12-15T06:00:00";
 
 /** Un requêteur qui rend la réponse écrite à la main pour chaque requête, et note les paramètres reçus. */
-function requeteurFactice(parametresRecus: Record<string, readonly unknown[]> = {}): Requeteur {
+function requeteurFactice(
+  parametresRecus: Record<string, readonly unknown[]> = {},
+  remplacees: Record<string, Record<string, unknown>[]> = {},
+): Requeteur {
   return async (sql, parametres = []) => {
     const nom = Object.entries(REQUETES).find(([, texte]) => texte === sql)?.[0];
     if (!nom) throw new Error(`requête inconnue : ${sql}`);
     parametresRecus[nom] = parametres;
-    return structuredClone(REPONSES[nom]);
+    return structuredClone(remplacees[nom] ?? REPONSES[nom]);
   };
 }
 
@@ -140,8 +143,8 @@ describe("la conversion des réponses en lignes de l'app", () => {
     const { sante } = await lireLignesApp(requeteurFactice(), MAINTENANT);
     expect(sante).toEqual({
       erreurs: [{ recuLe: "2026-12-14T12:00:00.000Z", versionApp: "1.3.1+production", plateforme: "ios", origine: "requete" }],
-      taches: [{ nom: "meteo-receptions", planification: "0 3,4,9,10,15,16,21,22 * * *", commande: "select 1" }],
-      passages: [{ nom: "meteo-receptions", statut: "failed", debutLe: "2026-12-14T03:00:00.000Z" }],
+      taches: [{ nom: "reception-meteo", planification: "12 2,5,8,11,14,17,20,23 * * *", appelleUneFonction: false }],
+      passages: [{ nom: "reception-meteo", statut: "failed", debutLe: "2026-12-14T03:00:00.000Z" }],
       receptionsMeteo: [{ origine: "planifiee", statut: "delai", demandeeLe: "2026-12-14T04:00:00.000Z" }],
       tailleBaseOctets: 148_897_792,
     });
@@ -184,9 +187,80 @@ describe("la source de la vraie base", () => {
       "La base de l’app est injoignable (CONNECT_TIMEOUT).",
     );
     expect((await echec(Object.assign(new Error("permission denied for view users"), { code: "42501" }))).message).toBe(
-      "La base de l’app a refusé une lecture (42501).",
+      "La base de l’app a refusé une lecture (42501, requête comptes).",
     );
-    expect((await echec(new Error("quelque chose d'imprévu avec un détail"))).message).toBe("La base de l’app a renvoyé une erreur.");
+    expect((await echec(new Error("quelque chose d'imprévu avec un détail"))).message).toBe("La base de l’app a renvoyé une erreur (requête comptes).");
+  });
+});
+
+describe("les valeurs vides (NULL) rendues par la base", () => {
+  const lire = (remplacees: Record<string, Record<string, unknown>[]>) =>
+    creerSourceAppPostgres({
+      connexion: () => connexionFactice(requeteurFactice({}, remplacees)),
+      maintenant: () => MAINTENANT,
+    })
+      .lire()
+      .catch((e: Error) => e);
+
+  it("une colonne obligatoire vide fait échouer la lecture, avec la requête et la colonne, jamais la valeur", async () => {
+    const chevaux = [{ id: "cheval-secret-1", user_id: "compte-secret-a", mode_de_vie: null, coupe: "partielle" }];
+    const direct = await lireLignesApp(requeteurFactice({}, { chevaux }), MAINTENANT).catch((e: Error) => e);
+    expect(direct).toMatchObject({ requete: "chevaux", colonne: "mode_de_vie" });
+    const erreur = await lire({ chevaux });
+    expect((erreur as Error).message).toBe("La base de l’app a rendu une valeur vide (requête chevaux, colonne mode_de_vie).");
+    expect((erreur as Error).message).not.toMatch(/secret/);
+    const instants = await lire({ comptes: [{ id: "compte-a", created_at: null }] });
+    expect((instants as Error).message).toBe("La base de l’app a rendu une valeur vide (requête comptes, colonne created_at).");
+    const nombres = await lire({ liners: [{ id: "l", user_id: "u", couverture_id: "c", grammage: null, retiree_le: null }] });
+    expect((nombres as Error).message).toBe("La base de l’app a rendu une valeur vide (requête liners, colonne grammage).");
+  });
+
+  it("une coupe vide reste vide : jamais « null », jamais un cheval tondu", async () => {
+    const chevaux = [{ id: "cheval-9", user_id: "compte-a", mode_de_vie: "pre", coupe: null }];
+    const lignes = await lireLignesApp(requeteurFactice({}, { chevaux }), MAINTENANT);
+    expect(lignes.chevaux).toEqual([{ id: "cheval-9", userId: "compte-a", modeDeVie: "pre", coupe: null }]);
+    expect(calculerMonetisation(lignes, MAINTENANT).chevauxTondus).toBe(0);
+  });
+
+  it("une version vide reste vide : jamais une version « null »", async () => {
+    const erreurs = [{ recu_le: new Date("2026-12-14T12:00:00.000Z"), version_app: null, plateforme: "ios", origine: "requete" }];
+    const { sante } = await lireLignesApp(requeteurFactice({}, { erreurs }), MAINTENANT);
+    expect(sante.erreurs[0].versionApp).toBeNull();
+    const calculee = calculerSante(sante, MAINTENANT);
+    expect(calculee.erreursParJour.map((e) => e.version)).not.toContain("null");
+    expect(calculee.erreursParJour).toEqual([]);
+  });
+});
+
+describe("le message d'un échec", () => {
+  const echec = async (requeteEnEchec: keyof typeof REQUETES, erreur: unknown) => {
+    const requeteur = requeteurFactice();
+    const source = creerSourceAppPostgres({
+      connexion: () =>
+        connexionFactice(async (sql, parametres) => (sql === REQUETES[requeteEnEchec] ? Promise.reject(erreur) : requeteur(sql, parametres))),
+      maintenant: () => MAINTENANT,
+    });
+    return ((await source.lire().catch((e: Error) => e)) as Error).message;
+  };
+
+  it("garde le nom de la requête en échec, jamais l'adresse ni le texte du pilote", async () => {
+    const refus = Object.assign(new Error("permission denied for view lieux at postgres://role:mdp@hote.invalide:5432"), { code: "42501" });
+    expect(await echec("lieux", refus)).toBe("La base de l’app a refusé une lecture (42501, requête lieux).");
+    const autre = Object.assign(new Error("relation absente sur hote.invalide"), { code: "42P01" });
+    expect(await echec("taches", autre)).toBe("La base de l’app a renvoyé une erreur (42P01, requête taches).");
+    expect(await echec("erreurs", new Error("quelque chose sur hote.invalide"))).toBe("La base de l’app a renvoyé une erreur (requête erreurs).");
+  });
+
+  it("ouvre sa connexion dans le try : une connexion impossible à créer donne le message fixe", async () => {
+    const source = creerSourceAppPostgres({
+      connexion: () => {
+        throw Object.assign(new Error("Invalid URL postgres://role:mdp@hote.invalide"), { code: "ERR_INVALID_URL" });
+      },
+      maintenant: () => MAINTENANT,
+    });
+    const erreur = (await source.lire().catch((e: Error) => e)) as Error;
+    expect(erreur.message).toBe("La base de l’app a renvoyé une erreur (ERR_INVALID_URL).");
+    expect(erreur.message).not.toMatch(/hote|mdp/);
   });
 });
 
@@ -217,11 +291,40 @@ describe("sur une base Postgres remplie du jeu fictif", () => {
 
   it("ne lit pas les tâches désactivées", async () => {
     const fictif = await creerSourceAppFictive({ graine: 2026, maintenant: () => MAINTENANT }).lire();
-    const db = await baseAppFictive(fictif, { inactives: ["meteo-purge"] });
+    const db = await baseAppFictive(fictif, { inactives: ["purge-cache"] });
     const lu = await creerSourceAppPostgres({ connexion: () => connexionPGlite(db), maintenant: () => MAINTENANT }).lire();
     await db.close();
-    expect(lu.sante.taches.map((t) => t.nom)).not.toContain("meteo-purge");
-    expect(lu.sante.passages.map((p) => p.nom)).not.toContain("meteo-purge");
+    expect(lu.sante.taches.map((t) => t.nom)).not.toContain("purge-cache");
+    expect(lu.sante.passages.map((p) => p.nom)).not.toContain("purge-cache");
     expect(lu.sante.taches).toHaveLength(fictif.sante.taches.length - 1);
+  });
+  it("calcule en SQL si une tâche appelle une fonction, sans rapatrier sa commande", async () => {
+    const fictif = await creerSourceAppFictive({ graine: 2026, maintenant: () => MAINTENANT }).lire();
+    const db = await baseAppFictive(fictif);
+    const lignes = (await db.query<Record<string, unknown>>(REQUETES.taches)).rows;
+    const lu = await creerSourceAppPostgres({ connexion: () => connexionPGlite(db), maintenant: () => MAINTENANT }).lire();
+    await db.close();
+    expect(Object.keys(lignes[0]).sort()).toEqual(["appelle_une_fonction", "jobname", "schedule"]);
+    expect(lu.sante.taches).toEqual(fictif.sante.taches);
+    expect(lu.sante.taches.filter((t) => t.appelleUneFonction).length).toBeGreaterThan(0);
+  });
+
+  it("des valeurs vides : ni lieu à 0/0, ni coupe tondue, ni version « null », ni passage sans état", async () => {
+    const fictif = await creerSourceAppFictive({ graine: 2026, maintenant: () => MAINTENANT }).lire();
+    const db = await baseAppFictive(fictif, { valeursVides: true });
+    const lu = await creerSourceAppPostgres({ connexion: () => connexionPGlite(db), maintenant: () => MAINTENANT }).lire();
+    await db.close();
+    expect(lu.chevaux.find((c) => c.id === "cheval-sans-coupe")?.coupe).toBeNull();
+    expect(lu.lieux.map((l) => l.id)).not.toContain("lieu-sans-commune");
+    expect(lu.lieux.map((l) => l.id)).not.toContain("lieu-sans-centre");
+    const m = calculerMonetisation(lu, MAINTENANT);
+    expect(m.chevauxTondus).toBe(calculerMonetisation(fictif, MAINTENANT).chevauxTondus);
+    expect(m.pointsCarte.some((p) => p.latitude === 0 || p.longitude === 0)).toBe(false);
+    expect(lu.sante.erreurs.filter((e) => e.versionApp === null)).toHaveLength(1);
+    // Une tâche sans nom prend un nom tiré de son identifiant ; un passage sans état n'est pas lu.
+    expect(lu.sante.taches.map((t) => t.nom)).toContain("tache-99");
+    expect(lu.sante.passages.filter((p) => p.nom === "tache-99")).toEqual([
+      { nom: "tache-99", statut: "succeeded", debutLe: "2026-12-14T10:00:00.000Z" },
+    ]);
   });
 });

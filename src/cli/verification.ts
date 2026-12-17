@@ -3,7 +3,8 @@
 // essai du rôle, avec le code de la base. Code de sortie 0 seulement si tout concorde.
 
 import { dateEtHeure } from "@/components/format";
-import type { VerificationDuReleve, VerificationDuRole } from "@/services/verification";
+import type { IssueDeLaDemande } from "@/services/demande-de-rapports";
+import type { EssaiVerifie, VerificationAppStore, VerificationDuReleve, VerificationDuRole } from "@/services/verification";
 
 type Reponse = { texte: string; code: number };
 
@@ -21,15 +22,72 @@ export function texteVerificationReleve(v: VerificationDuReleve): Reponse {
   return { texte: `${lignes.join("\n")}\n`, code: v.chiffres.every((c) => c.egal) ? 0 : 1 };
 }
 
-/** pnpm verifier:role : chaque essai du rôle du cockpit et sa conformité (critère 1). */
+/** Le verdict d'un essai, en clair. */
+function verdictEnClair(e: EssaiVerifie): string {
+  if (e.verdict === "conforme") return "conforme";
+  if (e.verdict === "non_conforme") return `NON CONFORME (attendu : ${e.attendu})`;
+  return "INDÉTERMINÉ (refus attendu pour manque de droits)";
+}
+
+/**
+ * pnpm verifier:role : chaque essai du rôle du cockpit et sa conformité, puis l'absence de colonne d'e-mail dans les
+ * vues (critère 1). Code de sortie 0 seulement si tout est conforme : un essai indéterminé n'est pas une preuve.
+ */
 export function texteVerificationRole(v: VerificationDuRole): Reponse {
   if (v.etat === "non_branchee") return { texte: NON_BRANCHEE, code: 1 };
+  const email = v.aucuneColonneDEmail === null ? "indéterminé" : v.aucuneColonneDEmail ? "oui" : "non";
   const lignes = [
     "Le rôle du cockpit, essai par essai :",
-    ...v.essais.map((e) => {
-      const issue = e.code ? `${e.issue} (${e.code})` : e.issue;
-      return `  ${e.essai} : ${issue}, ${e.conforme ? "conforme" : `NON CONFORME (attendu : ${e.attendu})`}`;
-    }),
+    ...v.essais.map((e) => `  ${e.essai} : ${e.code ? `${e.issue} (${e.code})` : e.issue}, ${verdictEnClair(e)}`),
+    `Aucune colonne d’e-mail : ${email}`,
   ];
+  return { texte: `${lignes.join("\n")}\n`, code: v.verdict === "conforme" ? 0 : 1 };
+}
+
+// Lot 7 · pnpm verifier:appstore et pnpm appstore:demander : l'état et la forme de la lecture d'App Store Connect,
+// jamais une valeur, un identifiant ni une clé.
+
+const ouiNon = (b: boolean) => (b ? "oui" : "non");
+const jour = (j: string) => dateEtHeure(`${j}T00:00:00`).date;
+
+/** pnpm verifier:appstore : la demande, les rapports, les jours lus et ce qu'ils contiennent (critère 1 du lot 7). */
+export function texteVerificationAppStore(v: VerificationAppStore): Reponse {
+  if (v.etat === "non_branchee") {
+    return { texte: "L’App Store n’est pas branché : COCKPIT_MODE=personnel et les quatre variables ASC_* sont attendus.\n", code: 1 };
+  }
+  if (v.etat === "en_echec") return { texte: `App Store Connect n’a pas pu être lu : ${v.message}\n`, code: 1 };
+  const demande = {
+    active: "Demande de rapports continue : active.",
+    absente: "Demande de rapports continue : aucune. Lancez pnpm appstore:demander.",
+    arretee: "Demande de rapports continue : arrêtée par Apple faute de lecture. Relancez pnpm appstore:demander.",
+  }[v.demande];
+  const lignes = ["App Store Connect : jeton accepté.", demande];
+  if (v.demande === "active") {
+    const { decouverte, telechargements, plantages } = v.rapports;
+    lignes.push(
+      `Rapports : Discovery and Engagement ${ouiNon(decouverte)} · Downloads ${ouiNon(telechargements)} · App Crashes ${ouiNon(plantages)}`,
+      v.du && v.au
+        ? `Jours lus : ${v.jours} (du ${jour(v.du)} au ${jour(v.au)})`
+        : "Jours lus : 0 (Apple publie les premiers rapports 1 à 2 jours après la demande)",
+      `Vues de la fiche présentes : ${ouiNon(v.vues)} · Premiers téléchargements présents : ${ouiNon(v.installations)} · Plantages : ${v.joursDePlantages} jour${v.joursDePlantages > 1 ? "s" : ""} publié${v.joursDePlantages > 1 ? "s" : ""}`,
+    );
+  }
   return { texte: `${lignes.join("\n")}\n`, code: v.conforme ? 0 : 1 };
+}
+
+/** pnpm appstore:demander : la demande de rapports continue, créée ou déjà là. */
+export function texteDemandeDeRapports(issue: IssueDeLaDemande): Reponse {
+  switch (issue.etat) {
+    case "creee":
+      return {
+        texte: "Demande de rapports continue créée. Apple publie les premiers rapports en 1 à 2 jours : lancez alors pnpm verifier:appstore.\n",
+        code: 0,
+      };
+    case "existante":
+      return { texte: "Une demande de rapports continue est déjà active : rien n’a été créé.\n", code: 0 };
+    case "non_branchee":
+      return { texte: "L’App Store n’est pas branché : COCKPIT_MODE=personnel et les quatre variables ASC_* sont attendus.\n", code: 1 };
+    default:
+      return { texte: `La demande n’a pas pu être faite : ${issue.message} La clé doit avoir le rôle Admin.\n`, code: 1 };
+  }
 }

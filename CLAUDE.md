@@ -14,7 +14,7 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1 à 6, 9, 10 et 11 livrés. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
+État : socle, lots 1 à 7, 10 et 11 livrés ; lot 9 (la version personnelle sur le VPS) en revue. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
 fixe dans `container.ts`) ; en version personnelle, la vraie base de l'app (lot 6, ci-dessous). Il calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
@@ -57,6 +57,20 @@ touchent jamais la vraie base : réponses écrites à la main, ou PGlite en mém
 et 2 se vérifient sur la vraie base par `pnpm verifier:role` et `pnpm verifier:releve` (`src/data/controle-du-role.ts`,
 `src/data/controle-des-comptes.ts`, `src/services/verification.ts`), qui n'écrivent jamais une valeur lue.
 
+**Les stores** (lot 7 ; Google Play au lot 8) : `src/data/sources/app-store-connect.ts` lit App Store Connect
+(jeton ES256 signé par la clé d'équipe `.p8`, les quatre variables `ASC_*`, version personnelle seulement ; la demande de
+rapports continue se fait une fois par `pnpm appstore:demander`) et rend les lignes des trois rapports d'analyse
+Standard (découverte, téléchargements, plantages), la dernière instance d'un jour l'emportant. `src/services/stores.ts`
+en tire des comptes par jour publié (vues uniques de la fiche, premiers téléchargements, ceux faits depuis la fiche,
+plantages par version), relit les cinq derniers jours connus (35 au premier relevé) et les recopie dans
+`stores_par_jour` et `plantages_par_jour` (migration 7, `src/data/depot-stores.ts`, une colonne `store`). La vue de
+l'écran prend chaque jour d'un store dans son dernier relevé : chaque store sur la période arrêtée au dernier jour
+publié, leur « Ensemble » dès deux stores, les installations par jour cumulées, le taux d'inscription (approché, comptes
+créés et installations sur les mêmes jours) et les plantages sur 30 jours. Écrans : `groupe-stores.tsx`,
+`tableau-stores.tsx` ; un jour non publié n'est jamais un zéro (« Aucun rapport »). Le jeu fictif de l'App Store
+(`src/data/fictif/app-store-fictive.ts`) suit les comptes du jeu fictif de l'app, sur son propre flux de hasard.
+`pnpm verifier:appstore` dit l'état et la forme de la lecture, jamais une valeur.
+
 **Deux modes** (lot 10), choisis par `COCKPIT_MODE` (lu dans `src/data/configuration.ts`) : la **démonstration** par
 défaut, la **version personnelle** seulement avec exactement `COCKPIT_MODE=personnel`. `src/services/mode.ts` dit ce que
 le mode change : en démonstration, le relevé ne branche que le jeu fictif (la vraie source n'est jamais construite),
@@ -95,6 +109,8 @@ pnpm --silent releve                  # le relevé, réponse en JSON (sans --sil
 pnpm --silent releve:historique       # 90 jours de relevés fictifs, dans une base vide seulement
 pnpm verifier:role                    # lot 6, sur la vraie base : les essais du rôle (refusée / acceptée)
 pnpm verifier:releve                  # lot 6, sur la vraie base : le dernier relevé contre des comptes faits à la main
+pnpm appstore:demander                # lot 7, une fois : la demande de rapports continue d'App Store Connect (clé Admin)
+pnpm verifier:appstore                # lot 7 : l'état et la forme de la lecture d'App Store Connect, jamais une valeur
 pnpm --silent base:copier             # lot 9 : une copie cohérente de la base dans COCKPIT_COPIE_DB (après le relevé)
 ```
 

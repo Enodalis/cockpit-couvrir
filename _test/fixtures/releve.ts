@@ -41,8 +41,8 @@ export function santeEnregistree(): SanteEnregistree {
     ],
     taches: [
       {
-        nom: "meteo-receptions",
-        planification: "0 3,4,9,10,15,16,21,22 * * *",
+        nom: "reception-meteo",
+        planification: "12 2,5,8,11,14,17,20,23 * * *",
         appelleUneFonction: true,
         passages: 240,
         echecs: 0,
@@ -51,8 +51,8 @@ export function santeEnregistree(): SanteEnregistree {
         dernierEchec: null,
       },
       {
-        nom: "notifications-purge",
-        planification: "21 2 * * *",
+        nom: "purge-envois",
+        planification: "10 4 * * *",
         appelleUneFonction: false,
         passages: 30,
         echecs: 1,

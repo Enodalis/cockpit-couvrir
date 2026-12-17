@@ -65,6 +65,51 @@ describe("la vérification du relevé sur la base fictive (critère 2, de bout e
     expect(verification.chiffres.filter((c) => !c.egal)).toEqual([]);
     expect(verification.chiffres).toHaveLength(11);
   });
+
+  it("concorde aussi avec des valeurs vides : le lecteur et les comptes à la main les écartent de la même façon", async () => {
+    const lignes = await creerSourceAppFictive({ graine: 2026, maintenant: () => MAINTENANT }).lire();
+    const db = await baseAppFictive(lignes, { valeursVides: true });
+    const depot = creerDepotEnMemoire();
+    const connexion = () => connexionPGlite(db);
+    await creerServiceReleve({
+      depot,
+      sources: [sourceDeLApp(creerSourceAppPostgres({ connexion, maintenant: () => MAINTENANT })), sourceNonBranchee("sauvegarde")],
+      maintenant: () => MAINTENANT,
+    }).relever();
+    const verification = await creerServiceVerification({
+      depot,
+      controleDesComptes: creerControleDesComptes(connexion),
+      controleDuRole: null,
+    }).verifierReleve();
+    await db.close();
+    if (verification.etat !== "verifie") throw new Error(`vérification attendue : ${verification.etat}`);
+    expect(verification.chiffres.filter((c) => !c.egal)).toEqual([]);
+  });
+});
+
+describe("la connexion des deux contrôles", () => {
+  it("se crée dans le try : une connexion impossible à créer rend son erreur, sans fermer une connexion absente", async () => {
+    const impossible = () => {
+      throw new Error("adresse illisible");
+    };
+    const bornes = { fin: "2026-12-15T05:00:00.000Z", debut: "2026-11-15T05:00:00.000Z", inscritAvant: "2026-12-08T05:00:00.000Z" };
+    await expect(creerControleDesComptes(impossible).compter(bornes)).rejects.toThrow("adresse illisible");
+    await expect(creerControleDuRole(impossible).essayer()).rejects.toThrow("adresse illisible");
+  });
+
+  it("se ferme après une erreur de lecture", async () => {
+    const journal: string[] = [];
+    const enEchec: Connexion = {
+      transaction: async () => Promise.reject(Object.assign(new Error("refus"), { code: "42501" })),
+      fermer: async () => {
+        journal.push("fermeture");
+      },
+    };
+    const bornes = { fin: "2026-12-15T05:00:00.000Z", debut: "2026-11-15T05:00:00.000Z", inscritAvant: "2026-12-08T05:00:00.000Z" };
+    await expect(creerControleDesComptes(() => enEchec).compter(bornes)).rejects.toThrow("refus");
+    await creerControleDuRole(() => enEchec).essayer();
+    expect(journal).toEqual(["fermeture", "fermeture"]);
+  });
 });
 
 /** Le rôle du cockpit tel que l'app l'a créé : `usage` sur `cockpit`, `select` sur ses tables, rien d'autre. */
@@ -97,26 +142,49 @@ describe("les essais du rôle", () => {
       ["Écriture dans cockpit.users", "refusée"],
       ["Écriture dans public.chevaux", "refusée"],
       ["Lecture de auth.users.email", "refusée"],
+      ["Lecture de cockpit.users.email", "refusée"],
       ["Lecture de public.chevaux", "refusée"],
       ["Lecture de cockpit.users", "acceptée"],
     ]);
   });
 
+  it("ne tiennent un refus pour conforme que sur un manque de droits (42501), ou une colonne absente pour l'e-mail des vues", () => {
+    const codes = Object.fromEntries(ESSAIS_DU_ROLE.map((e) => [e.essai, e.refusConformes]));
+    expect(codes["Écriture dans cockpit.users"]).toEqual(["42501"]);
+    expect(codes["Lecture de auth.users.email"]).toEqual(["42501"]);
+    expect(codes["Lecture de cockpit.users.email"]).toEqual(["42501", "42703"]);
+  });
+
   it("sous les droits du rôle, refusent l'écriture et les e-mails, et laissent lire les vues", async () => {
     const db = await baseAppFictive(await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire());
     await avecRoleDuCockpit(db);
-    const issues = await creerControleDuRole(() => connexionSousLeRole(db)).essayer();
+    const { essais, aucuneColonneDEmail } = await creerControleDuRole(() => connexionSousLeRole(db)).essayer();
     const comptes = await db.query<{ n: number }>("select count(*)::int as n from cockpit.users");
     await db.close();
-    expect(issues.map(({ essai, issue, code }) => [essai, issue, code])).toEqual([
+    expect(essais.map(({ essai, issue, code }) => [essai, issue, code])).toEqual([
       ["Écriture dans cockpit.users", "refusée", "42501"],
       ["Écriture dans public.chevaux", "refusée", "42501"],
       ["Lecture de auth.users.email", "refusée", "42501"],
+      ["Lecture de cockpit.users.email", "refusée", "42703"],
       ["Lecture de public.chevaux", "refusée", "42501"],
       ["Lecture de cockpit.users", "acceptée", null],
     ]);
+    expect(aucuneColonneDEmail).toBe(true);
     // Une écriture acceptée par erreur n'aurait rien laissé : chaque essai est annulé.
     expect(comptes.rows[0].n).toBeGreaterThan(0);
+  });
+
+  it("voient une colonne d'e-mail dans une vue du schéma cockpit, sans en rendre le nom ni la valeur", async () => {
+    const db = await baseAppFictive(await creerSourceAppFictive({ graine: 7, maintenant: () => MAINTENANT }).lire());
+    await avecRoleDuCockpit(db);
+    await db.exec(`
+      create view cockpit.profils as select id, 'personne@example.com'::text as adresse_mail from cockpit.users;
+      grant select on cockpit.profils to cockpit_lecture;
+    `);
+    const resultat = await creerControleDuRole(() => connexionSousLeRole(db)).essayer();
+    await db.close();
+    expect(resultat.aucuneColonneDEmail).toBe(false);
+    expect(JSON.stringify(resultat)).not.toMatch(/adresse_mail|example\.com/);
   });
 
   it("annulent chaque essai, même accepté, et ne rendent jamais une valeur lue", async () => {
@@ -125,15 +193,17 @@ describe("les essais du rôle", () => {
       vu.push(sql);
       return [{ email: "ne-doit-pas-sortir@example.com" }];
     };
-    const issues = await creerControleDuRole(() => ({
+    const resultat = await creerControleDuRole(() => ({
       transaction: async (mode, travail) => {
         vu.push(`transaction ${mode}`);
         return travail(toutPermis);
       },
       fermer: async () => {},
     })).essayer();
-    expect(issues.every((i) => i.issue === "acceptée" && i.code === null)).toBe(true);
-    expect(JSON.stringify(issues)).not.toContain("example.com");
-    expect(vu.filter((v) => v.startsWith("transaction"))).toEqual(Array(5).fill("transaction ecriture"));
+    expect(resultat.essais.every((i) => i.issue === "acceptée" && i.code === null)).toBe(true);
+    // Une réponse illisible au contrôle des colonnes n'est ni « oui » ni « non ».
+    expect(resultat.aucuneColonneDEmail).toBeNull();
+    expect(JSON.stringify(resultat)).not.toContain("example.com");
+    expect(vu.filter((v) => v.startsWith("transaction"))).toEqual([...Array(6).fill("transaction ecriture"), "transaction lecture"]);
   });
 });

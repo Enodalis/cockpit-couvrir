@@ -153,15 +153,15 @@ const METEO_JOUR = Array(30).fill(0); METEO_JOUR[8]=1; METEO_JOUR[17]=2; METEO_J
 const METEO_MOTIFS = [['Délai',3],['Erreur',2],['Abandon',1],['Quota',0],['Clé refusée',0]];
 const TACHES = [
   // libellé, nom du travail, rythme, dernier passage, dernier échec, échecs sur 30 jours, en échec au dernier passage
-  ['Réception de la météo','meteo-receptions','8 fois par jour','15 déc. à 05:00',null,0,false],
-  ['Recalcul des conseils','recommandations-passes','8 fois par jour','15 déc. à 05:15',null,0,false],
-  ['Envoi des notifications','notifications-passes','8 fois par jour','15 déc. à 05:30',null,0,false],
-  ['Contrôle de la réception','alerte-controle','toutes les heures','15 déc. à 05:05',null,0,false],
-  ['Purge du cache météo','meteo-purge','toutes les heures','15 déc. à 05:17','9 déc. à 13:17',2,false],
-  ['Purge des notifications','notifications-purge','chaque jour','15 déc. à 03:21','15 déc. à 03:21',1,true],
-  ['Purge des erreurs','erreurs-purge','chaque jour','15 déc. à 03:37',null,0,false],
-  ['Purge du journal des tâches','alerte-purge-journal','chaque jour','15 déc. à 02:43',null,0,false],
-  ['Purge du journal de connexion','auth-audit-purge','toutes les heures','15 déc. à 05:51',null,0,false],
+  ['Réception de la météo','reception-meteo','8 fois par jour','15 déc. à 05:12',null,0,false],
+  ['Calcul des conseils','calcul-conseils','8 fois par jour','15 déc. à 05:27',null,0,false],
+  ['Envoi des rappels','envoi-rappels','8 fois par jour','15 déc. à 05:42',null,0,false],
+  ['Veille de la réception','veille-reception','toutes les heures','15 déc. à 05:08',null,0,false],
+  ['Purge du cache','purge-cache','toutes les heures','15 déc. à 05:25','9 déc. à 13:25',2,false],
+  ['Purge des envois','purge-envois','chaque jour','15 déc. à 05:10','15 déc. à 05:10',1,true],
+  ['Purge des erreurs','purge-erreurs','chaque jour','15 déc. à 05:48',null,0,false],
+  ['Nettoyage du journal','nettoyage-journal','chaque jour','15 déc. à 01:55',null,0,false],
+  ['Rotation des journaux','rotation-journaux','toutes les heures','15 déc. à 05:33',null,0,false],
 ];
 
 const SVGNS='http://www.w3.org/2000/svg';

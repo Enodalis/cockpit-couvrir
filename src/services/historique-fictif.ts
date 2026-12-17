@@ -5,7 +5,9 @@
 
 import type { DepotReleves } from "@/data/depot-releves";
 import type { SourceApp } from "@/data/sources/app";
-import { creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
+import type { SourceAppStore } from "@/data/sources/app-store";
+import { ErreurAffichable, creerServiceReleve, sourceDeLApp, sourceNonBranchee } from "./releve";
+import { sourceDeLAppStore } from "./stores";
 
 /** Une source qui sait dire le monde tel qu'il était à un moment passé (le jeu fictif). */
 export type SourceDatee = { aLaDate(moment: string): SourceApp };
@@ -13,6 +15,8 @@ export type SourceDatee = { aLaDate(moment: string): SourceApp };
 export type DependancesDeLHistorique = {
   depot: DepotReleves;
   source: SourceDatee;
+  /** L'App Store fictif, tel qu'il était publié à un moment passé (lot 7) ; sans lui, l'App Store n'est pas branché. */
+  appStore?: { aLaDate(moment: string): SourceAppStore };
   /** Le moment présent, au format AAAA-MM-JJTHH:MM:SS, à l'heure de Paris. */
   maintenant: () => string;
   /** Le nombre de jours d'historique, aujourd'hui compris. */
@@ -35,6 +39,7 @@ function decaler(jour: string, decalage: number): string {
 export function creerServiceHistoriqueFictif({
   depot,
   source,
+  appStore,
   maintenant,
   jours,
   personnel = false,
@@ -42,12 +47,12 @@ export function creerServiceHistoriqueFictif({
   return {
     async remplir() {
       if (personnel) {
-        throw new Error(
+        throw new ErreurAffichable(
           "En version personnelle, l'historique fictif est refusé : il mêlerait des chiffres inventés aux vrais relevés.",
         );
       }
       if (await depot.dernierReleve()) {
-        throw new Error("La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.");
+        throw new ErreurAffichable("La base contient déjà des relevés : l'historique fictif ne s'écrit que dans une base vide.");
       }
       const present = maintenant();
       const aujourdhui = present.slice(0, 10);
@@ -60,7 +65,12 @@ export function creerServiceHistoriqueFictif({
       for (const moment of moments) {
         await creerServiceReleve({
           depot,
-          sources: [sourceDeLApp(source.aLaDate(moment)), sourceNonBranchee("sauvegarde")],
+          sources: [
+            sourceDeLApp(source.aLaDate(moment)),
+            appStore ? sourceDeLAppStore(appStore.aLaDate(moment), depot) : sourceNonBranchee("app_store"),
+            sourceNonBranchee("google_play"),
+            sourceNonBranchee("sauvegarde"),
+          ],
           maintenant: () => moment,
         }).relever();
       }

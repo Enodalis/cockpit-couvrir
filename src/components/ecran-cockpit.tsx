@@ -3,7 +3,7 @@ import { BlocMonetisation } from "@/components/bloc-monetisation";
 import { BlocSante } from "@/components/bloc-sante";
 import { EtatDegrade } from "@/components/etat-degrade";
 import { dateEtHeure } from "@/components/format";
-import { SOURCES } from "@/components/libelles";
+import { JAMAIS_RELEVEE, SOURCES } from "@/components/libelles";
 import { incidentDe, jamaisReleveeDepuis } from "@/components/note-d-incident";
 import { ReleverMaintenant } from "@/components/relever-maintenant";
 import { SelecteurDePeriode } from "@/components/selecteur-de-periode";
@@ -15,6 +15,7 @@ import type { VueMonetisation } from "@/services/monetisation";
 import type { IssueDuReleve } from "@/services/releve-a-la-demande";
 import type { VueSante } from "@/services/sante";
 import type { VueSauvegarde } from "@/services/sauvegarde";
+import type { VueStores } from "@/services/stores";
 
 /** La date du dernier relevé, dans l'en-tête : elle vaut pour tous les chiffres de l'écran. */
 function DernierReleve({ faitLe }: { faitLe: string }) {
@@ -86,7 +87,7 @@ function EtatDeLEcranVu({
               {etat.autresAJour ? " ; les autres sources sont à jour." : "."}
             </>
           ) : (
-            "Elle n’a encore jamais été relevée."
+            JAMAIS_RELEVEE[etat.source]
           )}
         </EtatDegrade>
       );
@@ -109,6 +110,7 @@ export function EcranCockpit({
   ecran,
   demonstration = false,
   releverMaintenant,
+  stores = null,
 }: {
   audience: VueAudience | null;
   monetisation: VueMonetisation | null;
@@ -123,6 +125,8 @@ export function EcranCockpit({
   demonstration?: boolean;
   /** « Relever maintenant » (lot 6), version personnelle seulement : jamais affiché en démonstration. */
   releverMaintenant?: () => Promise<IssueDuReleve>;
+  /** Les stores (lot 7) : installations, conversion, taux d'inscription, plantages. */
+  stores?: VueStores | null;
 }) {
   const dernierReleve = ecran ? ecran.dernierReleve : (audience?.faitLe ?? null);
   const etat: EtatDeLEcran = ecran ? ecran.etat : audience ? { etat: "a_jour" } : { etat: "aucun_releve" };
@@ -132,6 +136,7 @@ export function EcranCockpit({
   const date = dernierReleve ? <DernierReleve faitLe={dernierReleve} /> : null;
   // La démonstration est une base fixe : jamais de bouton, même si une action est passée.
   const bouton = !demonstration && releverMaintenant ? releverMaintenant : null;
+  const etatsDesStores = { app_store: ecran?.sources.app_store ?? null, google_play: ecran?.sources.google_play ?? null };
   return (
     <main className="mx-auto w-full max-w-ecran px-4 py-6 sm:px-8 sm:py-8">
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -156,7 +161,14 @@ export function EcranCockpit({
           {evolution ? (
             <SelecteurDePeriode periode={evolution.periode} options={evolution.options} depuis={evolution.depuis} />
           ) : null}
-          <BlocAudience audience={audience} evolution={evolution} incident={incident} jamaisReleveeDepuis={jamais} />
+          <BlocAudience
+            audience={audience}
+            evolution={evolution}
+            incident={incident}
+            jamaisReleveeDepuis={jamais}
+            stores={stores}
+            etatsDesStores={etatsDesStores}
+          />
           <BlocMonetisation
             monetisation={monetisation}
             evolution={evolution}
@@ -168,6 +180,8 @@ export function EcranCockpit({
             app={ecran?.sources.app ?? null}
             sauvegarde={ecran?.sources.sauvegarde ?? null}
             derniereSauvegarde={sauvegarde}
+            stores={stores}
+            etatsDesStores={etatsDesStores}
           />
         </>
       )}

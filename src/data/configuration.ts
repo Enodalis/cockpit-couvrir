@@ -7,23 +7,43 @@
 //
 // Lot 9 : sur le VPS, le chemin de la copie du reçu de la sauvegarde (COCKPIT_RECU_SAUVEGARDE) et celui de la copie de
 // la base faite après chaque relevé (COCKPIT_COPIE_DB), sans valeur par défaut. Les unités systemd les posent.
+//
+// Lot 7 : l'accès à App Store Connect se lit dans quatre variables, toutes nécessaires (ASC_ISSUER_ID, ASC_KEY_ID,
+// ASC_PRIVATE_KEY_PATH, ASC_APP_ID). Il en manque une : l'App Store n'est pas branché. Le fichier de la clé (.p8) n'est
+// lu qu'au moment de signer, par le lecteur.
 
 export type ModeDuCockpit = "demonstration" | "personnel";
+
+/** L'accès à App Store Connect : la clé d'équipe (émetteur, identifiant, chemin du fichier .p8) et l'app. */
+export type AccesAppStore = { issuerId: string; keyId: string; cheminCle: string; appId: string };
 
 export type Configuration = {
   mode: ModeDuCockpit;
   appDbUrl: string | null;
+  appStore: AccesAppStore | null;
+  /** Lot 9 : la copie du reçu de la sauvegarde, sur le VPS. */
   recuSauvegarde: string | null;
+  /** Lot 9 : la copie de la base faite après chaque relevé, sur le VPS. */
   copieDb: string | null;
 };
 
-/** La valeur d'une variable, ou rien quand elle est absente ou blanche. */
-const valeur = (texte: string | undefined) => (texte?.trim() ? texte : null);
+/** Une variable renseignée, ou rien. */
+const valeur = (texte: string | undefined) => (texte?.trim() ? texte.trim() : null);
+
+function lireAccesAppStore(env: Record<string, string | undefined>): AccesAppStore | null {
+  const issuerId = valeur(env.ASC_ISSUER_ID);
+  const keyId = valeur(env.ASC_KEY_ID);
+  const cheminCle = valeur(env.ASC_PRIVATE_KEY_PATH);
+  const appId = valeur(env.ASC_APP_ID);
+  return issuerId && keyId && cheminCle && appId ? { issuerId, keyId, cheminCle, appId } : null;
+}
 
 export function lireConfiguration(env: Record<string, string | undefined> = process.env): Configuration {
+  const appDbUrl = env.COCKPIT_APP_DB_URL?.trim() ? env.COCKPIT_APP_DB_URL : null;
   return {
     mode: env.COCKPIT_MODE === "personnel" ? "personnel" : "demonstration",
-    appDbUrl: valeur(env.COCKPIT_APP_DB_URL),
+    appDbUrl,
+    appStore: lireAccesAppStore(env),
     recuSauvegarde: valeur(env.COCKPIT_RECU_SAUVEGARDE),
     copieDb: valeur(env.COCKPIT_COPIE_DB),
   };

@@ -349,7 +349,10 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
     (« Valeur du 13 déc. à **06:00** · en échec depuis le 14 déc. ») ;
   - **pas encore relevé** : la source est branchée mais n'a jamais répondu, il n'y a donc aucune valeur à
     garder ; jamais « 0 » ; à la place, « Pas encore relevé » (Inter 500, 16, `brume`), et la note dit ce qui
-    manque et depuis quand (« La base de l'app n'a jamais répondu · en échec depuis le 14 déc. »).
+    manque et depuis quand (« La base de l'app n'a jamais répondu · en échec depuis le 14 déc. ») ;
+  - **aucun rapport** (lot 7) : la source répond, mais n'a rien publié pour ces jours (demande de rapports toute neuve,
+    seuil de confidentialité d'Apple) ; jamais « 0 », jamais « en échec » ; à la place, « Aucun rapport » (Inter 500, 16,
+    `brume`), et la note dit pourquoi (« Apple ne publie pas un jour où moins de 5 utilisateurs sont concernés. »).
 - **Évolution** (lot 4) : la carte montre l'évolution du chiffre sur la période choisie (voir « L'écran du
   cockpit »), sans changer de taille.
   - **Le tracé**, à droite de la valeur, aligné sur son bas, 12 entre les deux : **136 × 40**, sans graduation ni
@@ -374,10 +377,14 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
     sans valeur n'a ni tracé ni variation.
   - **Une carte dont la courbe est dans un graphique du même groupe n'a pas de tracé** (lot 11 : Utilisateurs,
     Utilisateurs actifs et Chevaux, sous les « Courbes de comptes ») ; elle garde sa variation.
-- **Valeur de la période** (lot 11, seule exception à « la période ne règle jamais la valeur ») : une carte peut compter
+- **Valeur de la période** (lot 11, étendue au lot 7 ; la seule exception à « la période ne règle jamais la valeur ») : une carte peut compter
   ce qui s'est passé pendant la période choisie (« Nouveaux utilisateurs », les comptes créés). Sa valeur suit le
   sélecteur ; son complément nomme la période (« comptes créés en 30 jours ») ; elle n'a ni tracé ni variation. Sa
-  valeur ne dépend pas de la longueur de l'historique : elle se compte au dernier relevé.
+  valeur ne dépend pas de la longueur de l'historique : elle se compte au dernier relevé. **Les chiffres des stores**
+  (lot 7 : vues de la fiche, installations, conversion, taux d'inscription) sont aussi des valeurs de la période ; ils
+  s'arrêtent au dernier jour publié par le store, que leur sous-titre ou leur note dit (« du 15 nov. au 14 déc. »),
+  puisqu'il n'est pas celui du relevé. Un rapport qui rapproche deux sources (le taux d'inscription : les comptes de
+  l'app, les installations des stores) se calcule sur les mêmes jours, et porte « approché ».
 - **Survol** (souris seulement) : le fond passe à `nuit-survol`, rien d'autre. Une carte ne se focalise pas : elle ne
   mène nulle part.
 - **Ne jamais** : une couleur de l'échelle ou d'une série, une flèche de tendance colorée, un chiffre sans libellé.
@@ -462,8 +469,10 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   (`?periode=30`).
 - **Blocs** dans un ordre fixe, chacun sous son titre (Archivo 600, 18, 32 au-dessus, 12 dessous), ses chiffres
   regroupés par thème (voir « Grille »). Audience : Comptes (les « Courbes de comptes », puis leurs trois cartes),
-  Inscriptions, Notifications. Santé technique (lot 11) : Météo, Erreurs de l'app, Tâches planifiées, Base et
-  sauvegarde.
+  Stores (lot 7 : le tableau par store et les installations par jour, côte à côte sur PC), Inscriptions (nouveaux
+  utilisateurs, taux d'inscription), Notifications. Santé technique (lot 11) : Météo, Erreurs de l'app, Plantages (lot 7 :
+  iOS, puis Android et les blocages au lot 8 ; lus chez les stores, comptés à part des erreurs de l'app), Tâches
+  planifiées, Base et sauvegarde.
 - **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois.
   - **Aucun relevé** : « Aucun relevé pour l'instant. » · « **Relever maintenant** fait le premier. » En
     démonstration, sans recours : « Aucun relevé pour l'instant. » · « La base de démonstration n'a pas encore été
@@ -477,7 +486,7 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   - **Source jamais relevée** : « La base de l'app n'a pas répondu. » · « Elle n'a encore jamais été relevée. » ; ses
     cartes sont dans l'état « pas encore relevé ».
   - **Un seul état à la fois**, dans cet ordre : aucun relevé, relevé en retard, source en échec (la première dans
-    l'ordre des sources). Le relevé est en retard quand aucun relevé n'a été fait le jour attendu, une fois passées
+    l'ordre des sources : la base de l'app, l'App Store, Google Play, la sauvegarde). Le relevé est en retard quand aucun relevé n'a été fait le jour attendu, une fois passées
     l'heure prévue du relevé et sa marge.
 
 ### Graphiques
@@ -492,7 +501,8 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   - **Une grandeur ordonnée prend la rampe** (les grammages, dans les trois graphiques qui les montrent).
   - **Une série unique d'une mesure continue** (par jour, la carte des lieux) **reste en `serie-1`**.
   - Une catégorie qui a déjà un sens de couleur le garde : motifs d'écart et confort en couleurs d'état, plateformes
-    en couleurs de série fixes.
+    en couleurs de série fixes. **Un store prend la couleur de sa plateforme** (lot 7) : App Store `serie-1`, Google
+    Play `serie-2`.
   - Le nom reste toujours écrit (légende, bout de courbe, sous la barre) : la couleur ne porte jamais seule
     l'identité. Le texte d'un graphique reste en `foin` et `brume`, jamais dans la couleur d'une série.
 - **Barres** : bout arrondi 4 du côté de la valeur, ancrées à la ligne de base ; 2 de surface entre deux segments
@@ -524,6 +534,12 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 - **Source en échec** : le graphique garde ses dernières valeurs ; sous son sous-titre, une seconde ligne
   (Inter 14 `brume`, l'heure en `foin`) porte la note du `Chiffre` : « Valeurs du 14 déc. à **06:00** · en échec
   depuis le 15 déc. ». Même règle pour un tableau.
+- **Installations par jour** (lot 7) : un seul graphique pour les deux stores, qui s'additionnent : barres empilées par
+  store, sur la période choisie, le total de la période écrit dans le sous-titre (« **222** installations »), celui du
+  jour en titre de l'infobulle, puis une ligne par store. Un store non branché garde sa place dans la légende, écrit
+  sans carré (« Google Play non branché ») : rien n'est empilé pour lui, jamais un zéro.
+- **Un graphique sans valeur** (lot 7 : source non branchée, aucun rapport) : sa carte garde titre et sous-titre, puis
+  le mot de l'état (Inter 500, 16, `brume`) et sa note, comme le `Chiffre` ; ni tracé, ni axe.
 - **Ne jamais** : deux axes verticaux, une couleur d'état hors d'un graphique d'états, une série ou une catégorie
   colorée par son rang ou sa valeur, des tons d'une teinte pour des catégories sans ordre.
 
@@ -537,6 +553,10 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   `nuit-trait` entre deux lignes.
 - L'état d'une rangée (« En échec ») est un mot en `foin` en tête de sa seconde ligne, sur PC comme sur le
   téléphone : ni couleur, ni pastille, ni icône.
+- **Le tableau par store** (lot 7) : une rangée par store, les mêmes colonnes (Vues de la fiche, Installations,
+  Conversion). Un store sans valeur garde sa rangée : son nom, puis sur la seconde ligne son état (« **Non branché** ·
+  l'app n'est pas encore publique sur Google Play. », « **Aucun rapport** · … », « **En échec** depuis … »), jamais 0 ni
+  un tiret. Quand deux stores ont des valeurs, une dernière rangée « Ensemble », sous un filet 1 `brume`.
 
 ### Formulaires
 

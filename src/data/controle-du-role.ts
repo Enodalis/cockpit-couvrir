@@ -14,22 +14,60 @@ export type IssueDEssai = {
   issue: "refusée" | "acceptée";
   /** Le code SQLSTATE du refus (42501 : droits insuffisants), ou rien. */
   code: string | null;
+  /** Les codes d'un refus qui prouvent ce que l'essai vérifie ; tout autre code ne prouve rien. */
+  refusConformes: readonly string[];
 };
 
-export type ControleDuRole = { essayer(): Promise<IssueDEssai[]> };
+export type ResultatDuControleDuRole = {
+  essais: IssueDEssai[];
+  /** Aucune colonne d'une vue du schéma `cockpit` ne contient « mail » ; `null` si la base n'a pas su répondre. */
+  aucuneColonneDEmail: boolean | null;
+};
+
+export type ControleDuRole = { essayer(): Promise<ResultatDuControleDuRole> };
+
+/** Un refus pour manque de droits : le seul qui prouve que le rôle n'a pas accès. */
+const DROITS_INSUFFISANTS = ["42501"];
 
 /** Les essais, dans l'ordre. Une écriture qui ne touche aucune ligne suffit : les droits se vérifient avant. */
-export const ESSAIS_DU_ROLE: { essai: string; attendu: "refusée" | "acceptée"; sql: string }[] = [
+export const ESSAIS_DU_ROLE: { essai: string; attendu: "refusée" | "acceptée"; sql: string; refusConformes: readonly string[] }[] = [
   {
     essai: "Écriture dans cockpit.users",
     attendu: "refusée",
     sql: "insert into cockpit.users (id, created_at) select id, created_at from cockpit.users where false",
+    refusConformes: DROITS_INSUFFISANTS,
   },
-  { essai: "Écriture dans public.chevaux", attendu: "refusée", sql: "update public.chevaux set id = id where false" },
-  { essai: "Lecture de auth.users.email", attendu: "refusée", sql: "select email from auth.users limit 0" },
-  { essai: "Lecture de public.chevaux", attendu: "refusée", sql: "select id from public.chevaux limit 0" },
-  { essai: "Lecture de cockpit.users", attendu: "acceptée", sql: "select count(*) as n from cockpit.users" },
+  {
+    essai: "Écriture dans public.chevaux",
+    attendu: "refusée",
+    sql: "update public.chevaux set id = id where false",
+    refusConformes: DROITS_INSUFFISANTS,
+  },
+  {
+    essai: "Lecture de auth.users.email",
+    attendu: "refusée",
+    sql: "select email from auth.users limit 0",
+    refusConformes: DROITS_INSUFFISANTS,
+  },
+  // La vue des comptes n'a pas de colonne d'e-mail : une colonne absente (42703) le prouve aussi bien qu'un refus.
+  {
+    essai: "Lecture de cockpit.users.email",
+    attendu: "refusée",
+    sql: "select email from cockpit.users limit 0",
+    refusConformes: ["42501", "42703"],
+  },
+  {
+    essai: "Lecture de public.chevaux",
+    attendu: "refusée",
+    sql: "select id from public.chevaux limit 0",
+    refusConformes: DROITS_INSUFFISANTS,
+  },
+  { essai: "Lecture de cockpit.users", attendu: "acceptée", sql: "select count(*) as n from cockpit.users", refusConformes: [] },
 ];
+
+/** Les colonnes des vues du rôle dont le nom contient « mail » : seul leur nombre sort, jamais leur nom. */
+export const COLONNES_D_EMAIL =
+  "select count(*) as n from information_schema.columns where table_schema = 'cockpit' and column_name ilike '%mail%'";
 
 /** Ce que l'essai lève pour annuler sa transaction quand la base l'a accepté. */
 const ANNULER = Symbol("annuler l'essai");
@@ -41,27 +79,37 @@ const codeDe = (erreur: unknown) =>
 export function creerControleDuRole(connexion: () => Connexion): ControleDuRole {
   return {
     async essayer() {
-      const c = connexion();
-      const issues: IssueDEssai[] = [];
+      // La connexion se crée dans le try : elle n'est fermée que si elle a été ouverte.
+      let c: Connexion | null = null;
+      const essais: IssueDEssai[] = [];
+      let aucuneColonneDEmail: boolean | null = null;
       try {
-        for (const { essai, attendu, sql } of ESSAIS_DU_ROLE) {
+        c = connexion();
+        for (const { essai, attendu, sql, refusConformes } of ESSAIS_DU_ROLE) {
           try {
             await c.transaction("ecriture", async (requeteur) => {
               await requeteur(sql);
               throw ANNULER;
             });
           } catch (erreur) {
-            issues.push(
+            essais.push(
               erreur === ANNULER
-                ? { essai, attendu, issue: "acceptée", code: null }
-                : { essai, attendu, issue: "refusée", code: codeDe(erreur) },
+                ? { essai, attendu, issue: "acceptée", code: null, refusConformes }
+                : { essai, attendu, issue: "refusée", code: codeDe(erreur), refusConformes },
             );
           }
         }
+        try {
+          const [ligne] = await c.transaction("lecture", (requeteur) => requeteur(COLONNES_D_EMAIL));
+          const n = Number(ligne?.n);
+          aucuneColonneDEmail = Number.isInteger(n) ? n === 0 : null;
+        } catch {
+          aucuneColonneDEmail = null;
+        }
       } finally {
-        await c.fermer().catch(() => {});
+        await c?.fermer().catch(() => {});
       }
-      return issues;
+      return { essais, aucuneColonneDEmail };
     },
   };
 }

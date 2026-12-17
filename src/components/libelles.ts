@@ -2,6 +2,7 @@
 
 import type { MotifDEcart, NiveauDeConfort, SorteDeManque } from "@/services/monetisation";
 import type { NomDeSource } from "@/services/etat-des-sources";
+import type { NomDeStore } from "@/services/stores";
 import type { MotifDEchecMeteo, OrigineDErreur, PlateformeDErreur, Rythme } from "@/services/sante";
 
 export const SORTES_DE_MANQUE: Record<SorteDeManque, string> = {
@@ -64,7 +65,32 @@ export const nomDeGrammage = (grammage: number | "polaire") => (grammage === "po
 /** Les sources du relevé, sujets d'une phrase (« La base de l’app n’a pas répondu. »). */
 export const SOURCES: Record<NomDeSource, string> = {
   app: "La base de l’app",
+  app_store: "L’App Store",
+  google_play: "Google Play",
   sauvegarde: "La sauvegarde",
+};
+
+/** Une source qui n'a encore jamais répondu, accordée à son genre. */
+export const JAMAIS_RELEVEE: Record<NomDeSource, string> = {
+  app: "Elle n’a encore jamais été relevée.",
+  app_store: "Il n’a encore jamais été relevé.",
+  google_play: "Il n’a encore jamais été relevé.",
+  sauvegarde: "Elle n’a encore jamais été relevée.",
+};
+
+/** Les stores (lot 7). */
+export const STORES: Record<NomDeStore, string> = { app_store: "App Store", google_play: "Google Play" };
+
+/** Ce qui manque à un store non branché, en fin de phrase. */
+export const STORES_NON_BRANCHES: Record<NomDeStore, string> = {
+  app_store: "la clé App Store Connect n’est pas configurée.",
+  google_play: "l’app n’est pas encore publique sur Google Play.",
+};
+
+/** Un store qui répond mais n'a rien publié sur la période, en fin de phrase. */
+export const STORES_SANS_RAPPORT: Record<NomDeStore, string> = {
+  app_store: "Apple publie les premiers rapports 1 à 2 jours après la demande.",
+  google_play: "Google Play n’a encore publié aucun rapport.",
 };
 
 /** Les plateformes d'une erreur. */
@@ -88,20 +114,28 @@ export const MOTIFS_D_ECHEC_METEO: Record<MotifDEchecMeteo, { court: string; lon
   cle_refusee: { court: "Clé refusée", long: "clé refusée" },
 };
 
-/** Les travaux planifiés de la base de l'app, nommés en clair ; un travail inconnu garde son nom technique. */
+/**
+ * Les travaux planifiés connus, nommés en clair (ceux du jeu fictif). Un travail inconnu, dont ceux de la vraie base,
+ * reste lisible : son nom technique, tirets et soulignés en espaces, avec une majuscule.
+ */
 const TACHES: Record<string, string> = {
-  "meteo-receptions": "Réception de la météo",
-  "recommandations-passes": "Recalcul des conseils",
-  "notifications-passes": "Envoi des notifications",
-  "alerte-controle": "Contrôle de la réception",
-  "meteo-purge": "Purge du cache météo",
-  "notifications-purge": "Purge des notifications",
-  "erreurs-purge": "Purge des erreurs",
-  "alerte-purge-journal": "Purge du journal des tâches",
-  "auth-audit-purge": "Purge du journal de connexion",
+  "reception-meteo": "Réception de la météo",
+  "calcul-conseils": "Calcul des conseils",
+  "envoi-rappels": "Envoi des rappels",
+  "veille-reception": "Veille de la réception",
+  "purge-cache": "Purge du cache",
+  "purge-envois": "Purge des envois",
+  "purge-erreurs": "Purge des erreurs",
+  "nettoyage-journal": "Nettoyage du journal",
+  "rotation-journaux": "Rotation des journaux",
 };
 
-export const nomDeTache = (nom: string) => TACHES[nom] ?? nom;
+function nomTechniqueLisible(nom: string): string {
+  const mots = nom.replace(/[-_]+/g, " ").trim();
+  return mots ? mots.charAt(0).toLocaleUpperCase("fr") + mots.slice(1) : nom;
+}
+
+export const nomDeTache = (nom: string) => TACHES[nom] ?? nomTechniqueLisible(nom);
 
 /** « 8 fois par jour », « chaque jour », « toutes les heures », ou l'expression cron telle quelle. */
 export function nomDuRythme(rythme: Rythme): string {
@@ -138,6 +172,9 @@ export const COULEURS_DES_PLATEFORMES: Record<PlateformeDErreur, JetonDeGraphiqu
   android: "serie-2",
   web: "serie-3",
 };
+
+/** Les stores : la couleur de leur plateforme (App Store = iOS, Google Play = Android). */
+export const COULEURS_DES_STORES: Record<NomDeStore, JetonDeGraphique> = { app_store: "serie-1", google_play: "serie-2" };
 
 /** Les sortes de manque, catégories sans ordre. */
 export const COULEURS_DES_SORTES: Record<SorteDeManque, JetonDeGraphique> = {

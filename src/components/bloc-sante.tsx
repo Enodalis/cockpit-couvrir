@@ -5,6 +5,7 @@ import { dateEtHeure, entier, jourCourt, megaoctets, pourcentage } from "@/compo
 import { GraphiqueBarres } from "@/components/graphique-barres";
 import { GraphiqueParJour } from "@/components/graphique-par-jour";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
+import { GroupePlantages } from "@/components/groupe-stores";
 import {
   COULEURS_DES_MOTIFS_METEO,
   COULEURS_DES_PLATEFORMES,
@@ -15,9 +16,11 @@ import {
 } from "@/components/libelles";
 import { incidentDe, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
 import { TableauTaches } from "@/components/tableau-taches";
+import type { EtatsDesStores } from "@/components/tableau-stores";
 import type { EtatDeSourceVu } from "@/services/etat-des-sources";
 import type { VueSante } from "@/services/sante";
 import type { VueSauvegarde } from "@/services/sauvegarde";
+import type { VueStores } from "@/services/stores";
 
 type Props = {
   sante: VueSante | null;
@@ -27,6 +30,9 @@ type Props = {
   sauvegarde: EtatDeSourceVu | null;
   /** La date de la dernière sauvegarde sur le NAS (lot 9), ou rien tant qu'aucun reçu n'a été lu. */
   derniereSauvegarde?: VueSauvegarde | null;
+  /** Les stores (lot 7), pour les plantages, et l'état de chacun. */
+  stores?: VueStores | null;
+  etatsDesStores?: EtatsDesStores;
 };
 
 const TITRE = (
@@ -72,7 +78,7 @@ function PasEncoreReleve({ depuis, sauvegarde }: { depuis: string; sauvegarde: R
  * (comptées à part : ce sont deux sources), les tâches planifiées, la base et sa sauvegarde. Quand la base de l'app est en échec, chaque carte et chaque graphique qui en vient porte la
  * date de ses valeurs.
  */
-export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null }: Props) {
+export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null, stores = null, etatsDesStores = {} }: Props) {
   // La sauvegarde est une autre source : sa carte ne porte jamais l'incident de la base de l'app.
   const carteSauvegarde = <CarteSauvegarde etat={sauvegarde} vue={derniereSauvegarde} />;
   if (!sante) {
@@ -183,6 +189,8 @@ export function BlocSante({ sante, app, sauvegarde, derniereSauvegarde = null }:
           series={series}
         />
       </div>
+
+      {stores ? <GroupePlantages vue={stores} etats={etatsDesStores} /> : null}
 
       <GroupeDeChiffres titre="Tâches planifiées">
         <Chiffre

@@ -231,6 +231,40 @@ describe.each(implementations)("le dépôt des relevés (%s)", (_, creer) => {
       ["2026-12-15T06:00:00", "2026-12-12", "reussie"],
     ]);
   });
+  // Lot 7 : les jours publiés par les stores, recopiés à chaque relevé, et leurs plantages.
+  it("rend les jours des stores recopiés depuis un jour donné, avec le relevé qui les a recopiés (lot 7)", async () => {
+    const depot = await creer();
+    const jour = (j: string, n: number) => ({ jour: j, vuesFiche: n * 4, telechargements: n, telechargementsDepuisLaFiche: n - 1 });
+    await depot.enregistrer("2026-12-15T06:00:00", {
+      stores: { app_store: { jours: [jour("2026-12-12", 3), jour("2026-12-13", 5)], plantages: [{ jour: "2026-12-13", version: "1.5.1", plantages: 6 }] } },
+    });
+    await depot.enregistrer("2026-12-16T06:00:00", {
+      stores: {
+        app_store: { jours: [jour("2026-12-13", 6), jour("2026-12-14", 2)], plantages: [] },
+        google_play: { jours: [jour("2026-12-14", 4)], plantages: [] },
+      },
+    });
+    const historique = await depot.historiqueStores("2026-12-13");
+    expect(historique.jours.map((j) => [j.releve.faitLe, j.store, j.jour, j.telechargements])).toEqual([
+      ["2026-12-15T06:00:00", "app_store", "2026-12-13", 5],
+      ["2026-12-16T06:00:00", "app_store", "2026-12-13", 6],
+      ["2026-12-16T06:00:00", "app_store", "2026-12-14", 2],
+      ["2026-12-16T06:00:00", "google_play", "2026-12-14", 4],
+    ]);
+    expect(historique.jours[0]).toMatchObject({ vuesFiche: 20, telechargementsDepuisLaFiche: 4 });
+    expect(historique.plantages).toEqual([
+      { releve: { id: expect.any(Number), faitLe: "2026-12-15T06:00:00" }, store: "app_store", jour: "2026-12-13", version: "1.5.1", plantages: 6 },
+    ]);
+    expect(await depot.dernierJourDeStore("app_store")).toBe("2026-12-14");
+    expect(await depot.dernierJourDeStore("google_play")).toBe("2026-12-14");
+  });
+
+  it("ne connaît aucun jour d'un store qui n'a encore rien publié (lot 7)", async () => {
+    const depot = await creer();
+    await depot.enregistrer("2026-12-15T06:00:00", { stores: { app_store: { jours: [], plantages: [] } } });
+    expect(await depot.dernierJourDeStore("app_store")).toBeNull();
+    expect(await depot.historiqueStores("2026-01-01")).toEqual({ jours: [], plantages: [] });
+  });
 
   it("garde le reçu de la sauvegarde lu à chaque relevé, dans l'ordre des relevés (lot 9)", async () => {
     const depot = await creer();

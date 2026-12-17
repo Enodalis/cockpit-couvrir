@@ -118,8 +118,30 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (releve_id, jour)
      )`,
   ],
+  // 7 · lot 7 : les jours publiés par les stores, recopiés à chaque relevé (le store corrige ses derniers jours et
+  // efface ses rapports au bout de 35 jours), et leurs plantages par version. Des comptes par jour, jamais un
+  // utilisateur ; un jour non publié n'a pas de ligne.
+  [
+    `CREATE TABLE stores_par_jour (
+       releve_id                    INTEGER NOT NULL REFERENCES releves (id),
+       store                        TEXT    NOT NULL,
+       jour                         TEXT    NOT NULL,
+       vues_fiche                   INTEGER NOT NULL,
+       telechargements              INTEGER NOT NULL,
+       telechargements_depuis_fiche INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, store, jour)
+     )`,
+    `CREATE TABLE plantages_par_jour (
+       releve_id INTEGER NOT NULL REFERENCES releves (id),
+       store     TEXT    NOT NULL,
+       jour      TEXT    NOT NULL,
+       version   TEXT    NOT NULL,
+       plantages INTEGER NOT NULL,
+       PRIMARY KEY (releve_id, store, jour, version)
+     )`,
+  ],
   // 8 · lot 9 : le reçu de la sauvegarde lu à chaque relevé, le moment du reçu et celui du fichier écrit sur le NAS
-  // (vide quand le tirage n'a rien écrit). Elle suit la 7, celle du lot 7.
+  // (vide quand le tirage n'a rien écrit). Elle suit la 7, celle du lot 7 : le numéro est la position dans MIGRATIONS.
   [
     `CREATE TABLE sauvegarde (
        releve_id  INTEGER PRIMARY KEY REFERENCES releves (id),

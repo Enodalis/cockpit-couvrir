@@ -2,15 +2,15 @@
 // Présentation : la carte des lieux (lot 3), d'après docs/designs/lot-3.html. Un point par commune, sans chiffre ; le
 // survol donne la ville et le nombre de lieux ; la carte se zoome.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CarteDesLieux } from "@/components/carte/carte-des-lieux";
 import { placer } from "@/components/carte/projection";
 
 afterEach(cleanup);
 
 const POINTS = [
-  { nom: "Saumur", lieux: 3, ...placer(47.26, -0.077) },
-  { nom: "Pau", lieux: 1, ...placer(43.296, -0.37) },
+  { codeInsee: "49328", nom: "Saumur", lieux: 3, ...placer(47.26, -0.077) },
+  { codeInsee: "64445", nom: "Pau", lieux: 1, ...placer(43.296, -0.37) },
 ];
 
 const afficher = () => render(<CarteDesLieux contour="M0,0L10,0L10,10Z" points={POINTS} />);
@@ -65,5 +65,19 @@ describe("la carte des lieux", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zoomer" }));
     const point = screen.getByRole("img", { name: "Pau · 1 lieu" });
     expect(point.style.transform).toMatch(/scale\(0\.\d+\)/);
+  });
+
+  it("distingue deux communes homonymes par leur code INSEE : deux points, sans clé en double", () => {
+    const erreurs = vi.spyOn(console, "error").mockImplementation(() => {});
+    const homonymes = [
+      { codeInsee: "01001", nom: "Saint-Martin", lieux: 2, ...placer(46.15, 4.92) },
+      { codeInsee: "02002", nom: "Saint-Martin", lieux: 1, ...placer(44.5, 1.5) },
+    ];
+    const { rerender } = render(<CarteDesLieux contour="M0,0L10,0L10,10Z" points={homonymes} />);
+    expect(screen.getAllByRole("img", { name: /^Saint-Martin/ })).toHaveLength(2);
+    rerender(<CarteDesLieux contour="M0,0L10,0L10,10Z" points={[homonymes[1]]} />);
+    expect(screen.getAllByRole("img", { name: /^Saint-Martin/ }).map((p) => p.getAttribute("aria-label"))).toEqual(["Saint-Martin · 1 lieu"]);
+    expect(erreurs.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    erreurs.mockRestore();
   });
 });

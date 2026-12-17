@@ -21,6 +21,10 @@ export const uneDecimale = (nombre: number) =>
 export const pourcentage = (part: number) =>
   new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 0 }).format(part);
 
+/** Une part, en pourcentage à une décimale : « 25,6 % » (la conversion de la fiche, lot 7). */
+export const pourcentageUneDecimale = (part: number) =>
+  new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(part);
+
 /** « 6 déc. », à partir d'un jour au format AAAA-MM-JJ. */
 export function jourCourt(jour: string): string {
   const [, mois, quantieme] = jour.split("-");

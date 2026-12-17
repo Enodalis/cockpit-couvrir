@@ -109,13 +109,30 @@ describe("les migrations de la base du cockpit", () => {
     expect(MIGRATIONS[5].join("\n")).toContain("CREATE TABLE inscriptions_par_jour");
   });
 
-  it("créent la table du reçu de la sauvegarde (lot 9) : deux moments par relevé, rien qui désigne un utilisateur", async () => {
+  it("créent les tables des stores (lot 7, migration 7) : des comptes par jour publié, jamais un utilisateur", async () => {
+    const base = baseNeuve();
+    await appliquerMigrations(base);
+    const colonnes = async (table: string) =>
+      (await base.execute(`SELECT name FROM pragma_table_info('${table}')`)).rows.map((r) => r.name);
+    expect(await colonnes("stores_par_jour")).toEqual([
+      "releve_id",
+      "store",
+      "jour",
+      "vues_fiche",
+      "telechargements",
+      "telechargements_depuis_fiche",
+    ]);
+    expect(await colonnes("plantages_par_jour")).toEqual(["releve_id", "store", "jour", "version", "plantages"]);
+    expect(MIGRATIONS[6].join("\n")).toContain("CREATE TABLE stores_par_jour");
+  });
+
+  it("créent la table du reçu de la sauvegarde (lot 9, migration 8) : deux moments par relevé, rien qui désigne un utilisateur", async () => {
     const base = baseNeuve();
     await appliquerMigrations(base);
     const colonnes = await base.execute("SELECT name FROM pragma_table_info('sauvegarde')");
     expect(colonnes.rows.map((r) => r.name)).toEqual(["releve_id", "recu_le", "fichier_le"]);
-    // La dernière migration : celle du lot 9 vient après celles des lots déjà livrés.
-    expect(MIGRATIONS.at(-1)?.join("\n")).toContain("CREATE TABLE sauvegarde");
+    // La 8ᵉ migration, après la 7 du lot 7 : le numéro d'une migration est sa position dans MIGRATIONS.
+    expect(MIGRATIONS[7].join("\n")).toContain("CREATE TABLE sauvegarde");
   });
 
   it("notent la base de l'app relevée pour chaque relevé fait avant la migration 5", async () => {

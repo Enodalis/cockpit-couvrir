@@ -11,6 +11,18 @@ export function maintenantAParis(): string {
 }
 
 /**
+ * Un minuteur réel : `echeance` se résout au bout de `ms` millisecondes, `arreter` l'annule. Les services le reçoivent
+ * de container.ts, comme l'heure.
+ */
+export function minuteur(ms: number): { echeance: Promise<void>; arreter(): void } {
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  const echeance = new Promise<void>((resoudre) => {
+    minuterie = setTimeout(resoudre, ms);
+  });
+  return { echeance, arreter: () => clearTimeout(minuterie) };
+}
+
+/**
  * Un instant UTC (AAAA-MM-JJTHH:MM:SSZ) à l'heure de Paris, au format des relevés (AAAA-MM-JJTHH:MM:SS) : le reçu de la
  * sauvegarde est horodaté en UTC (lot 9). Fonction pure : elle ne lit pas l'horloge.
  */
