@@ -112,8 +112,8 @@ relevé des données de l'app ; les chiffres des stores, eux, ne changent qu'une
 * Un **programme de relevé**, lancé chaque jour sur le VPS, va chercher les chiffres :
   * dans la base Supabase de l'app, par un rôle en **lecture seule dédié au cockpit**. Il ne lit que les
     tables dont le cockpit a besoin, et compte les comptes sans voir leurs e-mails. Le rôle de la sauvegarde
-    (`sauvegarde_lecture`) n'est pas réutilisé : il lit tout, e-mails compris, et ses deux connexions sont
-    celles de la sauvegarde ;
+    n'est pas réutilisé : il a d'autres droits que ceux du cockpit, et ses connexions sont celles de la
+    sauvegarde ;
   * dans App Store Connect, par son API ;
   * dans les statistiques de la Play Console (export quotidien) et dans son API de suivi de qualité
     (plantages, blocages). L'app n'est pas encore publique sur Google Play (il me reste une manipulation) :
