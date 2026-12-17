@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // Présentation : le sélecteur de période (lot 4, revu au lot 10 : docs/designs/lot-10.html) et l'évolution de chaque
-// chiffre. Le tracé est masqué au lecteur d'écran (Recharts ne dessine rien ici) : le test lit la variation écrite et
+// chiffre, dans les sections du lot 12 (Dans l'app : comptes, notifications, monétisation ; Téléchargements : inscriptions). Le tracé est masqué au lecteur d'écran (Recharts ne dessine rien ici) : le test lit la variation écrite et
 // le sélecteur.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EcranCockpit } from "@/components/ecran-cockpit";
+import { EcranDeSection } from "@/components/ecran-de-section";
 import type { VueAudience } from "@/services/audience";
 import type { VueEcran } from "@/services/etat-des-sources";
 import { CHIFFRES_SUIVIS, type CleDeChiffre, type VueEvolution } from "@/services/evolution";
@@ -93,7 +93,7 @@ const selecteur = () => screen.queryByRole("group", { name: "Période des évolu
 
 describe("le sélecteur de période", () => {
   it("propose 7, 30 et 90 jours côte à côte, 30 jours choisi, sans les dates de chaque période", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
     expect(selecteur()).toBeTruthy();
     expect(segment("7 jours").getAttribute("aria-pressed")).toBe("false");
     expect(segment("30 jours").getAttribute("aria-pressed")).toBe("true");
@@ -105,29 +105,29 @@ describe("le sélecteur de période", () => {
   });
 
   it("garde la période choisie dans l'adresse", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
     fireEvent.click(segment("7 jours"));
     expect(replace).toHaveBeenCalledWith("?periode=7", { scroll: false });
   });
 
   it("garde la période choisie quand on presse de nouveau son segment", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
     fireEvent.click(segment("30 jours"));
     expect(replace).not.toHaveBeenCalled();
   });
 
   it("n'apparaît pas sans relevé", () => {
-    render(<EcranCockpit audience={null} monetisation={null} evolution={null} />);
+    render(<EcranDeSection section="app" audience={null} monetisation={null} evolution={null} />);
     expect(selecteur()).toBeNull();
   });
 });
 
 describe("l'évolution de chaque chiffre", () => {
   it("Étant donné 30 relevés quotidiens, quand je choisis 30 jours, alors chaque chiffre montre son évolution sur 30 jours", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 30)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 30)} />);
     const t = texte();
-    // Chaque variation, et le complément de la carte des nouveaux utilisateurs (lot 11).
-    expect(t.match(/ en 30 jours/g)).toHaveLength(CHIFFRES_SUIVIS.length + 1);
+    // Chaque variation (la carte des nouveaux utilisateurs est dans Téléchargements, lot 12).
+    expect(t.match(/ en 30 jours/g)).toHaveLength(CHIFFRES_SUIVIS.length);
     expect(t).toContain("Utilisateurs248comptes créés+16 en 30 jours");
     expect(t).toContain("Utilisateurs actifs · approché131sur 30 jours+6 en 30 jours");
     expect(t).toContain("Chevaux3911,6 par utilisateur+20 en 30 jours");
@@ -142,13 +142,13 @@ describe("l'évolution de chaque chiffre", () => {
   });
 
   it("écrit la variation sur la période choisie", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(7, 90)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(7, 90)} />);
     expect(segment("7 jours").getAttribute("aria-pressed")).toBe("true");
     expect(texte()).toContain("Utilisateurs248comptes créés+16 en 7 jours");
   });
 
   it("sans évolution, montre les cartes comme avant", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={null} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={null} />);
     expect(texte()).toContain("Utilisateurs248comptes créés");
     expect(texte()).not.toContain(" en 30 jours");
   });
@@ -156,7 +156,7 @@ describe("l'évolution de chaque chiffre", () => {
 
 describe("une période plus longue que l'historique", () => {
   it("Étant donné 10 relevés seulement, quand je choisis 30 jours, alors l'évolution montre les 10 jours connus et dit que l'historique commence là", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 10)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 10)} />);
     const t = texte();
     expect(t.match(/L’historique commence le 6 déc\./g)).toHaveLength(1);
     expect(t.match(/ depuis le 6 déc\./g)).toHaveLength(CHIFFRES_SUIVIS.length);
@@ -164,12 +164,12 @@ describe("une période plus longue que l'historique", () => {
   });
 
   it("ne dit rien de l'historique quand il couvre la période choisie", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(7, 10)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(7, 10)} />);
     expect(texte()).not.toContain("L’historique commence");
   });
 
   it("attend le second relevé pour écrire une variation", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 1)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 1)} />);
     expect(texte().match(/Évolution dès le prochain relevé/g)).toHaveLength(CHIFFRES_SUIVIS.length);
     expect(texte()).not.toContain("+0");
   });
@@ -183,16 +183,20 @@ describe("la note d'incident passe avant la variation (lot 5)", () => {
   };
   const note = "Valeur du 14 déc. à 06:00 · en échec depuis le 15 déc.";
 
-  it("quand la base de l'app est en échec, chaque carte des blocs Audience et Monétisation montre sa note d'incident, pas sa variation", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 30)} ecran={ecran} />);
+  it("quand la base de l'app est en échec, chaque carte de Dans l'app montre sa note d'incident, pas sa variation", () => {
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 30)} ecran={ecran} />);
     const t = texte();
     expect(t).toContain(`Utilisateurs248comptes créés${note}`);
     expect(t).toContain(`Envoyées3,4par utilisateur, sur 30 jours${note}`);
     expect(t).toContain(`Tondus23 %89 chevaux sur 385${note}`);
-    expect(t.replace("comptes créés en 30 jours", "")).not.toContain(" en 30 jours");
-    // Chaque carte suivie, et la carte des nouveaux utilisateurs (lot 11).
-    expect(t.split(note).length - 1).toBe(CHIFFRES_SUIVIS.length + 1);
-    expect(t).toContain(`Nouveaux utilisateurs108comptes créés en 30 jours${note}`);
+    expect(t).not.toContain(" en 30 jours");
+    // Chaque carte suivie.
+    expect(t.split(note).length - 1).toBe(CHIFFRES_SUIVIS.length);
+  });
+
+  it("dans Téléchargements, la carte des nouveaux utilisateurs porte aussi la note d'incident", () => {
+    render(<EcranDeSection section="telechargements" audience={VUE} evolution={vueEvolution(30, 30)} ecran={ecran} />);
+    expect(texte()).toContain(`Nouveaux utilisateurs108comptes créés en 30 jours${note}`);
   });
 });
 
@@ -201,7 +205,7 @@ describe("le graphique des comptes (lot 11)", () => {
   const traces = () => document.querySelectorAll("[data-trace-evolution]");
 
   it("Étant donné 90 relevés, quand je choisis 30 jours, alors un seul graphique montre les utilisateurs, les actifs et les chevaux des 30 jours, avant leurs trois cartes", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
     expect(screen.getAllByRole("heading", { name: "Évolution des comptes" })).toHaveLength(1);
     const t = texte();
     expect(t).toContain("Évolution des comptesSur 30 jours");
@@ -213,13 +217,13 @@ describe("le graphique des comptes (lot 11)", () => {
   });
 
   it("retire le petit tracé des trois cartes de comptes, et le garde aux autres cartes", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 90)} />);
     expect(traces()).toHaveLength(CHIFFRES_SUIVIS.length - 3);
     expect(texte()).toContain("Utilisateurs248comptes créés+16 en 30 jours");
   });
 
   it("garde l'échelle de la période quand l'historique est plus court : seuls les jours connus sont écrits", () => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 10)} />);
+    render(<EcranDeSection section="app" audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(30, 10)} />);
     const jours = [...document.querySelectorAll("li")].map((l) => l.textContent ?? "");
     expect(jours).toContain("6 déc. : Utilisateurs 0, Utilisateurs actifs 0, Chevaux 0");
     expect(jours.some((j) => j.startsWith("5 déc. : "))).toBe(false);
@@ -232,15 +236,15 @@ describe("les nouveaux utilisateurs de la période (lot 11)", () => {
     [30, "Nouveaux utilisateurs108comptes créés en 30 jours"],
     [90, "Nouveaux utilisateurs231comptes créés en 90 jours"],
   ] as const)("à %i jours, dit le nombre de comptes créés et sa période, dans le groupe Inscriptions", (periode, attendu) => {
-    render(<EcranCockpit audience={VUE} monetisation={VUE_MONETISATION} evolution={vueEvolution(periode, 90)} />);
+    render(<EcranDeSection section="telechargements" audience={VUE} evolution={vueEvolution(periode, 90)} />);
     expect(texte()).toContain(`Inscriptions${attendu}`);
   });
 
   it("dit « Dès le prochain relevé » tant que le dernier relevé n'a pas compté les comptes créés", () => {
     render(
-      <EcranCockpit
+      <EcranDeSection
+        section="telechargements"
         audience={VUE}
-        monetisation={VUE_MONETISATION}
         evolution={{ ...vueEvolution(30, 90), nouveauxUtilisateurs: null }}
       />,
     );

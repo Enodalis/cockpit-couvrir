@@ -18,6 +18,11 @@ describe("le titre de l'onglet", () => {
   it("reste celui du cockpit dans la version personnelle", () => {
     expect(titreDeLOnglet(false)).toBe("Cockpit · Couvrir or not");
   });
+
+  it("porte le nom de la section devant (lot 12)", () => {
+    expect(titreDeLOnglet(true, "Téléchargements")).toBe("Téléchargements · Cockpit · démonstration · Couvrir or not");
+    expect(titreDeLOnglet(false, "Monitoring")).toBe("Monitoring · Cockpit · Couvrir or not");
+  });
 });
 
 describe("les couleurs des graphiques (lot 11)", () => {

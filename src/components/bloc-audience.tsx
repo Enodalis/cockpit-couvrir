@@ -2,41 +2,14 @@ import { Chiffre, evolutionDe } from "@/components/chiffre";
 import { entier, pourcentage, uneDecimale } from "@/components/format";
 import { GraphiqueCourbes } from "@/components/graphique-courbes";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
-import { CarteTauxDInscription, GroupeStores } from "@/components/groupe-stores";
-import { type Incident, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
+import { CarteTauxDInscription } from "@/components/groupe-stores";
+import { type Incident, type SansValeur, notesDe } from "@/components/note-d-incident";
 import { SurTitre } from "@/components/sur-titre";
 import type { EtatsDesStores } from "@/components/tableau-stores";
+import type { EtatDeSourceVu } from "@/services/etat-des-sources";
 import type { VueAudience } from "@/services/audience";
 import type { VueEvolution } from "@/services/evolution";
 import type { VueStores } from "@/services/stores";
-
-const TITRE = (
-  <h2 id="bloc-audience" className="mt-8 mb-3 font-heading text-lg font-semibold tracking-tight text-foin">
-    Audience et conversion
-  </h2>
-);
-
-/** Le bloc quand la base de l'app n'a jamais répondu : ses cartes, sans valeur (lot 5). */
-function AudiencePasEncoreRelevee({ depuis }: { depuis: string }) {
-  const carte = (libelle: string) => (
-    <Chiffre libelle={libelle} absent="Pas encore relevé" note={notePasEncoreReleve(depuis)} />
-  );
-  return (
-    <section aria-labelledby="bloc-audience">
-      {TITRE}
-      <GroupeDeChiffres titre="Comptes" premier>
-        {carte("Utilisateurs")}
-        {carte("Utilisateurs actifs")}
-        {carte("Chevaux")}
-      </GroupeDeChiffres>
-      <GroupeDeChiffres titre="Inscriptions">{carte("Nouveaux utilisateurs")}</GroupeDeChiffres>
-      <GroupeDeChiffres titre="Notifications">
-        {carte("Activées")}
-        {carte("Envoyées")}
-      </GroupeDeChiffres>
-    </section>
-  );
-}
 
 /**
  * La carte des nouveaux utilisateurs (lot 11, design system « Chiffre · valeur de la période ») : les comptes créés
@@ -57,34 +30,41 @@ function NouveauxUtilisateurs({ evolution, note }: { evolution: VueEvolution; no
   );
 }
 
-/**
- * Le bloc Audience et conversion (lot 1), d'après docs/designs/lot-1.html ; l'évolution de chaque chiffre (lot 4) ;
- * la note d'incident quand la base de l'app est en échec, et ses cartes sans valeur quand elle n'a jamais répondu
- * (lot 5) ; les stores entre Comptes et Inscriptions, et le taux d'inscription à côté des nouveaux utilisateurs (lot 7).
- */
-export function BlocAudience({
-  audience,
-  evolution,
-  incident,
-  jamaisReleveeDepuis,
-  stores = null,
-  etatsDesStores = {},
-}: {
+/** Les cartes d'un groupe quand la base de l'app n'a aucune valeur : le mot de son état et sa note (lots 5 et 12). */
+function carteSansValeur({ mot, note }: SansValeur) {
+  return function carte(libelle: string) {
+    return <Chiffre key={libelle} libelle={libelle} absent={mot} note={note} />;
+  };
+}
+
+type DeLApp = {
   audience: VueAudience | null;
   evolution?: VueEvolution | null;
   incident?: Incident | null;
-  /** La base de l'app n'a jamais répondu : depuis quand. */
-  jamaisReleveeDepuis?: string | null;
-  /** Les stores (lot 7) et l'état de chacun. */
-  stores?: VueStores | null;
-  etatsDesStores?: EtatsDesStores;
-}) {
-  if (!audience) return jamaisReleveeDepuis ? <AudiencePasEncoreRelevee depuis={jamaisReleveeDepuis} /> : null;
-  const { utilisateurs, utilisateursActifs, chevaux, notificationsActivees } = audience;
+  /** La base de l'app n'a aucune valeur (jamais relevée, non branchée). */
+  sansValeur?: SansValeur | null;
+};
+
+/**
+ * Le groupe Comptes (lot 1), d'après docs/designs/lot-1.html et lot-11.html : les courbes des comptes, puis leurs
+ * trois cartes. Le premier groupe de la section Dans l'app (lot 12).
+ */
+export function GroupeComptes({ audience, evolution, incident, sansValeur }: DeLApp) {
+  if (!audience) {
+    if (!sansValeur) return null;
+    const carte = carteSansValeur(sansValeur);
+    return (
+      <GroupeDeChiffres titre="Comptes" premier>
+        {carte("Utilisateurs")}
+        {carte("Utilisateurs actifs")}
+        {carte("Chevaux")}
+      </GroupeDeChiffres>
+    );
+  }
+  const { utilisateurs, utilisateursActifs, chevaux } = audience;
   const { carte: note, graphique: noteGraphique } = notesDe(incident);
   return (
-    <section aria-labelledby="bloc-audience">
-      {TITRE}
+    <>
       {evolution ? (
         <>
           <SurTitre className="mb-2">Comptes</SurTitre>
@@ -137,30 +117,71 @@ export function BlocAudience({
           note={note}
         />
       </GroupeDeChiffres>
-      {stores ? <GroupeStores vue={stores} etats={etatsDesStores} /> : null}
-      {evolution || stores ? (
-        <GroupeDeChiffres titre="Inscriptions">
-          {evolution ? <NouveauxUtilisateurs evolution={evolution} note={note} /> : null}
-          {stores ? <CarteTauxDInscription vue={stores} etats={etatsDesStores} /> : null}
-        </GroupeDeChiffres>
-      ) : null}
+    </>
+  );
+}
+
+/** Le groupe Notifications (lot 1) : la part des utilisateurs qui les ont activées, et les envoyées par utilisateur. */
+export function GroupeNotifications({ audience, evolution, incident, sansValeur }: DeLApp) {
+  if (!audience) {
+    if (!sansValeur) return null;
+    const carte = carteSansValeur(sansValeur);
+    return (
       <GroupeDeChiffres titre="Notifications">
-        <Chiffre
-          libelle="Activées"
-          valeur={pourcentage(notificationsActivees.part)}
-          complement={`${entier(notificationsActivees.valeur)} utilisateurs sur ${entier(utilisateurs.valeur)}`}
-          approche={notificationsActivees.approche}
-          evolution={evolutionDe(evolution, "notificationsActivees")}
-          note={note}
-        />
-        <Chiffre
-          libelle="Envoyées"
-          valeur={uneDecimale(audience.notificationsEnvoyeesParUtilisateur)}
-          complement="par utilisateur, sur 30 jours"
-          evolution={evolutionDe(evolution, "notificationsEnvoyees")}
-          note={note}
-        />
+        {carte("Activées")}
+        {carte("Envoyées")}
       </GroupeDeChiffres>
-    </section>
+    );
+  }
+  const { utilisateurs, notificationsActivees } = audience;
+  const { carte: note } = notesDe(incident);
+  return (
+    <GroupeDeChiffres titre="Notifications">
+      <Chiffre
+        libelle="Activées"
+        valeur={pourcentage(notificationsActivees.part)}
+        complement={`${entier(notificationsActivees.valeur)} utilisateurs sur ${entier(utilisateurs.valeur)}`}
+        approche={notificationsActivees.approche}
+        evolution={evolutionDe(evolution, "notificationsActivees")}
+        note={note}
+      />
+      <Chiffre
+        libelle="Envoyées"
+        valeur={uneDecimale(audience.notificationsEnvoyeesParUtilisateur)}
+        complement="par utilisateur, sur 30 jours"
+        evolution={evolutionDe(evolution, "notificationsEnvoyees")}
+        note={note}
+      />
+    </GroupeDeChiffres>
+  );
+}
+
+/**
+ * Le groupe Inscriptions (lots 7 et 11) : les nouveaux utilisateurs de la période (la base de l'app) et le taux
+ * d'inscription (les stores et la base de l'app). Dans la section Téléchargements, après les stores (lot 12) ; chaque
+ * carte suit sa propre source.
+ */
+export function GroupeInscriptions({
+  evolution,
+  incident,
+  sansValeur,
+  app = null,
+  stores = null,
+  etatsDesStores = {},
+}: Omit<DeLApp, "audience"> & { app?: EtatDeSourceVu | null; stores?: VueStores | null; etatsDesStores?: EtatsDesStores }) {
+  const { carte: note } = notesDe(incident);
+  // Sans comptes créés comptés par le dernier relevé, et sans la base de l'app : son état, pas « Dès le prochain relevé ».
+  const nouveaux =
+    sansValeur && (!evolution || evolution.nouveauxUtilisateurs === null) ? (
+      carteSansValeur(sansValeur)("Nouveaux utilisateurs")
+    ) : evolution ? (
+      <NouveauxUtilisateurs evolution={evolution} note={note} />
+    ) : null;
+  if (!nouveaux && !stores) return null;
+  return (
+    <GroupeDeChiffres titre="Inscriptions">
+      {nouveaux}
+      {stores ? <CarteTauxDInscription vue={stores} etats={etatsDesStores} app={app} /> : null}
+    </GroupeDeChiffres>
   );
 }

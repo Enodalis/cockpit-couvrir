@@ -1,44 +1,11 @@
-import { releverMaintenant } from "./actions";
-import { EcranCockpit } from "@/components/ecran-cockpit";
-import {
-  getServiceAudience,
-  getServiceEcran,
-  getServiceEvolution,
-  getServiceMonetisation,
-  getServiceSante,
-  getServiceSauvegarde,
-  getServiceStores,
-  getReglagesDuMode,
-} from "@/services/container";
+import { redirect } from "next/navigation";
+import { adresseDeSection } from "@/services/sections";
 
-// L'écran lit la base du cockpit à chaque visite : figé au build, il montrerait une base vide.
+// La redirection dépend de la période de l'adresse : jamais figée au build.
 export const dynamic = "force-dynamic";
 
-/** La période des évolutions se lit dans l'adresse (`?periode=7`) ; le service la vérifie (30 jours par défaut). */
+/** `/` mène à la première section, Téléchargements (lot 12), la période gardée (`/?periode=7`). */
 export default async function Page({ searchParams }: { searchParams: Promise<{ periode?: string | string[] }> }) {
   const { periode } = await searchParams;
-  const [audience, monetisation, evolution, sante, sauvegarde, ecran, stores] = await Promise.all([
-    getServiceAudience().then((s) => s.lire()),
-    getServiceMonetisation().then((s) => s.lire()),
-    getServiceEvolution().then((s) => s.lire(periode)),
-    getServiceSante().then((s) => s.lire()),
-    getServiceSauvegarde().then((s) => s.lire()),
-    getServiceEcran().then((s) => s.lire()),
-    getServiceStores().then((s) => s.lire(periode)),
-  ]);
-  const { demonstration } = getReglagesDuMode();
-  return (
-    <EcranCockpit
-      audience={audience}
-      monetisation={monetisation}
-      evolution={evolution}
-      sante={sante}
-      sauvegarde={sauvegarde}
-      ecran={ecran}
-      stores={stores}
-      demonstration={demonstration}
-      // « Relever maintenant » (lot 6) : la version personnelle seulement.
-      releverMaintenant={demonstration ? undefined : releverMaintenant}
-    />
-  );
+  redirect(adresseDeSection("telechargements", periode));
 }

@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Cockpit de suivi de Couvrir or not, l'app mobile qui conseille la couverture d'un cheval selon la météo : audience,
-monétisation et santé technique, sur un seul écran. Mono-utilisateur. Deux versions d'un même code : la version
+monétisation et santé technique, en trois sections réunies par un menu. Mono-utilisateur. Deux versions d'un même code : la version
 personnelle sur le VPS (SQLite, vraies données, réseau privé seulement) et une démonstration sur Vercel (Turso, jeu
 de données fictif).
 
@@ -14,12 +14,12 @@ vers `main`. On ne fusionne jamais : la fusion est à la propriétaire du dépô
 - Règles par couche : `.claude/rules/` (présentation, service, données, données fictives).
 - **Aucune donnée réelle dans le dépôt**, historique compris : il doit pouvoir être publié tel quel.
 
-État : socle, lots 1 à 7, 10 et 11 livrés ; lot 9 (la version personnelle sur le VPS) en revue. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
+État : socle, lots 1 à 7 et 9 à 11 livrés ; lot 12 (trois sections et un menu) en revue. En démonstration, le relevé lit le jeu fictif (`src/data/fictif/`, graine
 fixe dans `container.ts`) ; en version personnelle, la vraie base de l'app (lot 6, ci-dessous). Il calcule l'audience (`src/services/audience.ts`) et la monétisation
 (`src/services/monetisation.ts`) sur une fenêtre de 30 jours, et écrit un relevé daté en une transaction (comptes
 dans `audience` et `monetisation`, répartitions par catégorie dans `repartitions`). L'écran montre la date du dernier
-relevé, le bloc Audience et le bloc Monétisation (dont la carte des lieux et la confiance dans le conseil), ou l'état
-« aucun relevé ». La carte (`src/components/carte/`) projette le contour IGN de la métropole côté serveur et pose les
+relevé et les chiffres de chaque section (la Monétisation, dont la carte des lieux et la confiance dans le conseil, est
+dans « Dans l'app »), ou l'état « aucun relevé ». La carte (`src/components/carte/`) projette le contour IGN de la métropole côté serveur et pose les
 points en HTML par-dessus ; elle se zoome (boutons, pincement, glisser) sans grossir les points. Les graphiques (`graphique-barres.tsx`,
 Recharts) sont immobiles et portent leurs valeurs en texte pour le lecteur d'écran ; les tests lisent ce texte, car
 Recharts ne dessine rien sous jsdom. L'évolution (lot 4) : un sélecteur de période aligné à droite (segments 7, 30 ou
@@ -45,6 +45,16 @@ erreurs par version et par origine s'empilent par plateforme. Les couleurs des g
 `libelles.ts` (une catégorie sans ordre : sa couleur de série ; les grammages : la rampe `rampe-1..5` ; les
 plateformes : toujours la même) ; le survol (`nuit-survol`, 120 ms, `motion-reduce`) ne dit rien qui ne soit écrit.
 
+**Trois sections et un menu** (lot 12) : `/telechargements` (Stores, Inscriptions), `/app` (Comptes, Notifications,
+Monétisation) et `/monitoring` (la santé technique, plantages et sauvegarde compris) ; `/` y redirige, `?periode=` se
+garde d'une section à l'autre. `src/services/sections.ts` dit les sections, les sources qui nourrissent chacune et le
+menu (`getServiceSections` : l'écran et le menu de la section courante) ; chaque page (`src/app/<section>/page.tsx`) ne
+lit que ses services et rend `ecran-de-section.tsx` (en-tête, état de l'écran, sélecteur sauf sur Monitoring, contenu).
+Le menu (`menu-des-sections.tsx`) : shadcn `Sidebar` non repliable sur PC ; au téléphone (`menu-telephone.tsx`), le même
+dans un `Sheet` ouvert par « Menu · *section* » dans l'en-tête, qui dit « · en échec » quand une source en échec nourrit
+une autre section. Chaque groupe suit sa propre source (`sansValeurDeLApp` dans `note-d-incident.tsx`) : sans la base de
+l'app, les stores, les plantages et la sauvegarde s'affichent, et les cartes de la base de l'app disent « Non branché ».
+
 **La vraie base de l'app** (lot 6) : `src/data/sources/app-postgres.ts` la lit par le client `postgres`, avec le rôle
 `cockpit_lecture` (`COCKPIT_APP_DB_URL`, version personnelle seulement ; absente, la source est « non branchée », jamais
 le jeu fictif). Le rôle ne lit que quinze vues du schéma `cockpit` (`docs/demandes/lot-6-role-cockpit.md`) ; le lecteur
@@ -57,7 +67,7 @@ touchent jamais la vraie base : réponses écrites à la main, ou PGlite en mém
 et 2 se vérifient sur la vraie base par `pnpm verifier:role` et `pnpm verifier:releve` (`src/data/controle-du-role.ts`,
 `src/data/controle-des-comptes.ts`, `src/services/verification.ts`), qui n'écrivent jamais une valeur lue.
 
-**Les stores** (lot 7 ; Google Play au lot 8) : `src/data/sources/app-store-connect.ts` lit App Store Connect
+**Les stores** (lot 7 ; Google Play au lot 8, posé sur le menu du lot 12) : `src/data/sources/app-store-connect.ts` lit App Store Connect
 (jeton ES256 signé par la clé d'équipe `.p8`, les quatre variables `ASC_*`, version personnelle seulement ; la demande de
 rapports continue se fait une fois par `pnpm appstore:demander`) et rend les lignes des trois rapports d'analyse
 Standard (découverte, téléchargements, plantages), la dernière instance d'un jour l'emportant. `src/services/stores.ts`

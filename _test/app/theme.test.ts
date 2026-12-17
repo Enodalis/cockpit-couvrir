@@ -80,6 +80,13 @@ describe("le thème reprend les jetons du design system", () => {
       "--chart-2": "--serie-2",
       "--chart-3": "--serie-3",
       "--chart-4": "--serie-4",
+      // Le menu des sections (lot 12, shadcn Sidebar).
+      "--sidebar": "--nuit",
+      "--sidebar-foreground": "--brume",
+      "--sidebar-accent": "--nuit-haute",
+      "--sidebar-accent-foreground": "--foin",
+      "--sidebar-border": "--nuit-trait",
+      "--sidebar-ring": "--brume",
     };
     for (const [variable, jeton] of Object.entries(attendu)) {
       expect(props.get(variable), variable).toBe(`var(${jeton})`);

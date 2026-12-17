@@ -430,8 +430,33 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
 
 ### L'écran du cockpit
 
-- **En-tête** : un `SurTitre` (le nom du produit), le titre de l'écran (Archivo 700, 27), et à droite — dessous sur
-  le téléphone — **la date du dernier relevé** (Inter 14, `brume`, l'heure en `foin`) : « Dernier relevé le 15 déc. à
+- **Trois sections, une adresse chacune** (lot 12, `docs/designs/lot-7.html` section 6 et `docs/designs/lot-12.html`) :
+  **Téléchargements** (`/telechargements` : Stores, Inscriptions), **Dans l'app** (`/app` : Comptes, Notifications,
+  puis la Monétisation sous son titre), **Monitoring** (`/monitoring` : Météo, Erreurs de l'app, Plantages, Tâches
+  planifiées, Base et sauvegarde). `/` mène à Téléchargements ; la période se garde d'une section à l'autre. Chaque
+  section a le même en-tête ; son titre est celui de la section. Chaque groupe suit sa propre source : une source sans
+  valeur (« Pas encore relevé », « Non branché ») le dit sur ses cartes, sans retenir les groupes des autres sources.
+- **Le menu des sections, sur PC** (640 et plus) : shadcn `Sidebar`, 232 de large, **non repliable**, fond `nuit`, filet
+  droit `nuit-trait`, remplissage 32 × 16, fixé à gauche sur la hauteur de l'écran. En tête, le nom du produit
+  (`SurTitre`, « Couvrir or not » ou « Couvrir or not · démonstration ») et « Cockpit » (Archivo 700, 22), 24 dessous ;
+  puis une entrée par section (`SidebarMenuButton`, un lien, 44 de haut au moins, remplissage 10 × 12, arrondi 8,
+  4 entre deux) : son nom (Inter 500, 16) et, 2 dessous, sa ligne de contenu (Inter 400, 14, `brume`) — ou, à sa place,
+  **le signe d'incident en mots** : les sources en échec qui la nourrissent, dans l'ordre des sources, en `foin`
+  (« App Store en échec », « Base de l'app et App Store en échec »). Une source jamais relevée compte ; une source non
+  branchée n'est pas un incident. Au repos en `brume` ; survolée en `foin`, sans fond ; la section courante en `foin`,
+  sur `nuit-haute`, contour 1 `nuit-trait`, annoncée « page courante » ; pressé 0,7 ; focus contour 3 `brume` décalé
+  de 2. Chaque entrée garde la période (`/app?periode=7`). Ni pastille, ni icône, ni couleur de l'échelle.
+- **Le menu des sections, au téléphone** (moins de 640, décidé le 17 déc. à la place de la barre d'onglets) : le même
+  menu, **dépliant**. Il s'ouvre par un `Button` calme en tête de l'en-tête, 16 au-dessus du `SurTitre` : « Menu ·
+  *section courante* » (Inter 500, 14, `foin`, 44 de haut), qui porte « · en échec » quand une source en échec nourrit
+  **une autre** section que la courante (l'état de l'écran dit déjà celle de la section courante). Ouvert : un panneau
+  de 288 à gauche (shadcn `Sheet`), fond `nuit`, filet droit `nuit-trait`, remplissage 16, sur un voile `nuit` à 70 % ;
+  en tête, « Fermer le menu » (`Button` calme), puis le menu du PC. Il se replie au choix d'une section, par « Fermer
+  le menu », par un appui sur le voile et par Échap ; le focus entre dans le panneau à l'ouverture et revient au bouton
+  à la fermeture. L'ouverture se fond en 150 au plus, sans mouvement si le mouvement réduit est demandé. Rien ne déborde
+  à 360, ouvert comme fermé.
+- **En-tête** : un `SurTitre` (le nom du produit ; sur PC, il est en tête du menu), le titre de la section (Archivo
+  700, 27), et à droite — dessous sur le téléphone — **la date du dernier relevé** (Inter 14, `brume`, l'heure en `foin`) : « Dernier relevé le 15 déc. à
   **06:00** ». Elle vaut pour tous les chiffres de l'écran.
 - **« Relever maintenant »** (lot 6, version personnelle seulement) : un `Button` calme (44 de haut), dans l'en-tête, à
   16 à droite de la date du dernier relevé qu'il change ; sur le téléphone, 12 sous la date, aligné à gauche. Il est au
@@ -452,10 +477,11 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   fragment « Données fictives » en `foin`). Elle vaut pour tous les chiffres, comme la date du dernier relevé : sur
   PC, la date est sur sa ligne, à droite ; sur le téléphone, dessous. La mention n'est pas un état de l'écran : ni
   bloc, ni couleur, ni icône, jamais sur une carte. Le titre de l'onglet suit : « Cockpit · démonstration · Couvrir
-  or not ». La démonstration est une **base fixe** de 90 jours, remplie une fois : elle n'a ni « Relever
+  or not », le nom de la section devant (lot 12 : « Monitoring · Cockpit · démonstration · Couvrir or not »). La démonstration est une **base fixe** de 90 jours, remplie une fois : elle n'a ni « Relever
   maintenant », ni état « relevé en retard » ; la date de l'en-tête reste celle du relevé figé.
 - **Sélecteur de période** (lot 4, revu au lot 10) : sous l'en-tête, 24 au-dessus, **aligné à droite**, sur PC comme
-  sur le téléphone. Sur une ligne, « Évolutions sur » (Inter 14, `brume`), 12, puis **trois segments côte à côte**,
+  sur le téléphone ; seulement sur les sections dont une évolution dépend (lot 12 : Téléchargements et Dans l'app ; pas
+  sur Monitoring, où tout est sur 30 jours fixes). Sur une ligne, « Évolutions sur » (Inter 14, `brume`), 12, puis **trois segments côte à côte**,
   « 7 jours », « 30 jours » (le défaut), « 90 jours », 4 entre deux : 44 de haut au moins, remplissage latéral 12,
   libellés Inter 500, 14, `brume`, sans fond ni contour ; le segment actif en `foin`, sur `nuit-haute`, contour 1
   `nuit-trait`, arrondi 8. Quand la ligne ne tient pas (téléphone), « Évolutions sur » passe au-dessus, à droite
@@ -467,13 +493,14 @@ Le fil de progression d'un parcours : Inter 500, 12 px, capitales, espacement 0,
   chiffre « sur 30 jours » (une exception : la carte « valeur de la période », voir `Chiffre`), et les « Courbes de
   comptes » ; les graphiques de répartition et la carte restent au dernier relevé. Elle se garde dans l'adresse
   (`?periode=30`).
-- **Blocs** dans un ordre fixe, chacun sous son titre (Archivo 600, 18, 32 au-dessus, 12 dessous), ses chiffres
-  regroupés par thème (voir « Grille »). Audience : Comptes (les « Courbes de comptes », puis leurs trois cartes),
+- **Groupes** dans un ordre fixe, ses chiffres regroupés par thème (voir « Grille »), 24 sous l'en-tête. Téléchargements :
   Stores (lot 7 : le tableau par store et les installations par jour, côte à côte sur PC), Inscriptions (nouveaux
-  utilisateurs, taux d'inscription), Notifications. Santé technique (lot 11) : Météo, Erreurs de l'app, Plantages (lot 7 :
-  iOS, puis Android et les blocages au lot 8 ; lus chez les stores, comptés à part des erreurs de l'app), Tâches
-  planifiées, Base et sauvegarde.
-- **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois.
+  utilisateurs, taux d'inscription). Dans l'app : Comptes (les « Courbes de comptes », puis leurs trois cartes),
+  Notifications, puis le titre de bloc « Monétisation » (Archivo 600, 18, 32 au-dessus, 12 dessous) et ses groupes.
+  Monitoring (lot 11) : Météo, Erreurs de l'app, Plantages (lot 7 : iOS, puis Android et les blocages au lot 8 ; lus
+  chez les stores, comptés à part des erreurs de l'app), Tâches planifiées, Base et sauvegarde.
+- **États de l'écran** : un `EtatDegrade` sous l'en-tête, un seul à la fois, le même sur chaque section (il paraît aussi
+  sur une section que la source en échec ne nourrit pas : le menu dit où regarder).
   - **Aucun relevé** : « Aucun relevé pour l'instant. » · « **Relever maintenant** fait le premier. » En
     démonstration, sans recours : « Aucun relevé pour l'instant. » · « La base de démonstration n'a pas encore été
     remplie. »

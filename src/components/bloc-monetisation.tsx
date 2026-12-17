@@ -4,7 +4,7 @@ import { Chiffre, evolutionDe } from "@/components/chiffre";
 import { entier, pourcentage } from "@/components/format";
 import { GraphiqueBarres } from "@/components/graphique-barres";
 import { GroupeDeChiffres } from "@/components/groupe-de-chiffres";
-import { type Incident, notePasEncoreReleve, notesDe } from "@/components/note-d-incident";
+import { type Incident, type SansValeur, notesDe } from "@/components/note-d-incident";
 import {
   COULEURS_DES_SORTES,
   MOTIFS_D_ECART,
@@ -78,11 +78,12 @@ const TITRE = (
   </h2>
 );
 
-/** Le bloc quand la base de l'app n'a jamais répondu : ses cartes, sans valeur (lot 5). */
-function MonetisationPasEncoreRelevee({ depuis }: { depuis: string }) {
-  const carte = (libelle: string, mention?: string) => (
-    <Chiffre libelle={libelle} mention={mention} absent="Pas encore relevé" note={notePasEncoreReleve(depuis)} />
-  );
+/**
+ * Le bloc quand la base de l'app n'a aucune valeur : ses cartes, sans valeur, avec le mot de son état (« Pas encore
+ * relevé », lot 5 ; « Non branché », lot 12).
+ */
+function MonetisationSansValeur({ sansValeur: { mot, note } }: { sansValeur: SansValeur }) {
+  const carte = (libelle: string, mention?: string) => <Chiffre libelle={libelle} mention={mention} absent={mot} note={note} />;
   return (
     <section aria-labelledby="bloc-monetisation">
       {TITRE}
@@ -111,15 +112,15 @@ export function BlocMonetisation({
   monetisation: m,
   evolution,
   incident,
-  jamaisReleveeDepuis,
+  sansValeur = null,
 }: {
   monetisation: VueMonetisation | null;
   evolution?: VueEvolution | null;
   incident?: Incident | null;
-  /** La base de l'app n'a jamais répondu : depuis quand. */
-  jamaisReleveeDepuis?: string | null;
+  /** La base de l'app n'a aucune valeur (jamais relevée, non branchée) : le mot de son état et sa note. */
+  sansValeur?: SansValeur | null;
 }) {
-  if (!m) return jamaisReleveeDepuis ? <MonetisationPasEncoreRelevee depuis={jamaisReleveeDepuis} /> : null;
+  if (!m) return sansValeur ? <MonetisationSansValeur sansValeur={sansValeur} /> : null;
   const notes = notesDe(incident);
   return (
     <section aria-labelledby="bloc-monetisation">

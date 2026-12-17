@@ -74,7 +74,8 @@ unique devenait trop long, surtout au téléphone ; livré au lot 12) : **Télé
 inscriptions), **Dans l'app** (comptes, notifications, monétisation), **Monitoring** (la santé technique). Jusqu'au
 lot 12, un seul écran, en trois blocs dans cet ordre : Audience et conversion, Monétisation, Santé technique.
 Chaque section garde le même en-tête : la date du dernier relevé et l'état de l'écran ; le menu dit, en mots, quelle
-section a une source en échec. Un choix de période (7, 30 ou 90 jours) s'applique aux évolutions, là où une
+section a une source en échec (au téléphone, il se déplie depuis l'en-tête, dont le bouton dit l'incident d'une
+autre section). Un choix de période (7, 30 ou 90 jours) s'applique aux évolutions, là où une
 évolution en dépend. Un chiffre qui ne vient pas du dernier relevé le dit.
 
 🟡 Les chiffres sont relevés une fois par jour, à heure fixe. Un bouton « Relever maintenant » relance le
@@ -200,7 +201,7 @@ Relevé et données
 * J'ouvre le cockpit depuis le navigateur de mon PC et de mon téléphone (S21 FE) ; il n'est
   joignable depuis aucune adresse publique.
 * Tant que Google Play n'est pas branché, l'écran le dit au lieu d'afficher zéro.
-* Je vois les trois sections (les trois blocs, jusqu'au lot 12) et chacun des chiffres listés dans « Ce que le
+* Je vois les trois sections (Téléchargements, Dans l'app, Monitoring, réunies par un menu) et chacun des chiffres listés dans « Ce que le
   cockpit montre » ; depuis n'importe quelle section, je sais quelle source est en échec.
 * Les chiffres approchés (taux d'inscription, actifs, rythme d'ajout, répartition par store) portent leur
   mention.
