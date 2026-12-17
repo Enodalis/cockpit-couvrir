@@ -216,11 +216,19 @@
   /* La barre reste en bas du cadre même quand la section est courte (dans le cockpit : fixée en bas de l’écran) */
   .tel-defile { display:flex; flex-direction:column; }
   .tel-defile > .ecran { flex:1 0 auto; }
+  /* Lot 12 · au téléphone, le menu dépliant (tranché le 17 déc.) */
+  .tel-cadre { position:relative; }
+  .ligne-menu { margin-bottom:16px; }
+  .bouton-menu { display:inline-flex; align-items:center; white-space:pre; min-height:44px; padding:0 16px; border:1px solid var(--nuit-trait); border-radius:8px; color:var(--foin); font:500 14px Inter; white-space:nowrap; }
+  .bouton-menu.focus { outline:3px solid var(--brume); outline-offset:2px; }
+  .bouton-menu.fermer { justify-self:start; margin:0 12px 16px; }
+  .voile { position:absolute; inset:0; background:color-mix(in srgb, var(--nuit) 70%, transparent); }
+  .menu.panneau { position:absolute; top:0; bottom:0; left:0; width:288px; background:var(--nuit); padding:16px; overflow-y:auto; }
 </style>
 </head>
 <body>
 <div class="page">
-  <p class="sur-titre">Lot 12 · planche des compléments · à valider</p>
+  <p class="sur-titre">Lot 12 · planche validée le 17 déc. · au téléphone, un menu dépliant (17 déc.)</p>
   <h1 class="planche">Trois sections et un menu : ce que la maquette du lot 7 ne dessinait pas</h1>
   <p class="texte-2" style="max-width:960px;margin-top:8px">Le menu est validé (lot 7, section 6 : <code style="color:var(--foin)">docs/designs/lot-7.html</code>) et la version
   personnelle de son en-tête est dessinée au lot 8. Cette planche ne redessine rien de cela : elle pose les états qui manquaient pour coder, avec les composants et les jetons
@@ -230,18 +238,18 @@
     <h4>Ce qui manquait à la maquette validée</h4>
     <ul>
       <li><b class="fort">Ce que montre <code>/</code></b> : le texte dit « mène à la première » ; la maquette ne dessine pas de résumé. Proposé : une redirection vers <code>/telechargements</code>, la période gardée.</li>
-      <li><b class="fort">Deux sources en échec à la fois</b> : la maquette n’en montre qu’une. Proposé : la ligne du menu les nomme toutes, dans l’ordre des sources (« Base de l’app et App Store en échec ») ; au téléphone, « en échec » seul. L’<code>EtatDegrade</code> garde sa règle : la première seulement.</li>
+      <li><b class="fort">Deux sources en échec à la fois</b> : la maquette n’en montre qu’une. Proposé : la ligne du menu les nomme toutes, dans l’ordre des sources (« Base de l’app et App Store en échec ») ; au téléphone, « · en échec » sur le bouton du menu, et les noms dans le menu ouvert. L’<code>EtatDegrade</code> garde sa règle : la première seulement.</li>
       <li><b class="fort">Une source jamais relevée</b> (« pas encore relevé ») : l’état de l’écran la dit déjà « n’a pas répondu » ; le menu la dit « en échec » comme une source en échec.</li>
       <li><b class="fort">Une source non branchée</b> n’est pas un incident : le menu n’en dit rien (le contenu de la section le dit, carte par carte).</li>
       <li><b class="fort">La version personnelle sans la base de l’app</b> (le défaut à corriger) : chaque groupe suit sa propre source. Les stores et les plantages s’affichent ; les groupes de la base de l’app disent « Non branché », comme les cartes « Pas encore relevé » du lot 5 (cartes seules, sans graphique).</li>
       <li><b class="fort">L’écran sans aucun relevé</b>, dans une section : le menu reste, sans signe ; l’en-tête et l’<code>EtatDegrade</code> seuls, comme aujourd’hui.</li>
-      <li><b class="fort">Le survol et le focus</b> d’une entrée du menu et d’un onglet : les règles du design system (encre <code>foin</code> au survol, contour 3 <code>brume</code> au focus), dessinées ici.</li>
+      <li><b class="fort">Le survol et le focus</b> d’une entrée du menu et du bouton du menu : les règles du design system (encre <code>foin</code> au survol, contour 3 <code>brume</code> au focus), dessinées ici.</li>
       <li><b class="fort">Le titre de l’onglet du navigateur</b> : proposé, le nom de la section devant (« Téléchargements · Cockpit · démonstration · Couvrir or not »).</li>
     </ul>
   </div>
 
   <div class="encadre" id="decisions">
-    <h4>Les décisions à trancher <span class="statut">la recommandation, puis l’argument contre</span></h4>
+    <h4>Les décisions <span class="statut">validées le 17 déc. · l’argument contre reste pour mémoire</span></h4>
   </div>
 
   <h2 class="section">1 · Version personnelle, sans la base de l’app <span class="statut">le défaut du lot · chaque groupe suit sa source</span></h2>
@@ -257,18 +265,24 @@
   <h2 class="section">3 · Aucun relevé <span class="statut">le menu reste, sans signe</span></h2>
   <div class="cadres" id="aucun-releve"></div>
 
-  <h2 class="section">4 · Les états d’une entrée du menu et d’un onglet</h2>
+  <h2 class="section">4 · Les états d’une entrée du menu et du bouton du menu</h2>
   <p class="texte-2" style="max-width:960px">Repos en <code style="color:var(--foin)">brume</code> ; survol en <code style="color:var(--foin)">foin</code>, sans fond (souris seulement) ; active en <code style="color:var(--foin)">foin</code> sur <code style="color:var(--foin)">nuit-haute</code>, contour 1 <code style="color:var(--foin)">nuit-trait</code>, annoncée « page courante » ;
-  focus clavier : contour 3 <code style="color:var(--foin)">brume</code> décalé de 2 (vers l’intérieur pour un onglet, collé au bord de l’écran) ; pressé 0,7. Une entrée est un lien : elle garde la période (<code style="color:var(--foin)">/app?periode=7</code>).</p>
+  focus clavier : contour 3 <code style="color:var(--foin)">brume</code> décalé de 2 ; pressé 0,7. Une entrée est un lien : elle garde la période (<code style="color:var(--foin)">/app?periode=7</code>).</p>
   <div class="etats" id="etats-menu"></div>
+
+  <h2 class="section">5 · Au téléphone, le menu latéral dépliant <span class="statut">tranché le 17 déc. · remplace la barre d’onglets</span></h2>
+  <p class="texte-2" style="max-width:960px">Le menu du PC, dans un panneau qui s’ouvre depuis l’en-tête. Pour qu’un incident ne se cache pas derrière le menu fermé, le bouton nomme la section
+  courante et porte « · en échec » quand une source en échec nourrit <span class="fort">une autre</span> section que celle-ci (l’état de l’écran dit déjà celle de la section courante).
+  Cibles de 44 px au moins ; à 360 px, rien ne déborde, menu ouvert comme fermé.</p>
+  <div class="cadres" id="tel-menu"></div>
 
   <div class="encadre" id="ajouts-ds">
     <h4>Ce que le lot écrit dans docs/design-system.md <span class="statut">décidé au lot 7 · précisé ici</span></h4>
     <ul>
       <li><b class="fort">« L’écran du cockpit » devient « Les sections du cockpit »</b> : trois sections, une adresse chacune, le même en-tête ; le titre de l’écran est celui de la section ; sur PC, le nom du produit (« Couvrir or not », « · démonstration ») passe en tête du menu.</li>
       <li><b class="fort">Le menu</b> (shadcn <code>Sidebar</code>, 232 de large, non repliable) : le produit, puis une entrée par section (Inter 500, 16), sa ligne de contenu (Inter 14, <code>brume</code>), ou à sa place le signe d’incident.</li>
-      <li><b class="fort">La barre d’onglets en libellés</b> (téléphone, moins de 640 px) : la barre du design system, un libellé Inter 500, 12 au lieu d’une icône, fixée en bas, l’encart bas compris.</li>
-      <li><b class="fort">Le signe d’incident en mots</b> : « App Store en échec » en <code>foin</code>, Inter 14, sous l’entrée ; au téléphone, « en échec » sous le libellé. Ni pastille, ni couleur de l’échelle.</li>
+      <li><b class="fort">Au téléphone, le menu dépliant</b> (moins de 640 px) : le même menu, dans un panneau de 288 px à gauche (shadcn <code>Sheet</code>, par la <code>Sidebar</code> en <code>offcanvas</code>), sur un voile <code>nuit</code> à 70 % ; il s’ouvre par le bouton calme de l’en-tête, « Menu · <i>section</i> », qui porte « · en échec » quand une source en échec nourrit une autre section ; il se ferme au choix d’une section, par « Fermer le menu », par un appui sur le voile, par Échap ; le focus entre dans le panneau et revient au bouton ; l’ouverture se fond en 150 ms au plus, sans mouvement si le mouvement réduit est demandé.</li>
+      <li><b class="fort">Le signe d’incident en mots</b> : « App Store en échec » en <code>foin</code>, Inter 14, sous l’entrée ; au téléphone, « · en échec » sur le bouton du menu quand l’incident nourrit une autre section. Ni pastille, ni couleur de l’échelle.</li>
       <li><b class="fort">Le sélecteur de période</b> n’est que sur les sections dont une évolution dépend : Téléchargements et Dans l’app.</li>
     </ul>
   </div>
@@ -940,7 +954,7 @@ function enteteDeSection(titre, l, { perso = false, etat = '', selecteurVisible 
 }
 
 /** Une section avec son menu. `echecs` : les sources en échec ; `contenu` : le HTML sous l'en-tête. */
-function section(cle, l, { perso = false, echecs = [], etat = '', contenu = '', selecteurVisible = cle !== 'monitoring', annoter = false, etatsItems = {} } = {}) {
+function section(cle, l, { perso = false, echecs = [], etat = '', contenu = '', selecteurVisible = cle !== 'monitoring', annoter = false, etatsItems = {}, ouvert = false } = {}) {
   const [, titre] = SECTIONS.find(s => s[0] === cle);
   const touchees = c => NOURRIT[c].filter(s => echecs.includes(s)).map(s => COURT[s]);
   const ecran = `${enteteDeSection(titre, l, { perso, etat, selecteurVisible })}<div style="margin-top:24px">${contenu}</div>`;
@@ -952,8 +966,19 @@ function section(cle, l, { perso = false, echecs = [], etat = '', contenu = '', 
     }).join('');
     return `<div class="avec-menu"><nav class="menu${annoter ? ' annot a-gauche" data-composant="Sidebar collapsible=none · SidebarHeader · SidebarMenu' : ''}" style="position:relative"><div class="produit"><p class="sur-titre">${perso ? 'Couvrir or not' : 'Couvrir or not · démonstration'}</p><p class="nom-cockpit">Cockpit</p></div>${items}</nav><div class="ecran">${ecran}</div></div>`;
   }
-  const onglets = SECTIONS.map(([c, t]) => `<div class="onglet${c === cle ? ' actif' : ''}${etatsItems[c] ? ' ' + etatsItems[c] : ''}">${t}${touchees(c).length ? '<span class="etat-section">en échec</span>' : ''}</div>`).join('');
-  return `<div class="tel-defile"><div class="ecran">${ecran}</div><nav class="onglets${annoter ? ' annot" data-composant="nav · Link × 3 (barre d’onglets en libellés)' : ''}" aria-label="Sections" style="position:sticky">${onglets}</nav></div>`;
+  // Téléphone : le bouton du menu, en tête ; il nomme la section et dit « en échec » quand une source en échec nourrit une autre section.
+  const ailleurs = SECTIONS.some(([c]) => c !== cle && touchees(c).length > 0);
+  const bouton = `<div class="ligne-menu"><span class="bouton-menu${etatsItems.bouton ? ' ' + etatsItems.bouton : ''}${annoter ? ' annot a-droite" data-composant="SidebarTrigger · Button calme, aria-expanded' : ''}" style="position:relative"><span>Menu · ${titre}${ailleurs ? ' · en échec' : ''}</span></span></div>`;
+  const ecranTel = bouton + ecran;
+  if (!ouvert) return `<div class="tel-cadre"><div class="tel-defile"><div class="ecran">${ecranTel}</div></div></div>`;
+  const items = SECTIONS.map(([c, t, quoi]) => {
+    const n = touchees(c), classes = `${c === cle ? ' actif' : ''}${etatsItems[c] ? ' ' + etatsItems[c] : ''}`;
+    return `<div class="item${classes}">${t}${n.length ? `<span class="etat-section">${enMots(n)} en échec</span>` : `<span class="contenu-section">${quoi}</span>`}</div>`;
+  }).join('');
+  const panneau = `<nav class="menu panneau${annoter ? ' annot a-droite" data-composant="Sidebar offcanvas → Sheet (côté gauche, 288 px)' : ''}" aria-label="Sections" style="position:absolute">
+    <span class="bouton-menu fermer${etatsItems.fermer ? ' ' + etatsItems.fermer : ''}">Fermer le menu</span>
+    <div class="produit"><p class="sur-titre">${perso ? 'Couvrir or not' : 'Couvrir or not · démonstration'}</p><p class="nom-cockpit">Cockpit</p></div>${items}</nav>`;
+  return `<div class="tel-cadre"><div class="tel-defile"><div class="ecran">${ecranTel}</div></div><div class="voile"></div>${panneau}</div>`;
 }
 
 const etatDegrade = (p1, p2) => `<div class="etat-degrade"><p class="p1">${p1}</p><p class="p2">${p2}</p></div>`;
@@ -989,7 +1014,7 @@ ajouter('deux-echecs', cadreMenu('pc', section('telechargements', 'pc', { perso:
   'PC · version personnelle · Téléchargements, la base de l’app et l’App Store en échec',
   'Le menu nomme les deux sources là où elles se croisent, une seule sur « Dans l’app ». L’état de l’écran ne dit que la première ; « les autres sources sont à jour » ne s’écrit pas : aucune ne l’est.'));
 ajouter('deux-echecs', cadreMenu('tel', section('telechargements', 'tel', { perso: true, echecs: ECHECS, etat: ETAT_APP_ECHEC, contenu: telechargementsDeuxEchecs('tel') }),
-  'Téléphone · Téléchargements, deux sources en échec', '« en échec » sous chaque onglet concerné : le libellé de la source ne tient pas en 120 px.'));
+  'Téléphone · Téléchargements, deux sources en échec', 'Le bouton du menu dit « en échec » : la base de l’app nourrit aussi les deux autres sections. Le menu ouvert nomme les sources (section 5).'));
 
 /* 3 · Aucun relevé */
 const ETAT_AUCUN = etatDegrade('Aucun relevé pour l’instant.', 'La base de démonstration n’a pas encore été remplie.');
@@ -1002,18 +1027,33 @@ ajouter('aucun-releve', cadreMenu('tel', section('app', 'tel', { perso: true, et
 const cadreBrut = (t, html, expl, largeur) => `<div><p class="sur-titre" style="margin-bottom:8px">${t}</p><div class="cadre" style="width:${largeur}px">${html}<p class="explication">${expl}</p></div></div>`;
 ajouter('etats-menu', cadreBrut('PC · repos, survol, active, focus clavier', section('app', 'pc', { selecteurVisible: false, etatsItems: { telechargements: 'survol', monitoring: 'focus' } }).replace(/<div class="ecran">[^]*$/, '</div>'),
   'Téléchargements survolé · Dans l’app active · Monitoring au focus clavier.', 264));
-ajouter('etats-menu', cadreBrut('Téléphone · active, focus clavier', section('telechargements', 'tel', { selecteurVisible: false, etatsItems: { monitoring: 'focus' }, echecs: ['app_store'] }).replace(/<div class="ecran">[^]*?<nav/, '<nav').replace('tel-defile', ''),
-  'Téléchargements active · Monitoring au focus clavier · l’App Store en échec.', 360));
+ajouter('etats-menu', cadreBrut('Téléphone · le bouton du menu au focus clavier', section('telechargements', 'tel', { selecteurVisible: false, etatsItems: { bouton: 'focus' } }).replace(/<div class="ecran">([^]*?<\/div>)[^]*$/, '<div class="ecran">$1</div></div></div>').replace('tel-defile', ''),
+  'Au repos en foin, contour 1 nuit-trait, comme « Relever maintenant » ; survol : fond nuit-survol ; pressé 0,7.', 360));
+
+
+/* 5 · Au téléphone, le menu latéral dépliant */
+const telAJour = l => `${stores(l, { nouveau: false })}${inscriptions(l)}`.replace('groupe-titre"', 'groupe-titre premier"');
+const ETAT_AS = etatDegradeAS();
+ajouter('tel-menu', cadreMenu('tel', section('telechargements', 'tel', { contenu: telAJour('tel'), annoter: true }),
+  'Fermé · Téléchargements, tout est à jour', 'Le bouton nomme la section courante. Il ne porte rien de plus : aucune source n’est en échec.'));
+ajouter('tel-menu', cadreMenu('tel', section('telechargements', 'tel', { contenu: telAJour('tel'), ouvert: true, annoter: true, etatsItems: { fermer: 'focus' } }),
+  'Ouvert · tout est à jour', 'Le menu du PC, dans un panneau de 288 px à gauche, sur un voile nuit. À l’ouverture, le focus va sur « Fermer le menu » ; il revient au bouton à la fermeture.'));
+ajouter('tel-menu', cadreMenu('tel', section('app', 'tel', { echecs: ['app_store'], etat: ETAT_AS, contenu: `${comptes('tel')}${notifications('tel')}` }),
+  'Fermé · Dans l’app, l’App Store en échec', '« · en échec » : l’App Store nourrit d’autres sections que celle-ci (Téléchargements, Monitoring). L’état de l’écran le dit en tête, comme sur PC.'));
+ajouter('tel-menu', cadreMenu('tel', section('app', 'tel', { echecs: ['app_store'], etat: ETAT_AS, contenu: `${comptes('tel')}${notifications('tel')}`, ouvert: true }),
+  'Ouvert · l’App Store en échec', 'Mêmes entrées et mêmes mots que sur PC : la ligne de contenu, ou à sa place les sources en échec.'));
+ajouter('tel-menu', cadreMenu('tel', section('monitoring', 'tel', { perso: true, echecs: ['sauvegarde'], etat: etatDegrade('La sauvegarde n’a pas répondu.', 'Ses chiffres datent du 15 déc. à <b>06:00</b> ; les autres sources sont à jour.'), contenu: sante('tel') }),
+  'Fermé · Monitoring, la sauvegarde en échec', 'La sauvegarde ne nourrit que Monitoring : l’état de l’écran le dit déjà, le bouton ne porte rien de plus.'));
 
 /* ---------- Décisions ---------- */
 const DECISIONS_12 = [
   ['1 · Ce que montre /',
    '<b class="fort">Recommandé : une redirection vers /telechargements</b>, la période gardée (<code>/?periode=7</code> → <code>/telechargements?periode=7</code>). Le texte validé du lot 12 le dit déjà (« / mène à la première ») ; rien à dessiner, et l’ancienne adresse du cockpit, gardée en favori, continue de marcher.',
    'Une page de résumé (les quatre ou cinq chiffres qui comptent, l’état de chaque source) serait un vrai tableau de bord d’entrée, et donnerait au téléphone un écran court. Mais c’est un quatrième écran à dessiner, à tester et à garder d’accord avec les trois autres ; il recopierait des chiffres qui vivent déjà ailleurs. Il peut venir plus tard, sans rien casser.'],
-  ['2 · La barre d’onglets au téléphone : en bas',
-   '<b class="fort">Recommandé : en bas</b>, fixée, l’encart bas compris (le critère 4 et la maquette validée le disent) : à portée du pouce, la barre de l’app Couvrir or not est au même endroit, et le haut garde l’en-tête et l’état de l’écran.',
-   'Elle prend environ 60 px sur ~700 visibles, en permanence, et se superpose à la barre de gestes d’Android et, dans Chrome, à la barre d’adresse quand elle est en bas. En haut, elle défilerait avec la page (rien de fixé) ou prendrait la place de l’en-tête. Il faut aussi réserver sa hauteur sous le contenu, sans quoi la dernière carte se cache dessous.'],
-  ['3 · Le menu sur PC : non repliable',
+  ['2 · Au téléphone : un menu latéral dépliant (tranché le 17 déc.)',
+   '<b class="fort">Retenu : le menu du PC, dans un panneau qui s’ouvre par un bouton de l’en-tête</b> (shadcn <code>Sidebar</code>, <code>offcanvas</code> au téléphone, par un <code>Sheet</code> ; <code>SidebarTrigger</code> habillé en bouton calme). Le bouton nomme la section courante, et dit « · en échec » quand une source en échec nourrit une autre section. Il se ferme au choix d’une section, par « Fermer le menu », par un appui sur le voile et par Échap.',
+   'La barre d’onglets de la maquette du lot 7 montrait les trois sections et leurs incidents en permanence, sans geste ; le menu dépliant demande un appui pour voir où aller, et l’incident d’une autre section se réduit à « en échec » sur le bouton. En échange, l’écran garde toute sa hauteur et rien ne se superpose à la barre de gestes d’Android.'],
+  ['3 · Le menu sur PC : non repliable (retenu)',
    '<b class="fort">Recommandé : toujours ouvert</b> (shadcn <code>collapsible="none"</code>, 232 px), comme la maquette : trois entrées, des libellés et une ligne d’état, rien à cacher. Le mode « icônes » de shadcn demanderait trois icônes, que le design system n’a pas (et que la maquette a refusées pour le téléphone).',
    'À 1 280 px de fenêtre, le contenu passe de 1 200 à ~984 px : les graphiques côte à côte se resserrent, la carte des lieux rapetisse. Un menu repliable (<code>offcanvas</code>, raccourci Ctrl+B) rendrait toute la largeur à la lecture, au prix d’un bouton à ajouter, d’un état gardé dans un cookie, et d’un signe d’incident caché quand le menu est fermé.'],
   ['4 · Sans la base de l’app, les cartes disent « Non branché »',
@@ -1022,9 +1062,9 @@ const DECISIONS_12 = [
   ['5 · Deux sources en échec : le menu les nomme toutes',
    '<b class="fort">Recommandé : toutes, dans l’ordre des sources</b> (« Base de l’app et App Store en échec »), pour que le menu dise où regarder sans ouvrir la section.',
    'La ligne s’allonge (deux lignes dans 232 px, trois avec Google Play) ; ne dire que la première, comme l’<code>EtatDegrade</code>, garderait une ligne, mais cacherait la seconde panne jusqu’à ce que la première soit réparée.'],
-  ['6 · Où le menu latéral laisse place à la barre d’onglets',
-   '<b class="fort">Recommandé : à 640 px</b>, la limite téléphone / PC du design system : un seul seuil pour toute la mise en page.',
-   'Entre 640 et ~900 px (une fenêtre de PC réduite, une tablette), le menu prend 232 px et laisse ~350 à 600 px aux grilles de trois colonnes : serré. Un seuil à 1 024 px garderait la barre d’onglets plus longtemps, au prix d’un second seuil que le design system ne connaît pas. Les deux seules largeurs réelles (le PC, le S21 FE) ne sont pas concernées.'],
+  ['6 · Où le menu fixe laisse place au menu dépliant',
+   '<b class="fort">Retenu : à 640 px</b>, la limite téléphone / PC du design system : un seul seuil pour toute la mise en page.',
+   'Entre 640 et ~900 px (une fenêtre de PC réduite, une tablette), le menu fixe prend 232 px et laisse ~350 à 600 px aux grilles de trois colonnes : serré. Un seuil à 1 024 px garderait le menu dépliant plus longtemps, au prix d’un second seuil que le design system ne connaît pas. Les deux seules largeurs réelles (le PC, le S21 FE) ne sont pas concernées.'],
 ];
 document.getElementById('decisions').insertAdjacentHTML('beforeend', DECISIONS_12.map(([q, reco, contre]) =>
   `<div class="decision"><p class="q">${q}</p><p>${reco}</p><p class="contre">${contre}</p></div>`).join(''));
