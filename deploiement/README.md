@@ -14,6 +14,7 @@ Dans les commandes ci-dessous, les valeurs entre chevrons sont à remplacer :
 | `<adresse-tailnet>` | l'adresse tailnet du VPS (`tailscale ip -4` sur le VPS, en `100.x.y.z`) |
 | `<port>` | le port de l'écran (`PORT` de la configuration) |
 | `<code>`, `<donnees>`, `<compte>` | `CODE`, `DONNEES` et `UTILISATEUR` de la configuration |
+| `<node-dossier>` | `NODE_DOSSIER` de la configuration : le Node 24 du cockpit, à lui seul |
 | `<ipv4-publique>`, `<ipv6-publique>` | les adresses publiques du VPS (celles de l'hébergeur) |
 | `<s21>`, `<pc>`, `tag:vps` | les noms des appareils dans la politique d'accès du tailnet |
 
@@ -49,8 +50,6 @@ Sur le PC, dans Git Bash, puis sur le VPS par SSH :
 ssh <vps>
 tailscale status                 # le VPS est dans le tailnet, et le téléphone y apparaît
 tailscale ip -4                  # <adresse-tailnet>
-node --version                   # v24.x
-pnpm --version                   # 12.28.0, la version de packageManager dans package.json
 git --version
 ss -tlnp                         # choisir un <port> libre, au-dessus de 1023
 ```
@@ -58,9 +57,21 @@ ss -tlnp                         # choisir un <port> libre, au-dessus de 1023
 - **Tailscale** : si le VPS ou le téléphone n'est pas dans le tailnet, installer Tailscale (gratuit) et s'y connecter
   avec le compte du tailnet (sur le VPS : `curl -fsSL https://tailscale.com/install.sh -o /tmp/tailscale.sh`, le lire,
   `sudo sh /tmp/tailscale.sh`, puis `sudo tailscale up`).
-- **Node 24 et pnpm** : s'ils manquent, Node 24 depuis le dépôt apt de NodeSource (le script se télécharge, se lit, puis
-  se lance : `curl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/nodesource.sh`, `less /tmp/nodesource.sh`,
-  `sudo bash /tmp/nodesource.sh`, `sudo apt-get install -y nodejs`), puis `sudo npm install -g pnpm@12.28.0`.
+- **Node 24 et pnpm** : le cockpit a **son propre Node**, dans `NODE_DOSSIER` (par exemple
+  `/opt/cockpit-couvrir/node`), et ne touche jamais au Node du système, que d'autres applications du VPS peuvent
+  employer dans une autre version. L'archive officielle de nodejs.org, vérifiée par sa somme SHA-256, puis pnpm dans
+  ce même dossier :
+
+  ```bash
+  V=v24.x.y                         # la dernière Node 24 : https://nodejs.org/dist/latest-v24.x/
+  cd /tmp && curl -fsSLO "https://nodejs.org/dist/$V/node-$V-linux-x64.tar.xz" \
+    && curl -fsSL "https://nodejs.org/dist/$V/SHASUMS256.txt" | grep " node-$V-linux-x64.tar.xz\$" | sha256sum -c -
+  sudo install -d -m 755 <node-dossier>
+  sudo tar -xJf "node-$V-linux-x64.tar.xz" -C <node-dossier> --strip-components=1 --no-same-owner
+  sudo <node-dossier>/bin/npm install -g --prefix <node-dossier> pnpm@12.28.0
+  <node-dossier>/bin/node --version  # v24.x
+  <node-dossier>/bin/pnpm --version  # 12.28.0, la version de packageManager dans package.json
+  ```
 
 ### La règle d'accès du tailnet
 

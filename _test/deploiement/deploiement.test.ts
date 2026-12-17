@@ -203,6 +203,7 @@ describe("deploiement/, dans un dépôt public", () => {
       "PORT",
       "RECU_SOURCE",
       "UTILISATEUR_SAUVEGARDE",
+      "NODE_DOSSIER",
     ]);
     for (const ligne of affectations) expect(ligne, ligne).toMatch(/^[A-Z_]+=$/);
   });
@@ -220,6 +221,23 @@ describe("l'installation", () => {
 
   it("vérifie, à la fin, qu'aucune valeur n'est restée à remplacer", () => {
     expect(lire("installer.sh")).toContain("une valeur n'a pas été remplacée");
+  });
+
+  // Le VPS peut porter d'autres applications sur un autre Node : le cockpit a le sien (Node 24), dans NODE_DOSSIER,
+  // et ne touche jamais au Node du système.
+  it("fait tourner le cockpit sur son propre Node, jamais sur celui du système", () => {
+    for (const nom of ["cockpit-couvrir.service", "cockpit-couvrir-releve.service"]) {
+      const service = section(lire(`unites/${nom}`), "Service");
+      expect(service, nom).toContain("Environment=PATH=@CHEMIN@");
+    }
+    for (const script of ["installer.sh", "mettre-a-jour.sh"]) {
+      const contenu = lire(script);
+      expect(contenu, script).toContain('CHEMIN="$NODE_DOSSIER/bin:');
+      expect(contenu, script).toMatch(/runuser -u "\$UTILISATEUR" -- env PATH="\$CHEMIN"/);
+    }
+    const installer = lire("installer.sh");
+    expect(installer).toContain('PNPM="$NODE_DOSSIER/bin/pnpm"');
+    expect(installer).toContain("NODE_DOSSIER doit contenir Node 24 ou plus");
   });
 });
 

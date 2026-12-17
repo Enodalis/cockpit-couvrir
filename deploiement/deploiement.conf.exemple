@@ -18,3 +18,7 @@ PORT=
 # l'utilisateur système de la sauvegarde, à qui il appartient.
 RECU_SOURCE=
 UTILISATEUR_SAUVEGARDE=
+# Le dossier du Node du cockpit (Node 24 ou plus, avec pnpm dans son bin/) : le cockpit tourne sur lui seul, jamais sur
+# le Node du système, que d'autres applications du VPS peuvent employer dans une autre version (README.md, « Node 24
+# et pnpm ») ; par exemple /opt/cockpit-couvrir/node.
+NODE_DOSSIER=
