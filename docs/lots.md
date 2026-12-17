@@ -188,9 +188,9 @@ tests (`_test/deploiement/`, `_test/data/sources/sauvegarde.test.ts`, `_test/ser
 hors du tailnet, le timer est à 06:00 Europe/Paris et rattrape un relevé manqué, l'écran et le relevé démarrent au boot,
 et la lecture du reçu.
 
-- [ ] Étant donné le cockpit sur le VPS, quand je l'ouvre depuis mon PC et depuis le S21 FE, alors il s'affiche ; depuis une adresse publique, il est injoignable.
+- [x] Étant donné le cockpit sur le VPS, quand je l'ouvre depuis mon PC et depuis le S21 FE, alors il s'affiche ; depuis une adresse publique, il est injoignable.
 - [ ] Étant donné deux jours sans action de ma part, quand j'ouvre l'écran, alors il montre deux nouveaux relevés.
-- [ ] Étant donné un redémarrage du VPS, quand il revient, alors le cockpit et le relevé quotidien reprennent seuls.
+- [x] Étant donné un redémarrage du VPS, quand il revient, alors le cockpit et le relevé quotidien reprennent seuls.
 
 ## Lot 10 · Publier la démonstration
 
