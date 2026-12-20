@@ -49,11 +49,15 @@ const md5 = (octets: Buffer) => createHash("md5").update(octets).digest("hex");
 const gz = (id: string) => gzipSync(Buffer.from(FICHIERS[id], "utf8"));
 
 type Rapport = { id: string; name: string; category: string };
-/** Les rapports de la demande : la découverte et les plantages existent aussi en « Detailed » ou « Expanded ». */
+/**
+ * Les rapports de la demande, sous les noms qu'Apple publie (relevés sur App Store Connect le 20/12/2026) : chacun
+ * existe aussi en « Detailed » ou « Expanded ».
+ */
 const RAPPORTS: Rapport[] = [
   { id: "r-decouverte", name: "App Store Discovery and Engagement Standard", category: "APP_STORE_ENGAGEMENT" },
   { id: "r-decouverte-detail", name: "App Store Discovery and Engagement Detailed", category: "APP_STORE_ENGAGEMENT" },
-  { id: "r-telechargements", name: "App Store Downloads Standard", category: "COMMERCE" },
+  { id: "r-telechargements-detail", name: "App Downloads Detailed", category: "COMMERCE" },
+  { id: "r-telechargements", name: "App Downloads Standard", category: "COMMERCE" },
   { id: "r-plantages", name: "App Crashes", category: "APP_USAGE" },
   { id: "r-plantages-etendu", name: "App Crashes Expanded", category: "PERFORMANCE" },
 ];

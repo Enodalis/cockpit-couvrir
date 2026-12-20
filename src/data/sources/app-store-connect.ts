@@ -77,7 +77,7 @@ const DUREE_DU_JETON_S = 15 * 60;
 /** Les rapports lus, par le début de leur nom ; la version « Standard » seulement (ni Detailed, ni Expanded). */
 const RAPPORTS: Record<RapportLu, { nom: string; exclus: RegExp }> = {
   decouverte: { nom: "app store discovery and engagement", exclus: /detailed/ },
-  telechargements: { nom: "app store downloads", exclus: /detailed/ },
+  telechargements: { nom: "app downloads", exclus: /detailed/ },
   plantages: { nom: "app crashes", exclus: /expanded|detailed/ },
 };
 
