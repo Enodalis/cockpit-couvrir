@@ -17,7 +17,7 @@ export type LigneDeDecouverte = {
   comptesUniques: number;
 };
 
-/** Une ligne du rapport « App Store Downloads » (Standard). */
+/** Une ligne du rapport « App Downloads » (Standard). */
 export type LigneDeTelechargement = {
   date: string;
   /** « First-time download », « Redownload »… */
